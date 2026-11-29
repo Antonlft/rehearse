@@ -1,7 +1,7 @@
-// Lesson: Accounting & statements. Status "draft": written by Claude, to be reviewed; change to "reviewed" once checked.
+// Lesson: Accounting & statements. Status "reviewed": written by Claude, checked by the site owner on 2026-11-29.
 // Fields: method (sections { section } and labelled blocks { kind, title?, text, note? }, in the order of Lessons.ORDER), example (question, working steps, answer), source (text, optional url), widget (interactive "Try it").
 Lessons.add("acc", {
-  "status": "draft",
+  "status": "reviewed",
   "newQuestions": "2026-11-24",
   "summary": [
     "The three statements link up: net income starts the cash flow statement, and closing cash and retained earnings carry into the balance sheet.",
