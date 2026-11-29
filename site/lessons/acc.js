@@ -13,7 +13,7 @@ Lessons.add("acc", {
     {"section": "How the statements link"},
     {"kind": "idea", "text": "The three statements are linked: net income from the income statement starts the cash flow statement, and closing cash and retained earnings carry into the balance sheet."},
     {"kind": "formula", "title": "Operating cash flow (indirect method)", "text": "Operating cash flow = net income + depreciation and other non-cash costs − increase in working capital\nWorking capital = receivables + inventory − payables"},
-    {"kind": "how", "text": "Non-cash items such as depreciation are added back and working capital changes adjusted to reach operating cash flow. Closing cash goes to the balance sheet, and net income flows into retained earnings within equity."},
+    {"kind": "how", "text": "Non-cash items such as depreciation are added back and working capital changes adjusted to reach operating cash flow. Closing cash goes to the balance sheet, and net income flows into retained earnings within equity.\nShare issue: cash and equity rise by the amount raised. The nominal value goes to share capital, the rest of the price to share premium (US: additional paid-in capital)."},
     {"kind": "example", "text": "Net income of US$50m, depreciation of US$20m and US$10m more inventory: operating cash flow = 50 + 20 − 10 = US$60m.\nRetained earnings rise by the US$50m of net income (less any dividend), and closing cash carries to the balance sheet."},
     {"check": "acc-03"},
     {"section": "The depreciation test"},
@@ -27,16 +27,20 @@ Lessons.add("acc", {
     {"kind": "example", "text": "An asset costs US$100m. The accounts depreciate it by US$20m a year; the tax rules allow US$50m in year 1.\nYear 1: taxable profit is US$30m lower than in the accounts, so at 25% the company pays US$7.5m less tax now and records a US$7.5m deferred tax liability, which unwinds as the tax allowances run out."},
     {"kind": "watch", "text": "Tax losses carried forward, called net operating losses (NOLs) in the US, create a deferred tax asset only if future taxable profit to use them is probable. Deferred taxes move tax between years; they don't remove it."},
     {"check": "acc-18"},
-    {"section": "Groups and returns"},
-    {"kind": "idea", "text": "How a stake is accounted for depends on control, not on the share of profits.\nControl: full consolidation. Significant influence or joint control: the equity method.\nReturns tell a second story: debt can lift the return on equity (ROE) above the return on capital employed (ROCE) without the business creating any value.\nValue is created only when ROCE beats the weighted average cost of capital (WACC), the return lenders and shareholders require together."},
-    {"kind": "formula", "title": "Return on equity and leverage", "text": "ROE = ROCE + (ROCE − after-tax cost of debt) × {{net debt // book equity}}\nROE = {{net income // book equity}}\nROCE = {{after-tax operating profit // book equity + net debt}}\nAfter-tax cost of debt = interest rate × (1 − tax rate)", "note": "ROE = return on equity; ROCE = return on capital employed."},
-    {"kind": "formula", "title": "Economic value added (EVA)", "text": "EVA = capital employed × (ROCE − WACC)", "note": "A positive EVA means the business earns more than its capital costs."},
-    {"kind": "how", "text": "Full consolidation: add 100% of the subsidiary's revenue, costs, assets and debt, then show the part owned by outside shareholders as a non-controlling interest (NCI).\nEquity method: one line for the stake in non-current assets, and one line for the share of net income, usually below operating profit.\nShare issue: the nominal value goes to share capital, the rest of the price to share premium (US: additional paid-in capital)."},
-    {"kind": "read", "text": "ROE above ROCE: debt is lifting returns, because ROCE beats the after-tax cost of debt.\nPositive EVA: the business earns more than its capital costs, so it creates value.\nNegative working capital in a subscription business: customers pay upfront and fund growth."},
+    {"section": "Groups: consolidation and the equity method"},
+    {"kind": "idea", "text": "How a stake is accounted for depends on control, not on the share of profits.\nControl: full consolidation. Significant influence or joint control: the equity method."},
+    {"kind": "how", "text": "Control: power over the company, usually more than 50% of the votes (IFRS 10). Votes and other rights count, not the share of profits.\nSignificant influence: presumed from 20% of the votes, unless shown otherwise (IAS 28), for example through a seat on the board.\nJoint control: key decisions need every partner's agreement, as in a 50/50 joint venture (IFRS 11).\nFull consolidation: add 100% of the subsidiary's revenue, costs, assets and debt, then show the part owned by outside shareholders as a non-controlling interest (NCI).\nEquity method: one line for the stake in non-current assets, and one line for the share of net income, usually below operating profit."},
     {"kind": "example", "text": "A parent owns 60% of a subsidiary that earns US$40m: it consolidates all US$40m and shows US$16m of it as belonging to non-controlling interests.\nWith a 30% stake and significant influence instead, it books one line: its share of the profit, US$12m."},
-    {"kind": "watch", "text": "A higher ROE isn't proof of value creation.\nExample: ROCE 8% and an after-tax cost of debt of 5%, so a spread of 3%. Raising net debt ÷ equity from 0.5 to 1.5 lifts ROE from 9.5% (8% + 3% × 0.5) to 12.5% (8% + 3% × 1.5).\nBut shareholders now carry more risk and require a higher return, so the shares aren't necessarily worth more."},
     {"kind": "practice", "text": "Interviewers often ask for the method at 60%, 30% and a 50/50 joint venture.\nName the test first (control, significant influence, joint control), then the method."},
-    {"check": "acc-16"}
+    {"check": "acc-16"},
+    {"section": "Returns and value creation"},
+    {"kind": "idea", "text": "Returns tell a second story: debt can lift the return on equity (ROE) without the business creating any value.\nValue is created only when the after-tax return on capital beats the weighted average cost of capital (WACC), the return lenders and shareholders require together."},
+    {"kind": "formula", "title": "Return on equity and leverage", "text": "ROCE = {{EBIT // book equity + net debt}}\nROE = {{net income // book equity}}\nROE = (1 − tax rate) × [ROCE + (ROCE − interest rate) × {{net debt // book equity}}]", "note": "ROCE (return on capital employed) is a pre-tax measure; capital employed is also often measured as total assets less current liabilities. ROE is after tax, so the formula takes tax off at the end."},
+    {"kind": "formula", "title": "Economic value added (EVA)", "text": "EVA = after-tax operating profit − WACC × capital employed\nAfter-tax operating profit = EBIT × (1 − tax rate)", "note": "A positive EVA means the business earns more than its capital costs. WACC is an after-tax rate, so it's set against profit after tax."},
+    {"kind": "read", "text": "ROCE above the interest rate: debt lifts ROE, because each borrowed dollar earns more than it costs.\nPositive EVA: the business earns more than its capital costs, so it creates value.\nNegative working capital: in a subscription business, customers pay upfront and fund growth."},
+    {"kind": "example", "text": "ROCE is 10%, debt costs 6% before tax and the tax rate is 25%.\nLower debt: net debt is 0.5x equity, so ROE = 75% × (10% + 4% × 0.5) = 9.0%.\nHigher debt: net debt is 1.5x equity, so ROE = 75% × (10% + 4% × 1.5) = 12.0%."},
+    {"kind": "watch", "text": "A higher ROE isn't proof of value creation. In the example, ROE rises from 9% to 12% only because there's more debt. Shareholders now carry more risk and require a higher return, so the shares aren't necessarily worth more."},
+    {"check": "acc-30"}
   ],
   "example": {
     "question": "Depreciation rises by US$20 and the tax rate is 25%. What happens to net income, cash, PP&E and equity?",
@@ -47,10 +51,14 @@ Lessons.add("acc", {
     ],
     "answer": "Net income −US$15, cash +US$5, PP&E −US$20, equity −US$15: both sides of the balance sheet fall by 15."
   },
-  "source": {
-    "text": "IFRS Foundation, IAS 16 Property, Plant and Equipment and IAS 7 Statement of Cash Flows",
-    "url": "https://www.ifrs.org/issued-standards/list-of-standards/ias-16-property-plant-and-equipment/"
-  },
+  "source": [
+    { "text": "IFRS Foundation: IAS 16 Property, Plant and Equipment", "url": "https://www.ifrs.org/issued-standards/list-of-standards/ias-16-property-plant-and-equipment/" },
+    { "text": "IFRS Foundation: IAS 7 Statement of Cash Flows", "url": "https://www.ifrs.org/issued-standards/list-of-standards/ias-7-statement-of-cash-flows/" },
+    { "text": "IFRS Foundation: IAS 12 Income Taxes", "url": "https://www.ifrs.org/issued-standards/list-of-standards/ias-12-income-taxes/" },
+    { "text": "IFRS Foundation: IFRS 10 Consolidated Financial Statements", "url": "https://www.ifrs.org/issued-standards/list-of-standards/ifrs-10-consolidated-financial-statements/" },
+    { "text": "IFRS Foundation: IFRS 11 Joint Arrangements", "url": "https://www.ifrs.org/issued-standards/list-of-standards/ifrs-11-joint-arrangements/" },
+    { "text": "IFRS Foundation: IAS 28 Investments in Associates and Joint Ventures", "url": "https://www.ifrs.org/issued-standards/list-of-standards/ias-28-investments-in-associates-and-joint-ventures/" }
+  ],
   "widget": {
     "type": "depreciation",
     "values": {

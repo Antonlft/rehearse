@@ -888,25 +888,25 @@ Bank.calc("acc", "acc-c3", {
   fmt: v => R.m(v, 1)
 });
 
-// Accounting: return on equity from ROCE, the cost of debt and leverage (the leverage effect). Same redraw guard (mnaFar).
+// Accounting: return on equity from pre-tax ROCE (EBIT ÷ capital employed), the interest rate and leverage (the leverage effect). Same redraw guard (mnaFar).
 Bank.calc("acc", "acc-c4", {
   lv: 3, unit: "%", tolerance: 0.1, dp: 1, prompt: "as a percentage, to 1 decimal place",
   make() {
     for (;;) {
-      const r = R.step(0.06, 0.15, 0.005), k = R.step(0.03, 0.09, 0.005), t = R.pick([0.21, 0.25, 0.3]), d = R.step(0.3, 1.5, 0.1);
+      const r = R.step(0.08, 0.2, 0.005), k = R.step(0.03, 0.09, 0.005), t = R.pick([0.21, 0.25, 0.3]), d = R.step(0.3, 1.5, 0.1);
       const i = { r, k, t, d }, a = this.solve(i), ws = this.wrongs(i).map(w => w.value);
       if (a <= 0.02 || ws.some(w => w <= 0.005)) continue;
       if (mnaFar(a, ws, 0.12, 0.005)) return i;
     }
   },
-  solve: ({ r, k, t, d }) => r + (r - k * (1 - t)) * d,
+  solve: ({ r, k, t, d }) => (1 - t) * (r + (r - k) * d),
   wrongs: ({ r, k, t, d }) => [
-    { value: r + (r - k) * d, trap: "missed-step", note: "That uses the pre-tax cost of debt. Interest is tax-deductible, so the spread is ROCE − cost of debt × (1 − tax rate)." },
-    { value: r, trap: "concept", note: "That's ROCE. With debt in the mix, ROE moves away from ROCE by the spread × net debt ÷ equity." },
-    { value: r - (r - k * (1 - t)) * d, trap: "sign", note: "When ROCE beats the after-tax cost of debt, the leverage effect is added: debt lifts ROE." }
+    { value: r + (r - k) * d, trap: "missed-step", note: "That's the return on equity before tax. Net income is after tax, so multiply by (1 − tax rate)." },
+    { value: (1 - t) * (r + (r - k * (1 - t)) * d), trap: "double-count", note: "That takes tax off the interest rate and then off the whole result, so the tax saving on interest is counted twice. ROCE is before tax, so compare it with the interest rate before tax." },
+    { value: (1 - t) * r, trap: "concept", note: "That's the after-tax return with no debt. With debt, ROE also gains (ROCE − interest rate) × net debt ÷ equity, before tax is taken off." }
   ],
-  ask: ({ r, k, t, d }) => `A company earns an after-tax return on capital employed (ROCE) of ${R.pct(r)}. Its net debt is ${R.num(d, 1)} times its book equity, its debt costs ${R.pct(k)} before tax, and the tax rate is ${R.pct(t, 0)}. What is its return on equity (ROE)?`,
-  why(i) { const { r, k, t, d } = i, kd = k * (1 - t); return `After-tax cost of debt = ${R.pct(k)} × (1 − ${R.pct(t, 0)}) = ${R.pct(kd, 2)}. ROE = ROCE + (ROCE − after-tax cost of debt) × net debt ÷ equity = ${R.pct(r)} + (${R.pct(r)} − ${R.pct(kd, 2)}) × ${R.num(d, 1)} = ${R.pct(this.solve(i))}.`; },
+  ask: ({ r, k, t, d }) => `A company's return on capital employed (ROCE: EBIT ÷ (book equity + net debt)) is ${R.pct(r)}. Its net debt is ${R.num(d, 1)} times its book equity, its debt costs ${R.pct(k)} before tax, and the tax rate is ${R.pct(t, 0)}. What is its return on equity (ROE)?`,
+  why(i) { const { r, k, t, d } = i, pre = r + (r - k) * d; return `Before tax: ROCE + (ROCE − interest rate) × net debt ÷ equity = ${R.pct(r)} + (${R.pct(r)} − ${R.pct(k)}) × ${R.num(d, 1)} = ${R.pct(pre, 2)}. ROE is after tax: ${R.pct(pre, 2)} × (1 − ${R.pct(t, 0)}) = ${R.pct(this.solve(i))}.`; },
   fmt: v => R.pct(v)
 });
 

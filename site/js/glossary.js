@@ -20,8 +20,8 @@ window.Glossary = [
   { term: "P&L", full: "Profit and loss statement", def: "Another name for the income statement.", cat: "acc" },
   { term: "NCI", full: "Non-controlling interests", def: "The part of a subsidiary owned by outside shareholders, shown separately in group accounts.", cat: "val" },
   { term: "ROE", full: "Return on equity", def: "Net income divided by shareholders' equity.", cat: "acc" },
-  { term: "ROCE", full: "Return on capital employed", def: "After-tax operating profit divided by the capital used (equity plus net debt).", cat: "acc" },
-  { term: "EVA", full: "Economic value added", def: "Capital employed × (ROCE − WACC): the profit left after paying for all the capital used.", cat: "acc" },
+  { term: "ROCE", full: "Return on capital employed", def: "EBIT divided by capital employed (book equity plus net debt): a pre-tax measure of how well a business uses its capital.", cat: "acc" },
+  { term: "EVA", full: "Economic value added", def: "After-tax operating profit minus WACC × capital employed: the profit left after paying for all the capital used.", cat: "acc" },
   // Valuation and corporate finance
   { term: "EV", full: "Enterprise value", def: "The value of the operating business to all capital providers: equity value plus net debt and other claims such as preferred shares and NCI.", cat: "val" },
   { term: "EBITDA", full: "Earnings before interest, tax, depreciation and amortisation", def: "Operating profit before depreciation and amortisation; a rough proxy for operating cash generation, used in EV multiples.", cat: "val" },
