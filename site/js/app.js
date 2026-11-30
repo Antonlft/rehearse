@@ -2219,6 +2219,16 @@ const leadLine = line => {
   const m = LEAD.exec(line);
   return m && m[1].split(/\s+/).length <= 7 ? `<b class="mb-lead">${rich(m[1])}:</b> ${rich(line.slice(m[0].length))}` : rich(line);
 };
+// Two more shapes in those blocks: a line that is only a short label ("Steady cash flows:") stands alone in bold, and a
+// line starting "• " is a bullet, e.g. the answer to the label above it.
+const LABEL_ONLY = /^([A-Z][^:=.÷×+−]{0,60}):$/;
+const textLine = (kind, line) => {
+  if (!LEAD_KINDS.has(kind)) return `<span class="mb-line">${rich(line)}</span>`;
+  if (line.startsWith("• ")) return `<span class="mb-line mb-bullet">${rich(line.slice(2))}</span>`;
+  const m = LABEL_ONLY.exec(line);
+  if (m && m[1].split(/\s+/).length <= 7) return `<span class="mb-line"><b class="mb-lead">${rich(m[1])}:</b></span>`;
+  return `<span class="mb-line">${leadLine(line)}</span>`;
+};
 /* "New" badges: a lesson section carries the date it was added ("added") and a lesson the date its category last got
    new questions ("newQuestions"), both YYYY-MM-DD. For 14 days from that date a small "New" pill shows on the section's
    header and on the lesson's card. Nothing is saved: the badge simply goes away after two weeks. */
@@ -2243,7 +2253,7 @@ function methodHtml(items, cat) {
       <span class="mb-label">${mbIcon(b.kind)}${esc(Lessons.BLOCKS[b.kind] || b.kind)}${b.title ? ` · ${esc(b.title)}` : ""}</span>
       ${b.kind === "formula" ? `<p class="mb-eq">${b.text.split("\n").map(line => `<span class="mb-line">${rich(line)}</span>`).join("")}</p>`
         : b.numbered ? `<ol class="mb-text mb-ol">${b.text.split("\n").map(line => `<li class="mb-line">${LEAD_KINDS.has(b.kind) ? leadLine(line) : rich(line)}</li>`).join("")}</ol>` // parts in a set order, e.g. a document's sections
-        : `<p class="mb-text">${b.text.split("\n").map(line => `<span class="mb-line">${LEAD_KINDS.has(b.kind) ? leadLine(line) : rich(line)}</span>`).join("")}</p>`}
+        : `<p class="mb-text">${b.text.split("\n").map(line => textLine(b.kind, line)).join("")}</p>`}
       ${b.note ? `<p class="mb-note">${b.note.split("\n").map(line => `<span class="mb-line">${rich(line)}</span>`).join("")}</p>` : ""}
     </div>`;
   const item = b => typeof b === "string" ? `<p>${rich(b)}</p>`

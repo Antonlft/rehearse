@@ -722,7 +722,7 @@ Bank.calc("val", "val-c3", {
   wrongs: ({ PE, g }) => [
     { value: g / PE, trap: "inverted", note: "That divides growth by the P/E. PEG = P/E ÷ growth." },
     { value: PE * g / 100, trap: "wrong-measure", note: "The P/E is divided by growth, not multiplied by it." },
-    { value: PE / (g / 100), trap: "units", note: "Growth goes in as a number of percentage points (20, not 0.20)." }
+    { value: PE / (g / 100), trap: "units", note: `Growth goes in as a number of percentage points (${g}, not ${(g / 100).toFixed(2)}).` }
   ],
   ask: ({ PE, g }) => `A company trades at ${R.num(PE, 1)}x forward earnings and analysts expect its EPS to grow ${g}% a year. What is its PEG ratio?`,
   why(i) { const { PE, g } = i; return `PEG = P/E ÷ growth = ${R.num(PE, 1)} ÷ ${g} = ${this.solve(i).toFixed(2)}. Below about 1.0 is often read as cheap for the growth, above as expensive.`; },
