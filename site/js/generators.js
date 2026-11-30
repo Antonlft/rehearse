@@ -140,11 +140,11 @@ Bank.gen("fig", "fig-g3", () => {
 
 Bank.gen("cf", "cf-g1", () => {
   const rf = R.step(0.02, 0.05, 0.0025), b = R.pick([0.7, 0.8, 0.9, 1.1, 1.2, 1.3, 1.4, 1.5]), erp = R.step(0.04, 0.065, 0.005);
-  return { trap: ["wrong-measure", "missed-step", "inverted"],
+  return { trap: ["wrong-measure", "missed-step", "wrong-measure"],
     q: `The risk-free rate is ${R.pct(rf, 2)}, the equity risk premium is ${R.pct(erp)} and a company's levered beta is ${b.toFixed(1)}. What is its cost of equity under CAPM?`,
-    o: [R.pct(rf + b * erp, 2), R.pct(b * (rf + erp), 2), R.pct(rf + erp, 2), R.pct(rf + erp / b, 2)],
+    o: [R.pct(rf + b * erp, 2), R.pct(b * (rf + erp), 2), R.pct(rf + erp, 2), R.pct(rf + b * (rf + erp), 2)],
     why: `Cost of equity = risk-free rate + β × ERP = ${R.pct(rf, 2)} + ${b.toFixed(1)} × ${R.pct(erp)} = ${R.pct(rf + b * erp, 2)}.`,
-    x: ["Beta multiplies only the risk premium, not the risk-free rate.", "That assumes a beta of 1.0 and ignores the company's own risk.", "Beta multiplies the premium; dividing by it reverses the effect."]
+    x: ["Beta multiplies only the risk premium, not the risk-free rate.", "That assumes a beta of 1.0 and ignores the company's own risk.", "Beta multiplies the premium over the risk-free rate, not the whole market return: that counts the risk-free rate twice."]
   };
 });
 
