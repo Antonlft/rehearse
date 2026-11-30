@@ -1,7 +1,7 @@
-// Lesson: Information & investment memos. Status "draft": written by Claude, to be reviewed; change to "reviewed" once checked.
+// Lesson: Information & investment memos. Status "reviewed": written by Claude, checked by the site owner on 2026-11-30.
 // Fields: method (sections { section } and labelled blocks { kind, title?, text, note? }, in the order of Lessons.ORDER), example (question, working steps, answer), source (text, optional url), widget (interactive "Try it"), widgets (optional extra ones).
 Lessons.add("memo", {
-  "status": "draft",
+  "status": "reviewed",
   "newQuestions": "2026-11-26",
   "summary": [
     "Two documents share the name: the bank's information memorandum (IM) sells a company to buyers; a fund's investment memo asks its investment committee (IC) to approve a deal.",
