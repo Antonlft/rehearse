@@ -1,7 +1,7 @@
-// Lesson: M&A process & documents. Status "draft": written by Claude, to be reviewed; change to "reviewed" once checked.
+// Lesson: M&A process & documents. Status "reviewed": written by Claude, checked by the site owner on 2026-11-30.
 // Fields: method (sections { section } and labelled blocks { kind, title?, text, note? }, in the order of Lessons.ORDER), example (question, working steps, answer), source (text, optional url), widget (interactive "Try it"), widgets (optional extra ones).
 Lessons.add("mna", {
-  "status": "draft",
+  "status": "reviewed",
   "newQuestions": "2026-11-24",
   "summary": [
     "A deal is accretive if the buyer's earnings per share (EPS) rise: compare the earnings bought with what it costs to pay for them.",

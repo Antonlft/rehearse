@@ -1,7 +1,7 @@
-// Lesson: Valuation. Status "draft": written by Claude, to be reviewed; change to "reviewed" once checked.
+// Lesson: Valuation. Status "reviewed": written by Claude, checked by the site owner on 2026-11-30.
 // Fields: method (sections { section } and labelled blocks { kind, title?, text, note? }, in the order of Lessons.ORDER), example (question, working steps, answer), source (text, optional url), widget (interactive "Try it"), widgets (optional extra ones).
 Lessons.add("val", {
-  "status": "draft",
+  "status": "reviewed",
   "newQuestions": "2026-11-24",
   "summary": [
     "Enterprise value (EV) is the whole business's value to all investors; equity value is what's left for shareholders after debt and other claims.",

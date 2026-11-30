@@ -1,7 +1,7 @@
-// Lesson: LBO & private equity. Status "draft": written by Claude, to be reviewed; change to "reviewed" once checked.
+// Lesson: LBO & private equity. Status "reviewed": written by Claude, checked by the site owner on 2026-11-30.
 // Fields: method (paragraphs or labelled blocks { kind, text, note? }), example (question, working steps, answer), source (text, optional url), widget (interactive "Try it"), widgets (optional extra ones).
 Lessons.add("lbo", {
-  "status": "draft",
+  "status": "reviewed",
   "newQuestions": "2026-11-26",
   "summary": [
     "A private equity sponsor buys a company mostly with debt, repays the debt from the company's own cash and sells after three to seven years.",

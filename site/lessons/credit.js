@@ -1,7 +1,7 @@
-// Lesson: Credit & debt. Status "draft": written by Claude, to be reviewed; change to "reviewed" once checked.
+// Lesson: Credit & debt. Status "reviewed": written by Claude, checked by the site owner on 2026-11-30.
 // Fields: method (sections { section } and labelled blocks { kind, title?, text, note? }, in the order of Lessons.ORDER), example (question, working steps, answer), source (text, optional url), widget (interactive "Try it"), widgets (optional extra ones).
 Lessons.add("credit", {
-  "status": "draft",
+  "status": "reviewed",
   "newQuestions": "2026-11-26",
   "summary": [
     "A bond's price is the present value of its coupons and principal, so when yields rise, prices fall; duration measures by how much.",
