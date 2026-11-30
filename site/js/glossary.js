@@ -110,6 +110,7 @@ window.Glossary = [
   { term: "strip sale", full: "Sale of a slice of every company", def: "A secondaries deal in which a new vehicle buys the same share of each of a fund's companies, rather than all of one or a few.", cat: "lbo" },
   { term: "fairness opinion", full: "An adviser's view that a price is fair", def: "A letter from an independent adviser, usually a bank, saying that a deal's price is fair, from a financial point of view, to the side it advises.", cat: "lbo" },
   { term: "LPAC", full: "Limited partner advisory committee", def: "A group of a fund's main investors that approves conflicts of interest and similar matters.", cat: "lbo" },
+  { term: "ILPA", full: "Institutional Limited Partners Association", def: "An association of private equity investors (LPs) that publishes guidance on fund terms, reporting and continuation funds.", cat: "lbo" },
   { term: "MOIC", full: "Multiple on invested capital", def: "Total value received divided by the amount invested; also called the money multiple.", cat: "lbo" },
   { term: "IRR", full: "Internal rate of return", def: "The yearly compound return an investment earns: the discount rate at which its net present value is zero.", cat: "lbo" },
   { term: "TVPI", full: "Total value to paid-in capital", def: "(Distributions + value of remaining investments) ÷ capital called from investors.", cat: "lbo" },

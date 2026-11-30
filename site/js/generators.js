@@ -62,9 +62,9 @@ Bank.gen("lbo", "lbo-g1", () => {
   const exit = eq * moic, irr = moic ** (1 / n) - 1;
   return { trap: ["wrong-measure", "units", "wrong-measure"],
     q: `A sponsor invests ${R.m(eq)} of equity and receives ${R.m(exit)} when it exits after ${n} years, with no interim distributions. What is the IRR, approximately?`,
-    o: [R.pct(irr), R.pct((moic - 1) / n), R.pct(moic - 1), R.pct(moic / n)],
+    o: [R.pct(irr), R.pct((moic - 1) / n), R.pct(moic - 1), R.pct((exit - eq) / exit / n)],
     why: `MOIC = ${R.num(exit)} ÷ ${eq} = ${R.x(moic)}. IRR = ${moic.toFixed(1)}^(1/${n}) − 1 ≈ ${R.pct(irr)}.`,
-    x: ["That's the simple average return. It ignores compounding, so it overstates the IRR.", "That's the total return over the whole holding period, not an annual rate.", "Dividing the multiple by the number of years has no financial meaning."]
+    x: ["That's the simple average return. It ignores compounding, so it overstates the IRR.", "That's the total return over the whole holding period, not an annual rate.", "That divides the gain by the exit proceeds, not by the equity invested, then spreads it evenly over the years. Returns are measured on the money put in."]
   };
 });
 

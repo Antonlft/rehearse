@@ -2219,6 +2219,9 @@ const leadLine = line => {
   const m = LEAD.exec(line);
   return m && m[1].split(/\s+/).length <= 7 ? `<b class="mb-lead">${rich(m[1])}:</b> ${rich(line.slice(m[0].length))}` : rich(line);
 };
+// In formula blocks, a fractional power such as ^(1/n) is shown as a small stacked fraction, like the formula's other fractions.
+const eqLine = line => rich(line).replace(/<sup>([^<\/]+)\/([^<\/]+)<\/sup>/g,
+  '<sup class="sup-frac"><span class="frac"><span class="frac-n">$1</span><span class="frac-d">$2</span></span></sup>');
 // Two more shapes in those blocks: a line that is only a short label ("Steady cash flows:") stands alone in bold, and a
 // line starting "• " is a bullet, e.g. the answer to the label above it.
 const LABEL_ONLY = /^([A-Z][^:=.÷×+−]{0,60}):$/;
@@ -2251,7 +2254,7 @@ function markRead(cat, title, d) {
 function methodHtml(items, cat) {
   const block = b => `<div class="mblock mb-${esc(b.kind)}">
       <span class="mb-label">${mbIcon(b.kind)}${esc(Lessons.BLOCKS[b.kind] || b.kind)}${b.title ? ` · ${esc(b.title)}` : ""}</span>
-      ${b.kind === "formula" ? `<p class="mb-eq">${b.text.split("\n").map(line => `<span class="mb-line">${rich(line)}</span>`).join("")}</p>`
+      ${b.kind === "formula" ? `<p class="mb-eq">${b.text.split("\n").map(line => `<span class="mb-line">${eqLine(line)}</span>`).join("")}</p>`
         : b.numbered ? `<ol class="mb-text mb-ol">${b.text.split("\n").map(line => `<li class="mb-line">${LEAD_KINDS.has(b.kind) ? leadLine(line) : rich(line)}</li>`).join("")}</ol>` // parts in a set order, e.g. a document's sections
         : `<p class="mb-text">${b.text.split("\n").map(line => textLine(b.kind, line)).join("")}</p>`}
       ${b.note ? `<p class="mb-note">${b.note.split("\n").map(line => `<span class="mb-line">${rich(line)}</span>`).join("")}</p>` : ""}

@@ -587,8 +587,8 @@ const ACRONYM = /(?<![A-Za-z0-9])(?=[A-Za-z0-9&/]*[A-Z][A-Za-z0-9&/]*[A-Z])[A-Za
 const known = t => NOT_ACRONYMS.has(t) || glTerms.has(t) || (t.endsWith("s") && glTerms.has(t.slice(0, -1)));
 for (const [cat, l] of Object.entries(Lessons)) {
   const missing = new Set();
-  // The "Try it" settings (widget names and slider keys) aren't shown as text, so they're left out.
-  for (const m of JSON.stringify({ ...l, widget: undefined, widgets: undefined }).replace(/\\n/g, " ").matchAll(ACRONYM)) {
+  // The "Try it" settings (widget names and slider keys) and source links aren't shown as text, so they're left out.
+  for (const m of JSON.stringify({ ...l, widget: undefined, widgets: undefined }, (k, v) => k === "url" ? undefined : v).replace(/\\n/g, " ").matchAll(ACRONYM)) {
     const t = m[0];
     if (!known(t) && !(t.includes("/") && t.split("/").every(p => p && known(p)))) missing.add(t);
   }
