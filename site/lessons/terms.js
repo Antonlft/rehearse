@@ -1,7 +1,7 @@
-// Lesson: Deal terms & protections. Status "draft": written by Claude, to be reviewed; change to "reviewed" once checked.
+// Lesson: Deal terms & protections. Status "reviewed": written by Claude, checked by the site owner on 2026-11-30.
 // Fields: method (sections { section } and labelled blocks { kind, title?, text, note?, numbered? }, in the order of Lessons.ORDER), example (question, working steps, answer), source (text, optional url), widget (interactive "Try it"), widgets (optional extra ones).
 Lessons.add("terms", {
-  "status": "draft",
+  "status": "reviewed",
   "newQuestions": "2026-11-26",
   "summary": [
     "In the share purchase agreement (SPA), the seller promises facts about the business (warranties); the buyer can claim if they're untrue, within agreed limits.",
