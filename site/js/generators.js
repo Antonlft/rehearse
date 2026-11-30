@@ -1184,7 +1184,7 @@ Bank.case("mna", {
       return { A, S, P, X, B, s, k, t, E0, I, NI, N, E1, Syn };
     }
   },
-  intro: ({ A, S, P, X, B, s, k, t }) => `A buyer earns net income of ${R.m(A)} on ${R.num(S)} million shares, which trade at US$${R.num(P, 2)}. It agrees to buy a target for ${R.m(X)} (equity value); the target earns ${R.m(B, 1)} of net income. It pays ${R.pct(s, 0)} in new shares at its current price and the rest with new debt at ${R.pct(k)} interest; the tax rate is ${R.pct(t, 0)}. Ignore synergies, fees and intangibles until the last step.`,
+  intro: ({ A, S, P, X, B, s, k, t }) => `A buyer earns net income of ${R.m(A)} on ${R.num(S)} million shares, which trade at US$${R.num(P, 2)}. It agrees to buy a target for ${R.m(X)} (equity value); the target earns ${R.m(B, 1)} of net income. It pays ${R.pct(s, 0)} in new shares at its current price and the rest with new debt at ${R.pct(k)} interest; the tax rate is ${R.pct(t, 0)}. Ignore fees and the amortisation of written-up intangibles throughout, and synergies until the last step.`,
   why: () => "The deal costs the buyer after-tax interest and new shares; it buys the target's earnings. When the target's earnings don't cover that cost, EPS falls, and synergies have to close the gap.",
   steps: [
     { unit: "US$", dp: 2, tolerance: 0.01, prompt: "in US$ per share, to 2 decimal places",
