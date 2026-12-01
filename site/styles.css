@@ -727,15 +727,23 @@ button.way-main:focus-visible { outline: 2px solid var(--navy); outline-offset: 
 /* Lessons page */
 #app.wide { max-width: 1080px; }
 .lesson-group { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin: 26px 0 10px; }
-.lesson-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.lesson-card { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 14px 14px 12px; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--page); color: var(--ink); cursor: pointer; font: inherit; }
-.lesson-card:hover { border-color: var(--navy); }
-.lesson-card:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
-.lesson-card-name { font-size: 15px; font-weight: 600; line-height: 1.3; }
-.lesson-card-desc { font-size: 12.5px; color: var(--muted); line-height: 1.45; flex: 1; }
-.lesson-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 12px; color: var(--muted); }
-@media (max-width: 900px) { .lesson-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 520px) { .lesson-grid { grid-template-columns: minmax(0, 1fr); } }
+/* Home > Lessons: the Categories folding groups, with one thin row per lesson */
+.lesson-table { margin-top: 14px; }
+.lesson-row { display: grid; grid-template-columns: minmax(0, 1fr) 190px 14px; gap: 16px; align-items: center; width: 100%; padding: 13px 18px; border: 0; border-top: 1px solid var(--rule); background: var(--page); color: var(--ink); font: inherit; text-align: left; cursor: pointer; box-shadow: inset 4px 0 0 var(--grp); }
+.lesson-row:hover { background: var(--select); }
+.lesson-row:hover .lesson-row-name { text-decoration: underline; text-underline-offset: 3px; }
+.lesson-row:focus-visible { outline: 2px solid var(--navy); outline-offset: -2px; }
+.cat-fold:last-child > .lesson-row:last-child { border-bottom-left-radius: var(--radius); border-bottom-right-radius: var(--radius); }
+.lesson-row-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 14px; font-weight: 600; }
+.lesson-row-desc { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); line-height: 1.45; }
+.lesson-row-prog { display: grid; gap: 5px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lesson-row-prog b { color: var(--ink); font-weight: 600; }
+.lesson-row-go { font-size: 20px; line-height: 1; color: var(--muted); }
+@media (max-width: 600px) {
+  .lesson-row { grid-template-columns: minmax(0, 1fr) 14px; gap: 8px 12px; padding: 12px 14px 12px 18px; }
+  .lesson-row-prog { grid-column: 1; grid-row: 2; max-width: 220px; }
+  .lesson-row-go { grid-column: 2; grid-row: 1 / span 2; }
+}
 
 /* Mental maths sprint */
 .sprint-fb { min-height: 1.4em; font-weight: 500; }

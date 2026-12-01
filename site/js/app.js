@@ -1082,25 +1082,32 @@ function interviewWay() {
     attr: db.interviews.length ? "data-iv-list" : "data-iv-new", label: db.interviews.length ? "Your interviews" : "Add an interview" });
 }
 
-// Lessons: every category's lesson, in the same groups as Categories, plus the glossary and the formula sheet.
+// Lessons: every category's lesson, in the same folding groups as Categories (A–Z inside each group), one thin row per
+// lesson with how many of its sections you've read. Groups you open stay open until the page is reloaded.
+const lessonsOpen = new Set();
 function renderLessonsTab() {
-  const tryCount = l => [l.widget, ...(Array.isArray(l.widgets) ? l.widgets : [])].filter(w => w && Widgets.registry[w.type]).length;
+  const prog = c => { const st = secTitles(Lessons.all[c.id]); return { n: st.length, r: st.filter(t => isRead(c.id, t)).length }; };
   return `
-    <p class="tab-intro">A short method, a worked example and "Try it" tools for every category. <button class="link" type="button" data-glossary>Glossary</button> · <button class="link" type="button" data-formulas>Formula sheet</button></p>
-    ${GROUPS.map(g => `
-    <h2 class="lesson-group">${esc(g.name)}</h2>
-    <div class="lesson-grid">
-      ${CATEGORIES.filter(c => c.group === g.id).map(c => {
-        const l = Lessons.all[c.id] || { status: "stub" }, n = tryCount(l), news = lessonNews(l);
-        const st = secTitles(l), r = st.filter(t => isRead(c.id, t)).length;
-        const foot = [r ? `${r} of ${st.length} read` : "", n ? `Try it × ${n}` : ""].filter(Boolean).join(" · ");
-        return `<button type="button" class="lesson-card" data-lesson="${c.id}">
-          <span class="lesson-card-name">${esc(c.name)}${news.length ? newPill(news.join(" and ").replace(/^./, s => s.toUpperCase())) : ""}</span>
-          <span class="lesson-card-desc">${esc(c.desc)}</span>
-          <span class="lesson-card-foot">${lessonStatusPill(l)}${foot ? `<span>${foot}</span>` : ""}</span>
-        </button>`;
-      }).join("")}
-    </div>`).join("")}`;
+    <p class="tab-intro">A short method and a worked example for every category. <button class="link" type="button" data-glossary>Glossary</button> · <button class="link" type="button" data-formulas>Formula sheet</button></p>
+    <div class="cat-table lesson-table">
+      ${GROUPS.map(g => {
+        const cats = CATEGORIES.filter(c => c.group === g.id).sort(byName);
+        const done = cats.filter(c => { const p = prog(c); return p.n && p.r === p.n; }).length;
+        return `<details class="cat-fold grp-${g.family}" data-lfold="${g.id}"${lessonsOpen.has(g.id) ? " open" : ""}>
+          <summary class="cat-group"><span class="cat-group-main"><span class="cat-group-name">${esc(g.name)}</span><span class="cat-group-list">${cats.map(c => esc(c.name)).join(" · ")}</span></span>
+            <span class="grp-count">${cats.length} lesson${cats.length > 1 ? "s" : ""}<br>${done ? `${done} read` : "None read yet"}</span></summary>
+          ${cats.map(c => {
+            const l = Lessons.all[c.id] || { status: "stub" }, news = lessonNews(l), p = prog(c);
+            const pct = p.n ? Math.round(p.r / p.n * 100) : 0;
+            return `<button type="button" class="lesson-row grp-${g.family}" data-lesson="${c.id}">
+              <span class="cat-name"><span class="lesson-row-name">${esc(c.name)}${news.length ? newPill(news.join(" and ").replace(/^./, s => s.toUpperCase())) : ""}${lessonStatusPill(l)}</span><span class="lesson-row-desc">${esc(c.desc)}</span></span>
+              <span class="lesson-row-prog">${!p.n ? `<span class="muted">Single page</span>`
+                : `<span>${p.r ? `<b>${p.r}</b> of ${p.n} sections read` : `${p.n} sections`}</span><span class="bar" aria-hidden="true"><i style="width:${pct}%"></i></span>`}</span>
+              <span class="lesson-row-go" aria-hidden="true">›</span>
+            </button>`;
+          }).join("")}
+        </details>`; }).join("")}
+    </div>`;
 }
 
 // Browse categories: the category table, each group sorted A–Z by name.
@@ -1244,6 +1251,7 @@ function wireHome() {
   });
   app.querySelectorAll("[data-settings]").forEach(b => b.onclick = openSettings);
   app.querySelectorAll("[data-fold]").forEach(d => d.ontoggle = () => { if (d.open) browseOpen.add(d.dataset.fold); else browseOpen.delete(d.dataset.fold); });
+  app.querySelectorAll("[data-lfold]").forEach(d => d.ontoggle = () => { if (d.open) lessonsOpen.add(d.dataset.lfold); else lessonsOpen.delete(d.dataset.lfold); });
   app.querySelectorAll("[data-glossary]").forEach(b => b.onclick = () => go({ name: "glossary", back: { name: "home" } }));
   app.querySelectorAll("[data-formulas]").forEach(b => b.onclick = () => go({ name: "formulas", back: { name: "home" } }));
   app.querySelectorAll("[data-lesson]").forEach(b => b.onclick = () => go({ name: "lesson", cat: b.dataset.lesson, back: { name: "home" } }));
