@@ -817,14 +817,14 @@ function render() {
     settingsBtn.hidden = view.name === "quiz" || view.name === "sprint";
     if (view.name === "settings") settingsBtn.setAttribute("aria-current", "page"); else settingsBtn.removeAttribute("aria-current");
   }
-  app.classList.toggle("wide", view.name === "lessons" || view.name === "home" || view.name === "formulas"); // the lessons grid, the home page and the formula sheet use the full header width
+  app.classList.toggle("wide", view.name === "lessons" || view.name === "home" || view.name === "formulas"); // the home page (with the lessons grid) and the formula sheet use the full header width
   if (view.name === "quiz") renderQuiz();
   else if (view.name === "results") renderResults();
   else if (view.name === "setup") renderSetup();
   else if (view.name === "report") renderReport();
   else if (view.name === "lesson") renderLesson();
   else if (view.name === "sprint") renderSprint();
-  else if (view.name === "lessons") renderLessons();
+  else if (view.name === "lessons") { homeTab = "lessons"; view = { name: "home" }; renderHome(); } // the Lessons page is now a home tab
   else if (view.name === "glossary") renderGlossary();
   else if (view.name === "formulas") renderFormulas();
   else if (view.name === "drill") renderDrill();
@@ -949,19 +949,20 @@ function catRow(c, grp) {
     </div>`;
 }
 
-/* Home: a title, a tab bar and one of three sections. The open tab is transient (not saved): a reload always lands
-   on Practice, while coming back from a screen opened inside the site returns to the tab you left. */
+/* Home: a title, a tab bar and one of four sections. The open tab is transient (not saved): a reload always lands
+   on Practice, while coming back from a screen opened inside the site returns to the tab you left. The old Lessons
+   page ({ name: "lessons" }, still used by Back links) now opens the Lessons tab. */
 let homeTab = "practice";
-// [value, full label, short label]: phones (520px and narrower) show the short label, so all three tabs fit on one line.
-const HOME_TABS = [["practice", "Practice", "Practice"], ["browse", "Browse categories", "Browse"], ["progress", "Progress", "Progress"]];
+// [value, full label, short label]: phones (520px and narrower) show the short label, so all four tabs fit on one line.
+const HOME_TABS = [["practice", "Practice", "Practice"], ["lessons", "Lessons", "Lessons"], ["browse", "Categories", "Categories"], ["progress", "Progress", "Progress"]];
 
 function renderHome() {
   meta.innerHTML = `<span>Progress is saved in this browser</span>`;
-  const body = homeTab === "browse" ? renderBrowseTab() : homeTab === "progress" ? renderProgressTab() : renderPracticeTab();
+  const body = homeTab === "browse" ? renderBrowseTab() : homeTab === "progress" ? renderProgressTab() : homeTab === "lessons" ? renderLessonsTab() : renderPracticeTab();
   app.innerHTML = `
     <div class="page-head centered">
       <h1>Assessments</h1>
-      <p>Practise for investment banking division (IBD) interviews, from mergers and acquisitions (M&amp;A), private equity (PE) and private debt (PD) to restructuring and capital markets, with a specialism in real estate and hospitality. Take the full test or drill one category: questions you get wrong come back sooner, and every category has a lesson with a worked example.</p>
+      <p>Practise for investment banking division (IBD) and private equity (PE) interviews, with a specialism in real estate and hospitality.</p>
     </div>
     <nav class="home-tabs" aria-label="Home sections">
       <div class="seg" role="group" aria-label="Home sections">
@@ -972,19 +973,28 @@ function renderHome() {
   wireHome();
 }
 
-// Practice: the landing section.
+// Practice: the landing section. One "Up next" card with one main button (today's interview session when an interview
+// is coming up, otherwise the full test), then every other way to practise as a plain list of rows.
 function renderPracticeTab() {
-  const t = db.totals.mixed;
-  const seen = CATEGORIES.reduce((s, c) => s + (db.seen[c.id] || []).length, 0);
-  const hist = db.history.mixed || [];
   const reminder = backupReminder();
+  const iv = ivUpcoming()[0];
   return `
     ${reminder ? `<div class="nudge" role="status">
       <p>${esc(reminder)} Your progress is saved only in this browser.</p>
       <div class="nudge-actions"><button class="link" type="button" data-backup>Download backup</button><button class="link" type="button" data-snooze>Not now</button></div>
     </div>` : ""}
-    ${interviewCard()}
-    <section class="card test-card">
+    <h2 class="home-label">Up next</h2>
+    ${iv ? interviewCard() : testCard()}
+    <h2 class="home-label">Ways to practise</h2>
+    <div class="card ways">
+      ${[iv ? testWay() : "", retryWay(), dueWay(), formulaWay(), sprintWay(), paperWay(), outLoudWay(), iv ? "" : interviewWay()].filter(Boolean).join("")}
+    </div>`;
+}
+
+// The full test as the "Up next" card (when no interview is coming up).
+function testCard() {
+  const seen = CATEGORIES.reduce((s, c) => s + (db.seen[c.id] || []).length, 0);
+  return `<section class="card test-card">
       <div class="test-row">
         <div>
           <p class="label">${esc(groupLabel(selectedCats()))} · ${selectionLabel(selectedCats())} <button class="link" type="button" data-setup>Choose categories</button></p>
@@ -995,65 +1005,102 @@ function renderPracticeTab() {
         </div>
         <div class="test-actions">${actionButtons("mixed", "Start round", true)}</div>
       </div>
-      ${t ? `<div class="stats">
-        <span>Rounds <b>${t.rounds}</b></span><span>Average <b>${Math.round(t.sum / t.rounds)}%</b></span><span>Best <b>${t.best}%</b></span>
-        ${hist.length ? `<span>Last <b>${hist[hist.length - 1].pct}%</b></span><button class="link" type="button" data-review="mixed">Review last round</button>` : ""}
-      </div>` : ""}
-    </section>
-    ${db.attempts[RETRY] ? (() => { const at = db.attempts[RETRY], done = at.answers.filter(a => !isBlank(a)).length; return `
-    <section class="card test-card retry-card">
-      <div class="test-row">
-        <div><p class="label">In progress</p><h2>Mistakes practice</h2><ul class="facts"><li><b>${at.items.length}</b> questions you got wrong or skipped</li></ul></div>
-        <div class="test-actions"><button class="btn primary" type="button" data-resume="${RETRY}">Resume · ${done}/${at.items.length}</button><button class="btn" type="button" data-discard="${RETRY}">Discard</button></div>
-      </div>
-    </section>`; })() : ""}
-    <div class="home-tiles">
-      <section class="card home-tile">
-        <h2>Mental maths sprint</h2>
-        <p>2 minutes of quick sums, no calculator.${db.sprints.length ? ` Best <b>${sprintBest()}</b> right.` : ""}</p>
-        <div class="tile-actions"><button class="btn" type="button" data-sprint>Start sprint</button><button class="link" type="button" data-sprint-overview>Progress &amp; tips</button></div>
-      </section>
-      ${dueTile()}
-      ${(() => { const l = db.paperLbos[db.paperLbos.length - 1]; return `<section class="card home-tile">
-        <h2>Paper LBO</h2>
-        <p>A whole buyout in about 10 minutes, on paper, against the clock.${l ? ` Last: <b>${l.right} of ${l.n}</b> right in ${paperTime(l.ms)}.` : ""}</p>
-        <div class="tile-actions"><button class="btn" type="button" data-paper-open>Start a paper LBO</button></div>
-      </section>`; })()}
-      ${(() => { const all = olPrompts(), due = all.filter(p => db.outLoudSchedule[p.id] && db.outLoudSchedule[p.id].dueAt <= Date.now()).length; return `<section class="card home-tile">
-        <h2>Out loud</h2>
-        <p>Answer interview questions aloud, record yourself, then check the key points.${due ? ` <b>${due}</b> due for another go.` : ` ${all.length} questions, from fit to technical.`}</p>
-        <div class="tile-actions"><button class="btn" type="button" data-vocal-open>Practise out loud</button></div>
-      </section>`; })()}
-      <section class="card home-tile home-tile-wide">
-        <h2>Lessons</h2>
-        <p>A method, a worked example and a source for every category.</p>
-        <div class="tile-actions"><button class="btn" type="button" data-lessons>Open lessons</button><button class="link" type="button" data-glossary>Glossary</button></div>
-      </section>
-    </div>`;
+    </section>`;
 }
 
-// Practice tile: questions due for review in the categories the main test draws from. It starts its own review round
-// (mode DUE: only due questions, most overdue first, up to DUE_MAX), separate from the main test's Start / Resume.
-function dueTile() {
-  const due = dueQuestions().length, at = db.attempts[DUE], done = at ? at.answers.filter(a => !isBlank(a)).length : 0;
-  const text = at ? `Review in progress: <b>${done}</b> of ${at.items.length} answered.`
-    : !db.srsEnabled ? "Spaced repetition is off, so nothing is scheduled for review."
-    : !Object.keys(db.schedule).length ? "Questions you answer are scheduled to come back: wrong ones the next day, right ones later."
-    : due ? `<b>${due}</b> question${due > 1 ? "s" : ""} due in your selected categories${due > DUE_MAX ? `. A review takes the ${DUE_MAX} most overdue` : ", most overdue first"}.`
-    : "Nothing due in your selected categories right now.";
-  // Formulas due in the recall drill (all lessons), when spaced repetition is on.
-  const fDue = db.srsEnabled ? formulaDue().length : 0;
-  const fText = fDue ? ` And <b>${fDue}</b> formula${fDue > 1 ? "s" : ""} to recall.` : "";
-  const fLink = fDue ? `<button class="link" type="button" data-drill>Recall formulas · ${fDue}</button>` : "";
-  const action = at ? `<button class="btn primary" type="button" data-resume="${DUE}">Resume · ${done}/${at.items.length}</button><button class="btn" type="button" data-discard="${DUE}">Discard</button>`
-    : !db.srsEnabled ? `<button class="link" type="button" data-settings>Turn it on in Settings</button>`
-    : due ? `<button class="btn" type="button" data-new="${DUE}">Start review · ${Math.min(due, DUE_MAX)} question${due > 1 ? "s" : ""}</button>`
-    : "";
-  return `<section class="card home-tile">
-        <h2>Due for review</h2>
-        <p>${text}${fText}</p>
-        ${action || fLink ? `<div class="tile-actions">${action}${fLink}</div>` : ""}
-      </section>`;
+/* One row of "Ways to practise": an icon, a name, one short line and an optional badge. The whole row is one button
+   (its data attribute picks the handler in wireHome); `extra` is an optional second control beside it, such as Discard.
+   A row with nothing to do right now is shown without the arrow and isn't clickable. */
+const WAY_ICONS = {
+  test: `<path d="M9 4h6M9 4a1 1 0 0 0-1 1v1h8V5a1 1 0 0 0-1-1M8 6H6v14h12V6h-2"/><path d="m9 12.5 2 2 4-4"/>`,
+  retry: `<path d="M4 12a8 8 0 1 0 2.3-5.7L4 8.6"/><path d="M4 4v4.6h4.6"/><path d="m10 10 4 4m0-4-4 4"/>`,
+  due: `<path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9"/><path d="M18.5 3v4.2h-4.2M5.5 21v-4.2h4.2"/>`,
+  formula: `<path d="M17 5H7l6 7-6 7h10"/>`,
+  sprint: `<path d="M13 3 5 13.5h6L10 21l8-10.5h-6L13 3z"/>`,
+  paper: `<path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7l-4-4z"/><path d="M14 3v4h4M9 12h6M9 16h4"/>`,
+  outloud: `<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>`,
+  interview: `<rect x="4" y="5" width="16" height="15" rx="1.5"/><path d="M4 10h16M8 3v4M16 3v4"/>`,
+};
+function wayRow({ icon, name, line, badge, attr, label, extra, tone }) {
+  const inner = `<span class="way-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${WAY_ICONS[icon]}</svg></span>
+        <span class="way-text"><span class="way-name">${esc(name)}</span><span class="way-line">${line}</span></span>
+        ${badge ? `<span class="way-badge${tone ? ` ${tone}` : ""}">${badge}</span>` : ""}`;
+  return `<div class="way">
+      ${attr ? `<button type="button" class="way-main" ${attr}${label ? ` aria-label="${esc(label)}"` : ""}>${inner}<span class="way-go" aria-hidden="true">›</span></button>`
+        : `<div class="way-main off">${inner}</div>`}
+      ${extra || ""}
+    </div>`;
+}
+const answeredOf = at => at.answers.filter(a => !isBlank(a)).length;
+
+function testWay() {
+  const at = db.attempts.mixed;
+  return wayRow({ icon: "test", name: "Full test", line: `20 questions · ${selectionLabel(selectedCats())}`,
+    badge: at ? `${answeredOf(at)}/${at.items.length}` : "", tone: "go",
+    attr: at ? `data-resume="mixed"` : `data-new="mixed"`, label: at ? "Resume the full test" : "Set up a full test round" });
+}
+function retryWay() {
+  const at = db.attempts[RETRY];
+  if (!at) return "";
+  return wayRow({ icon: "retry", name: "Mistakes practice", line: "The questions you got wrong or skipped",
+    badge: `${answeredOf(at)}/${at.items.length}`, tone: "go", attr: `data-resume="${RETRY}"`, label: "Resume mistakes practice",
+    extra: `<button class="link way-extra" type="button" data-discard="${RETRY}">Discard</button>` });
+}
+// Review: questions due in the categories the main test draws from. It starts its own round (mode DUE: only due
+// questions, most overdue first, up to DUE_MAX), separate from the main test's Start / Resume.
+function dueWay() {
+  const due = dueQuestions().length, at = db.attempts[DUE];
+  if (at) return wayRow({ icon: "due", name: "Review", line: "Review in progress", badge: `${answeredOf(at)}/${at.items.length}`, tone: "go",
+    attr: `data-resume="${DUE}"`, label: "Resume review", extra: `<button class="link way-extra" type="button" data-discard="${DUE}">Discard</button>` });
+  if (!db.srsEnabled) return wayRow({ icon: "due", name: "Review", line: "Spaced repetition is off: turn it on in Settings", attr: "data-settings", label: "Open Settings to turn on spaced repetition" });
+  if (!Object.keys(db.schedule).length) return wayRow({ icon: "due", name: "Review", line: "Questions you answer come back here: wrong ones the next day, right ones later" });
+  if (!due) return wayRow({ icon: "due", name: "Review", line: "Nothing due in your selected categories right now", badge: "Up to date" });
+  return wayRow({ icon: "due", name: "Review", line: due > DUE_MAX ? `Questions due again: the ${DUE_MAX} most overdue first` : "Questions due again, most overdue first",
+    badge: `${due} due`, tone: "go", attr: `data-new="${DUE}"`, label: `Start review: ${Math.min(due, DUE_MAX)} question${due > 1 ? "s" : ""}` });
+}
+// Formula recall: formulas due in the recall drill (all lessons), shown only when some are due.
+function formulaWay() {
+  const n = db.srsEnabled ? formulaDue().length : 0;
+  return n ? wayRow({ icon: "formula", name: "Formula recall", line: "Recall each formula from memory, then check it", badge: `${n} due`, tone: "go", attr: "data-drill" }) : "";
+}
+function sprintWay() {
+  return wayRow({ icon: "sprint", name: "Mental maths sprint", line: "2 minutes of quick sums, no calculator",
+    badge: db.sprints.length ? `Best ${sprintBest()}` : "", attr: "data-sprint", label: "Start a mental maths sprint" });
+}
+function paperWay() {
+  const l = db.paperLbos[db.paperLbos.length - 1];
+  return wayRow({ icon: "paper", name: "Paper LBO", line: "A whole buyout in about 10 minutes, on paper",
+    badge: l ? `Last ${l.right}/${l.n}` : "", attr: "data-paper-open" });
+}
+function outLoudWay() {
+  const all = olPrompts(), due = all.filter(p => db.outLoudSchedule[p.id] && db.outLoudSchedule[p.id].dueAt <= Date.now()).length;
+  return wayRow({ icon: "outloud", name: "Out loud", line: "Answer interview questions aloud, then check the key points",
+    badge: due ? `${due} due` : "", tone: "go", attr: "data-vocal-open" });
+}
+function interviewWay() {
+  return wayRow({ icon: "interview", name: "Interview plan", line: "Add an interview's date and role for a plan tailored to it",
+    attr: db.interviews.length ? "data-iv-list" : "data-iv-new", label: db.interviews.length ? "Your interviews" : "Add an interview" });
+}
+
+// Lessons: every category's lesson, in the same groups as Categories, plus the glossary and the formula sheet.
+function renderLessonsTab() {
+  const tryCount = l => [l.widget, ...(Array.isArray(l.widgets) ? l.widgets : [])].filter(w => w && Widgets.registry[w.type]).length;
+  return `
+    <p class="tab-intro">A short method, a worked example and "Try it" tools for every category. <button class="link" type="button" data-glossary>Glossary</button> · <button class="link" type="button" data-formulas>Formula sheet</button></p>
+    ${GROUPS.map(g => `
+    <h2 class="lesson-group">${esc(g.name)}</h2>
+    <div class="lesson-grid">
+      ${CATEGORIES.filter(c => c.group === g.id).map(c => {
+        const l = Lessons.all[c.id] || { status: "stub" }, n = tryCount(l), news = lessonNews(l);
+        const st = secTitles(l), r = st.filter(t => isRead(c.id, t)).length;
+        const foot = [r ? `${r} of ${st.length} read` : "", n ? `Try it × ${n}` : ""].filter(Boolean).join(" · ");
+        return `<button type="button" class="lesson-card" data-lesson="${c.id}">
+          <span class="lesson-card-name">${esc(c.name)}${news.length ? newPill(news.join(" and ").replace(/^./, s => s.toUpperCase())) : ""}</span>
+          <span class="lesson-card-desc">${esc(c.desc)}</span>
+          <span class="lesson-card-foot">${lessonStatusPill(l)}${foot ? `<span>${foot}</span>` : ""}</span>
+        </button>`;
+      }).join("")}
+    </div>`).join("")}`;
 }
 
 // Browse categories: the category table, each group sorted A–Z by name.
@@ -1088,15 +1135,31 @@ function renderBrowseTab() {
 // What a category "Practise" button will start, in words (shown on Browse; changed on the Settings page).
 const practiceSummary = () => `${onlyNew() ? "Up to 10 questions" : "10 questions"} · ${db.roundModes.practice === "learning" ? "no time limit" : onlyNew() ? "1 minute each" : "10 minutes"} · ${calcPref("practice", db.roundModes.practice === "learning") ? "calculator on" : "no calculator"}`;
 
-// Progress: your results. Settings have their own page (the gear at the top right).
+// Progress: your results only. Settings have their own page (the gear at the top right).
 function renderProgressTab() {
+  const t = db.totals.mixed, hist = db.history.mixed || [];
+  const sp = db.sprints.length, pl = db.paperLbos[db.paperLbos.length - 1];
   return `
     <section class="card settings-card">
-      <h2>Your progress</h2>
+      <h2>Financial aptitude test</h2>
+      ${t ? `<div class="stats first">
+        <span>Rounds <b>${t.rounds}</b></span><span>Average <b>${Math.round(t.sum / t.rounds)}%</b></span><span>Best <b>${t.best}%</b></span>
+        ${hist.length ? `<span>Last <b>${hist[hist.length - 1].pct}%</b></span><button class="link" type="button" data-review="mixed">Review last round</button>` : ""}
+      </div>` : `<p class="muted">Your scores appear here after your first full test.</p>`}
+    </section>
+    <section class="card settings-card">
+      <h2>Weak spots</h2>
       ${db.log.some(isAnswer) ? `<p class="report-link"><button class="link" type="button" data-report>See your weak spots</button> <span class="muted">· accuracy by category, time pressure and the kinds of mistake you make</span></p>`
         : `<p class="muted">Your weak-spots report appears once you've answered some questions.</p>`}
       ${(() => { const line = db.askConfidence || db.log.some(e => e.confidence) ? calibrationLine(diagnose().conf, false) : null; return line ? `<p class="calib-line"><b>How sure vs how right.</b> ${esc(line)}</p>` : ""; })()}
-    </section>`;
+    </section>
+    ${sp || pl ? `<section class="card settings-card">
+      <h2>Drills</h2>
+      <div class="stats first">
+        ${sp ? `<span>Sprints <b>${sp}</b></span><span>Best sprint <b>${sprintBest()}</b> right</span><button class="link" type="button" data-sprint-overview>Sprint progress &amp; tips</button>` : ""}
+        ${pl ? `<span>Last paper LBO <b>${pl.right} of ${pl.n}</b> right in ${paperTime(pl.ms)}</span>` : ""}
+      </div>
+    </section>` : ""}`;
 }
 
 /* Settings: opened from the gear at the top right of every page (hidden during timed rounds). Back returns to the
@@ -1181,8 +1244,9 @@ function wireHome() {
   });
   app.querySelectorAll("[data-settings]").forEach(b => b.onclick = openSettings);
   app.querySelectorAll("[data-fold]").forEach(d => d.ontoggle = () => { if (d.open) browseOpen.add(d.dataset.fold); else browseOpen.delete(d.dataset.fold); });
-  app.querySelectorAll("[data-lessons]").forEach(b => b.onclick = () => go({ name: "lessons" }));
   app.querySelectorAll("[data-glossary]").forEach(b => b.onclick = () => go({ name: "glossary", back: { name: "home" } }));
+  app.querySelectorAll("[data-formulas]").forEach(b => b.onclick = () => go({ name: "formulas", back: { name: "home" } }));
+  app.querySelectorAll("[data-lesson]").forEach(b => b.onclick = () => go({ name: "lesson", cat: b.dataset.lesson, back: { name: "home" } }));
   app.querySelectorAll("[data-drill]").forEach(b => b.onclick = () => go({ name: "drill", back: { name: "home" } }));
   app.querySelectorAll("[data-vocal-open]").forEach(b => b.onclick = () => go({ name: "vocal", back: { name: "home" } }));
   app.querySelectorAll("[data-paper-open]").forEach(b => b.onclick = () => go({ name: "paper", back: { name: "home" } }));
@@ -2440,34 +2504,6 @@ function mountWarmup(el, cat, ids, started) {
 }
 
 /* Lessons page: every lesson as a card, grouped like the home page. */
-function renderLessons() {
-  meta.innerHTML = `<button class="link" id="lessonsHome" type="button">All assessments</button>`;
-  const tryCount = l => [l.widget, ...(Array.isArray(l.widgets) ? l.widgets : [])].filter(w => w && Widgets.registry[w.type]).length;
-  app.innerHTML = `
-    <div class="page-head">
-      <h1>Lessons</h1>
-      <p>A short method, a worked example and interactive "Try it" tools for every category. Open one before practising, or after a round to go deeper. Unsure of a term? <button class="link" type="button" data-glossary>Open the glossary</button>. Revising? <button class="link" type="button" data-formulas>Open the formula sheet</button>.</p>
-    </div>
-    ${GROUPS.map(g => `
-    <h2 class="lesson-group">${esc(g.name)}</h2>
-    <div class="lesson-grid">
-      ${CATEGORIES.filter(c => c.group === g.id).map(c => {
-        const l = Lessons.all[c.id] || { status: "stub" }, n = tryCount(l), news = lessonNews(l);
-        const st = secTitles(l), r = st.filter(t => isRead(c.id, t)).length;
-        const foot = [r ? `${r} of ${st.length} read` : "", n ? `Try it × ${n}` : ""].filter(Boolean).join(" · ");
-        return `<button type="button" class="lesson-card" data-lesson="${c.id}">
-          <span class="lesson-card-name">${esc(c.name)}${news.length ? newPill(news.join(" and ").replace(/^./, s => s.toUpperCase())) : ""}</span>
-          <span class="lesson-card-desc">${esc(c.desc)}</span>
-          <span class="lesson-card-foot">${lessonStatusPill(l)}${foot ? `<span>${foot}</span>` : ""}</span>
-        </button>`;
-      }).join("")}
-    </div>`).join("")}`;
-  document.getElementById("lessonsHome").onclick = () => go({ name: "home" });
-  app.querySelectorAll("[data-glossary]").forEach(b => b.onclick = () => go({ name: "glossary", back: { name: "lessons" } }));
-  app.querySelectorAll("[data-formulas]").forEach(b => b.onclick = () => go({ name: "formulas", back: { name: "lessons" } }));
-  app.querySelectorAll("[data-lesson]").forEach(b => b.onclick = () => go({ name: "lesson", cat: b.dataset.lesson, back: { name: "lessons" } }));
-}
-
 /* Formula sheet: every Formula block from every lesson on one page, grouped like the Lessons page, each labelled with
    its section (and title, if it has one), with its note. Built from the lessons, so it never needs updating by hand.
    Prints cleanly (styles.css hides the header and buttons, and prints in light colours). */
