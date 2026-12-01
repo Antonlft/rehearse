@@ -889,17 +889,47 @@ button.way-main:focus-visible { outline: 2px solid var(--navy); outline-offset: 
 
 /* Formula sheet: every lesson formula on one page, formulas only, flowing down columns like a printed cheat sheet
    (1 column on a phone, 2 on a tablet, 3 on a computer, 4 on paper). */
-.fs-group { margin: 22px 0 8px; }
-.fs-cols { column-gap: 28px; column-rule: 1px solid var(--rule); }
-@media (min-width: 640px) { .fs-cols { column-count: 2; } }
-@media (min-width: 960px) { .fs-cols { column-count: 3; } }
-.fs-cat { margin: 0 0 16px; }
-.fs-cat-head { margin: 0 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--navy); break-after: avoid; }
+/* Formula sheet: one column of rows lined up on "=", notes under each formula, search and group chips */
+.fs-page [hidden] { display: none !important; }
+.fs-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 4px 0 10px; }
+.fs-search { flex: 1 1 260px; max-width: 420px; font: inherit; font-size: 14px; color: var(--ink); background: var(--page); border: 1px solid var(--rule-strong); border-radius: var(--radius); padding: 8px 12px; }
+.fs-search:focus-visible { outline: 2px solid var(--navy); outline-offset: 1px; }
+.fs-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.fs-chip { font: inherit; font-size: 12.5px; padding: 4px 11px; border-radius: 999px; border: 1px solid var(--rule-strong); background: var(--page); color: var(--muted); cursor: pointer; }
+.fs-chip:hover { color: var(--ink); border-color: var(--navy); }
+.fs-chip:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.fs-group-wrap { scroll-margin-top: 16px; }
+.fs-group { margin: 26px 0 10px; }
+.fs-cat { border: 1px solid var(--rule); border-radius: var(--radius); background: var(--page); padding: 4px 20px 6px; }
+.fs-cat + .fs-cat { margin-top: 12px; }
+.fs-cat-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 10px 0 2px; }
 .fs-cat-link { all: unset; cursor: pointer; font-size: 15px; font-weight: 700; color: var(--ink); }
 .fs-cat-link:hover { color: var(--navy); text-decoration: underline; text-underline-offset: 3px; }
 .fs-cat-link:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; border-radius: 2px; }
-.fs-item { break-inside: avoid; margin: 0 0 12px; }
-.fs-name { font-size: 12.5px; font-weight: 600; color: var(--navy); margin: 0 0 3px; line-height: 1.35; }
+.fs-count { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.fs-item { padding: 12px 0; break-inside: avoid; }
+.fs-item + .fs-item { border-top: 1px solid var(--rule); }
+.fs-name { font-size: 12.5px; font-weight: 600; color: var(--muted); margin: 0 0 6px; }
+.fs-rows { --lhs: 13.5em; display: grid; gap: 7px; font-size: 14.5px; line-height: 1.5; }
+.fs-row { display: grid; grid-template-columns: var(--lhs) 1.6em minmax(0, 1fr); align-items: center; }
+.fs-lhs { text-align: right; font-weight: 600; color: var(--navy); }
+.fs-rel { text-align: center; color: var(--muted); }
+.fs-rhs { min-width: 0; }
+.fs-full { display: block; padding-left: calc(var(--lhs) + 1.6em); }
+.fs-full b { font-weight: 600; }
+.fs-page .nw { white-space: nowrap; }
+.fs-note { margin: 7px 0 0 calc(13.5em + 1.6em); font-size: 13px; line-height: 1.5; color: var(--muted); max-width: 68ch; }
+.fs-bare .fs-note { display: none; }
+@media (max-width: 640px) {
+  .fs-cat { padding: 2px 14px 4px; }
+  /* A long left side gets its own line, with the formula under it */
+  .fs-row { display: block; }
+  .fs-lhs, .fs-rel { display: inline; }
+  .fs-rel { margin: 0 0.35em; }
+  .fs-rhs { display: block; padding-left: 14px; margin-top: 2px; }
+  .fs-full { padding-left: 0; }
+  .fs-note { margin-left: 0; }
+}
 .fs-eq { margin: 0; font-size: 14px; line-height: 1.45; display: grid; gap: 6px; }
 .fs-line { display: block; }
 .fs-head .tile-actions { margin-top: 10px; }
@@ -933,14 +963,19 @@ button.way-main:focus-visible { outline: 2px solid var(--navy); outline-offset: 
   .fs-head { margin-bottom: 6px; }
   .fs-head h1 { font-size: 15px; }
   .fs-head p { display: none; }
-  .fs-group { margin: 8px 0 4px; font-size: 9px; }
-  .fs-cols { column-count: 4; column-gap: 16px; }
-  .fs-cat { margin-bottom: 8px; }
-  .fs-cat-head { margin-bottom: 4px; padding-bottom: 2px; border-bottom-width: 1.5px; }
+  .fs-note { display: none; }
+  .formula-sheet { column-count: 3; column-gap: 18px; column-rule: 1px solid var(--rule); }
+  .fs-group-wrap { display: contents; }
+  .fs-group { margin: 6px 0 4px; font-size: 9px; break-after: avoid; }
+  .fs-cat { border: 0; padding: 0; margin: 0 0 8px; background: none; }
+  .fs-cat + .fs-cat { margin-top: 0; }
+  .fs-cat-head { margin: 0 0 2px; padding-bottom: 2px; border-bottom: 1.5px solid var(--navy); break-after: avoid; }
   .fs-cat-link { font-size: 11px; }
-  .fs-item { margin-bottom: 6px; }
-  .fs-name { font-size: 8.5px; margin-bottom: 1px; }
-  .fs-eq { font-size: 9.5px; gap: 3px; }
+  .fs-count { display: none; }
+  .fs-item { padding: 3px 0; }
+  .fs-item + .fs-item { border-top: 0; }
+  .fs-name { font-size: 8px; margin: 0 0 1px; }
+  .fs-rows { --lhs: 9em; gap: 2px; font-size: 9px; line-height: 1.35; }
   .fs-page .gl { border-bottom: 0; }
 }
 @page formulas { size: landscape; margin: 10mm; }

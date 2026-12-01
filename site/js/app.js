@@ -2523,15 +2523,60 @@ function mountWarmup(el, cat, ids, started) {
 }
 
 /* Lessons page: every lesson as a card, grouped like the home page. */
-/* Formula sheet: every Formula block from every lesson on one page, grouped like the Lessons page, each labelled with
-   its section (and title, if it has one), with its note. Built from the lessons, so it never needs updating by hand.
-   Prints cleanly (styles.css hides the header and buttons, and prints in light colours). */
+/* Formula sheet: every Formula block from every lesson on one page, grouped like the Lessons tab, built from the lessons so
+   it never needs updating by hand. Laid out for scanning, after comparing other sheets and the research on reading formulas:
+   - one column of rows, each "=" lined up, with what's being calculated on the left in the accent colour;
+   - long right-hand sides wrap only before a top-level + or − (never inside brackets or a fraction), and carry on under
+     the right-hand side, as typesetting guides recommend;
+   - each formula's note from its lesson just below it (the "where" line), which "Formulas only" hides;
+   - no glossary underlines on this page, so fraction bars are the only lines inside formulas;
+   - a "Find a formula" box and one chip per group to jump to.
+   Prints (and the deploy's PDF) as formulas only, in landscape columns (see @media print in styles.css). */
+let fsQuery = "", fsNotes = true; // this visit only, nothing saved
+// Split at the first top-level relation (=, ≈, ≥) outside brackets ( ) [ ] and fractions: [left, sign, right], or null.
+function fsSplit(line) {
+  let depth = 0;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === "(" || ch === "[" || (ch === "{" && line[i + 1] === "{")) depth++;
+    else if (ch === ")" || ch === "]" || (ch === "}" && line[i + 1] === "}")) depth--;
+    else if (!depth && " =≈≥".includes(ch) && ch !== " " && line[i - 1] === " " && line[i + 1] === " ")
+      return [line.slice(0, i - 1), ch, line.slice(i + 2)];
+  }
+  return null;
+}
+// A right-hand side as pieces that may wrap only between them: a new piece starts at each top-level " + " or " − ".
+// Short pieces (up to 40 characters as shown) never break inside; longer ones may, but never inside their brackets or fractions.
+function fsRhs(s) {
+  const parts = [];
+  let depth = 0, start = 0;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === "(" || ch === "[" || (ch === "{" && s[i + 1] === "{")) depth++;
+    else if (ch === ")" || ch === "]" || (ch === "}" && s[i + 1] === "}")) depth--;
+    else if (!depth && (ch === "+" || ch === "−") && s[i - 1] === " " && s[i + 1] === " " && i > 1) { parts.push(s.slice(start, i - 1)); start = i; }
+  }
+  parts.push(s.slice(start));
+  const eq = t => mathify(esc(t)).replace(/<sup>([^<\/]+)\/([^<\/]+)<\/sup>/g,
+    '<sup class="sup-frac"><span class="frac"><span class="frac-n">$1</span><span class="frac-d">$2</span></span></sup>');
+  const keep = t => t.replace(/\[[^\]]*\]|\([^()]*(?:\([^()]*\)[^()]*)*\)/g, m => `\u0000${m}\u0001`); // mark top-level bracket groups
+  const shown = t => t.replace(/\{\{(.+?) \/\/ (.+?)\}\}/g, (m, a, b) => a.length > b.length ? a : b).length; // a fraction is as wide as its longer line
+  return parts.map(p => shown(p) <= 40 ? `<span class="nw">${eq(p)}</span>`
+    : eq(keep(p)).replace(/\u0000/g, '<span class="nw">').replace(/\u0001/g, "</span>")).join(" ");
+}
+function fsRow(line) {
+  const sp = fsSplit(line);
+  if (sp) return `<div class="fs-row"><span class="fs-lhs">${mathify(esc(sp[0]))}</span><span class="fs-rel">${sp[1]}</span><span class="fs-rhs">${fsRhs(sp[2])}</span></div>`;
+  const m = /^([A-Z][^:]{0,40}):\s+(.*)$/.exec(line); // "Scheme: …" style lines, or a relation such as ≈ already handled above
+  return `<div class="fs-row fs-full">${m ? `<b>${esc(m[1])}:</b> ${mathify(esc(m[2]))}` : fsRhs(line)}</div>`;
+}
+
+// Search text: lower case, letters and numbers only, single spaces.
+const fsWords = t => t.toLowerCase().replace(/[^a-z0-9%β]+/g, " ").trim();
+
 function renderFormulas() {
   const back = view.back || { name: "lessons" };
-  const lines = s => s.split("\n").map(line => `<span class="fs-line">${rich(line)}</span>`).join("");
-  // Formulas only, like a printed cheat sheet: each one under a short name (its own title, else its section's),
-  // with no notes. The meaning of each term is one tap away on screen (glossary pop-ups, lesson links).
-  const catHtml = c => {
+  const lessonHtml = c => {
     const l = Lessons.all[c.id];
     if (!l || !Array.isArray(l.method)) return "";
     let sec = "";
@@ -2540,31 +2585,56 @@ function renderFormulas() {
       if (b && b.section) sec = b.section.replace(/^\d+\.\s*/, "");
       else if (b && b.kind === "formula") {
         const name = b.title || sec;
-        items.push(`<div class="fs-item">${name ? `<h4 class="fs-name">${esc(name)}</h4>` : ""}<p class="fs-eq">${lines(b.text)}</p></div>`);
+        const find = " " + fsWords([c.name, name, b.text, b.note || ""].join(" ")) + " ";
+        items.push(`<div class="fs-item" data-find="${esc(find)}">
+          ${name ? `<h4 class="fs-name">${esc(name)}</h4>` : ""}
+          <div class="fs-rows">${b.text.split("\n").map(fsRow).join("")}</div>
+          ${b.note ? `<p class="fs-note">${mathify(esc(b.note))}</p>` : ""}
+        </div>`);
       }
     }
     return items.length ? `<section class="fs-cat">
-        <h3 class="fs-cat-head"><button class="fs-cat-link" type="button" data-lesson="${c.id}" title="Open the ${esc(c.name)} lesson">${esc(c.name)}</button></h3>
+        <h3 class="fs-cat-head"><button class="fs-cat-link" type="button" data-lesson="${c.id}" title="Open the ${esc(c.name)} lesson">${esc(c.name)}</button><span class="fs-count">${items.length} formula${items.length > 1 ? "s" : ""}</span></h3>
         ${items.join("")}
       </section>` : "";
   };
   meta.innerHTML = `<button class="link" id="backLink" type="button">Back</button>`;
-  glOnce = new Set(); // mark each glossary term once on the page, as in a lesson
   const groups = GROUPS.map(g => {
-    const body = CATEGORIES.filter(c => c.group === g.id).map(catHtml).join("");
-    return body ? `<h2 class="lesson-group fs-group">${esc(g.name)}</h2><div class="fs-cols">${body}</div>` : "";
+    const body = CATEGORIES.filter(c => c.group === g.id).sort(byName).map(lessonHtml).join("");
+    return body ? `<section class="fs-group-wrap" id="fs-${g.id}"><h2 class="lesson-group fs-group">${esc(g.name)}</h2>${body}</section>` : "";
   }).join("");
-  glOnce = null;
   const count = (groups.match(/class="fs-item"/g) || []).length;
+  const usedGroups = GROUPS.filter(g => groups.includes(`id="fs-${g.id}"`));
   app.innerHTML = `
-    <div class="fs-page">
+    <div class="fs-page${fsNotes ? "" : " fs-bare"}">
       <div class="page-head fs-head">
         <h1>Formula sheet</h1>
-        <p>${count} formulas from the lessons. <a class="link no-print" href="formula-sheet.pdf" target="_blank" rel="noopener">Open as PDF</a></p>
+        <p>${count} formulas from the lessons, each with what its terms mean. <a class="link no-print" href="formula-sheet.pdf" target="_blank" rel="noopener">Open as PDF</a></p>
         <div class="tile-actions no-print"><button class="btn primary" id="drillBtn" type="button">Recall drill${(() => { const n = formulaDue().length; return n ? ` · ${n} due` : ""; })()}</button></div>
       </div>
+      <div class="fs-tools no-print">
+        <input type="search" class="fs-search" id="fsSearch" placeholder="Find a formula: WACC, beta, TERP…" aria-label="Find a formula" value="${esc(fsQuery)}">
+        <label class="switch small"><input type="checkbox" role="switch" id="fsNotes" ${fsNotes ? "" : "checked"}><span>Formulas only</span></label>
+      </div>
+      <nav class="fs-chips no-print" aria-label="Jump to a group">${usedGroups.map(g => `<button type="button" class="fs-chip" data-jump="${g.id}">${esc(g.name)}</button>`).join("")}</nav>
       <div class="formula-sheet">${groups}</div>
+      <p class="muted fs-empty" id="fsEmpty" hidden>No formula matches. Try a shorter word, such as "beta" or "yield".</p>
     </div>`;
+  const search = document.getElementById("fsSearch"), empty = document.getElementById("fsEmpty");
+  const filter = () => {
+    const words = fsWords(fsQuery).split(" ").filter(Boolean);
+    let shown = 0;
+    // Each word must match from the start of a word: "terp" finds TERP, not "enterprise".
+    app.querySelectorAll(".fs-item").forEach(it => { const ok = words.every(w => it.dataset.find.includes(" " + w)); it.hidden = !ok; if (ok) shown++; });
+    app.querySelectorAll(".fs-cat").forEach(s => s.hidden = !s.querySelector(".fs-item:not([hidden])"));
+    app.querySelectorAll(".fs-group-wrap").forEach(s => s.hidden = !s.querySelector(".fs-cat:not([hidden])"));
+    app.querySelectorAll("[data-jump]").forEach(b => b.hidden = document.getElementById("fs-" + b.dataset.jump).hidden);
+    empty.hidden = shown > 0;
+  };
+  search.oninput = () => { fsQuery = search.value; filter(); };
+  if (fsQuery) filter();
+  document.getElementById("fsNotes").onchange = e => { fsNotes = !e.target.checked; app.querySelector(".fs-page").classList.toggle("fs-bare", !fsNotes); };
+  app.querySelectorAll("[data-jump]").forEach(b => b.onclick = () => document.getElementById("fs-" + b.dataset.jump).scrollIntoView({ behavior: "smooth", block: "start" }));
   document.getElementById("backLink").onclick = () => go(back);
   document.getElementById("drillBtn").onclick = () => go({ name: "drill", back: { name: "formulas", back } });
   app.querySelectorAll("[data-lesson]").forEach(b => b.onclick = () => go({ name: "lesson", cat: b.dataset.lesson, back: { name: "formulas", back } }));
