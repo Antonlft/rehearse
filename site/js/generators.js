@@ -320,13 +320,16 @@ Bank.gen("maths", "maths-g6", () => {
 });
 
 Bank.gen("rx", "rx-g1", () => {
-  const s = R.step(200, 600, 25), u = R.step(200, 500, 25), d = R.step(100, 300, 25);
-  const v = Math.round((s + u * R.step(0.2, 0.8, 0.05)) / 5) * 5, rec = (v - s) / u;
-  return { trap: ["wrong-measure", "missed-step", "inverted"],
+  let s, u, d, v, rec;
+  do { // redraw in the rare case two options round to the same percentage
+    s = R.step(200, 600, 25); u = R.step(200, 500, 25); d = R.step(100, 300, 25);
+    v = Math.round((s + u * R.step(0.2, 0.8, 0.05)) / 5) * 5; rec = (v - s) / u;
+  } while (new Set([rec, v / (s + u + d), v / (s + u), (v - s) / (u + d)].map(x => R.pct(x, 0))).size < 4);
+  return { trap: ["wrong-measure", "missed-step", "missed-step"],
     q: `A company emerges from restructuring with an enterprise value of ${R.m(v)}. Its claims are senior secured debt of ${R.m(s)}, senior unsecured notes of ${R.m(u)} and subordinated notes of ${R.m(d)}. Under absolute priority, what recovery do the senior unsecured notes get?`,
-    o: [R.pct(rec, 0), R.pct(v / (s + u + d), 0), R.pct(v / (s + u), 0), R.pct(Math.max(0, (v - s - d) / u), 0)],
+    o: [R.pct(rec, 0), R.pct(v / (s + u + d), 0), R.pct(v / (s + u), 0), R.pct((v - s) / (u + d), 0)],
     why: `Senior secured is paid first, leaving ${v} − ${s} = ${R.m(v - s)}. That covers ${R.pct(rec, 0)} of the ${R.m(u)} unsecured claim, and the subordinated notes get nothing.`,
-    x: ["That splits value pro rata across every claim, ignoring seniority.", "That treats secured and unsecured debt as ranking equally, ignoring the security.", "That pays the subordinated notes ahead of the unsecured notes, the wrong way round."]
+    x: ["That splits value pro rata across every claim, ignoring seniority.", "That treats secured and unsecured debt as ranking equally, ignoring the security.", "That shares what's left after the secured debt between the unsecured and subordinated notes, as if they ranked equally."]
   };
 });
 
