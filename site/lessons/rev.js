@@ -11,7 +11,7 @@ Lessons.add("rev", {
   "method": [
     {"section": "Valuing a property"},
     {"kind": "idea", "text": "Income-producing property is valued on its net operating income (NOI): rent less the owner's non-recoverable operating costs, before financing."},
-    {"kind": "formula", "text": "Value = {{NOI // yield}}\nExit value = {{next year's NOI // exit yield}}\nChange in value = {{old yield // new yield}} − 1", "note": "A 5% yield is a 20x multiple."},
+    {"kind": "formula", "title": "Value, exit value and yield shifts", "text": "Value = {{NOI // yield}}\nExit value = {{next year's NOI // exit yield}}\nChange in value = {{old yield // new yield}} − 1", "note": "A 5% yield is a 20x multiple."},
     {"kind": "how", "text": "A discounted cash flow (DCF) valuation projects about 10 years of NOI and adds an exit value: the next year's NOI ÷ an exit yield."},
     {"kind": "read", "text": "Small yield moves cause big value changes, especially at low yields: value changes by old yield ÷ new yield − 1."},
     {"kind": "example", "text": "NOI of US$5m at a 5% yield is worth US$100m.\nIf the yield rises to 5.5%, value falls to US$5m ÷ 5.5% ≈ US$90.9m: about 9% less for a half-point move."},

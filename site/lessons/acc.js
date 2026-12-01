@@ -17,7 +17,7 @@ Lessons.add("acc", {
     {"kind": "example", "text": "Net income of US$50m, depreciation of US$20m and US$10m more inventory: operating cash flow = 50 + 20 − 10 = US$60m.\nRetained earnings rise by the US$50m of net income (less any dividend), and closing cash carries to the balance sheet."},
     {"check": "acc-03"},
     {"section": "The depreciation test"},
-    {"kind": "formula", "text": "Change in cash = depreciation × tax rate", "note": "Net income falls by depreciation × (1 − tax rate)."},
+    {"kind": "formula", "title": "Cash effect of depreciation", "text": "Change in cash = depreciation × tax rate", "note": "Net income falls by depreciation × (1 − tax rate)."},
     {"kind": "how", "text": "Under International Financial Reporting Standards (IFRS), depreciation spreads an asset's cost over its useful life (IAS 16, the International Accounting Standard on property, plant and equipment); it isn't a cash payment. Higher depreciation lowers profit and tax, so cash rises by the tax saved, property, plant and equipment (PP&E) falls by the depreciation, and equity falls by the after-tax amount."},
     {"kind": "read", "text": "The balance sheet still balances: assets fall by the depreciation less the tax saved, and equity falls by the same after-tax amount."},
     {"kind": "example", "text": "Depreciation rises by US$10m and the tax rate is 25%.\nIncome statement: pre-tax profit falls by US$10m, and net income by US$7.5m.\nCash flow: net income −7.5, plus the US$10m added back, so cash rises by US$2.5m, the tax saved."},

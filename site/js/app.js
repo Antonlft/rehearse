@@ -3152,6 +3152,28 @@ function renderVocalList() {
 let drill = null; // { cat: "all" | category id, anyway, set: [cards], i, shown, got, missed, done: Set of keys drilled this visit }
 
 // Every formula block in the lessons, in lesson order: { key, cat, catName, name, lines }.
+// Formulas named on 2026-12-01 were keyed by their section title before; keep those keys so their drill schedule
+// (db.formulaSchedule) carries on. New key → old key.
+const FORMULA_OLD_KEY = {
+  "acc|Cash effect of depreciation": "acc|The depreciation test",
+  "bt|Probability of at least one": "bt|Puzzles and probability",
+  "bt|Market size, bottom-up": "bt|Market sizing",
+  "cm|Conversion ratio and premium": "cm|Convertible bonds",
+  "cm|Pre-money, post-money and stake": "cm|Before an IPO: venture rounds",
+  "credit|Price change from duration": "credit|Duration and convexity",
+  "credit|Current yield": "credit|Measuring a bond's yield",
+  "hds|Blended cost of the capital stack": "hds|The capital stack",
+  "lbo|Debt capacity and credit ratios": "lbo|How lenders size and price the debt",
+  "mna|Synergies needed to break even": "mna|If it's dilutive: the synergies needed",
+  "mna|Exchange ratio and ownership": "mna|Paying in shares: the exchange ratio",
+  "mna|Goodwill": "mna|After completion: goodwill",
+  "mna|Equity price from the headline price": "mna|Signing and completion: the purchase agreement",
+  "rev|Value, exit value and yield shifts": "rev|Valuing a property",
+  "rx|Liquidation value": "rx|Chapter 11 in the US",
+  "rx|Voting thresholds: schemes and plans": "rx|UK and Europe: schemes and restructuring plans",
+  "val|Treasury stock method": "val|Diluted shares",
+  "val|Dividend discount model (Gordon growth)": "val|Choosing the method",
+};
 function formulaCards() {
   const out = [];
   for (const c of CATEGORIES) {
@@ -3160,7 +3182,7 @@ function formulaCards() {
     let sec = "";
     for (const b of l.method) {
       if (b && b.section) sec = b.section.replace(/^\d+\.\s*/, "");
-      else if (b && b.kind === "formula") { const name = b.title || sec; out.push({ key: `${c.id}|${name}`, cat: c.id, catName: c.name, name, lines: b.text.split("\n") }); }
+      else if (b && b.kind === "formula") { const name = b.title || sec; const k = `${c.id}|${name}`; out.push({ key: FORMULA_OLD_KEY[k] || k, cat: c.id, catName: c.name, name, lines: b.text.split("\n") }); }
     }
   }
   return out;
