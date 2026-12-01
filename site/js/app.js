@@ -812,9 +812,11 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("pagehide", pageAway);
 function render() {
-  if (searchBtn) searchBtn.hidden = view.name === "quiz" || view.name === "sprint"; // no searching during a timed round
+  // A timed round or a running sprint (not the sprint's intro or results page) hides search and settings.
+  const timed = view.name === "quiz" || (view.name === "sprint" && !view.overview && !view.result);
+  if (searchBtn) searchBtn.hidden = timed; // no searching during a timed round
   if (settingsBtn) { // no settings during a timed round either; marked while you're on the Settings page
-    settingsBtn.hidden = view.name === "quiz" || view.name === "sprint";
+    settingsBtn.hidden = timed;
     if (view.name === "settings") settingsBtn.setAttribute("aria-current", "page"); else settingsBtn.removeAttribute("aria-current");
   }
   app.classList.toggle("wide", view.name === "lessons" || view.name === "home" || view.name === "formulas"); // the home page (with the lessons grid) and the formula sheet use the full header width
@@ -1065,7 +1067,7 @@ function formulaWay() {
 }
 function sprintWay() {
   return wayRow({ icon: "sprint", name: "Mental maths sprint", line: "2 minutes of quick sums, no calculator",
-    badge: db.sprints.length ? `Best ${sprintBest()}` : "", attr: "data-sprint", label: "Start a mental maths sprint" });
+    badge: db.sprints.length ? `Best ${sprintBest()}` : "", attr: "data-sprint-overview", label: "Mental maths sprint: how it works" });
 }
 function paperWay() {
   const l = db.paperLbos[db.paperLbos.length - 1];
@@ -1171,9 +1173,9 @@ function renderProgressTab() {
 
 /* Settings: opened from the gear at the top right of every page (hidden during timed rounds). Back returns to the
    page you came from, or to home for screens that drop their state when you leave them. */
-const SETTINGS_BACK_OK = new Set(["home", "lessons", "lesson", "glossary", "formulas", "report", "results", "interviews", "interview", "search"]);
+const SETTINGS_BACK_OK = new Set(["home", "lessons", "lesson", "glossary", "formulas", "report", "results", "interviews", "interview", "search", "sprint"]); // "sprint": only its intro or results page, since a running sprint hides the gear
 function openSettings() {
-  if (view.name === "settings" || view.name === "quiz" || view.name === "sprint") return;
+  if (view.name === "settings" || view.name === "quiz" || (view.name === "sprint" && !view.overview && !view.result)) return;
   go({ name: "settings", back: SETTINGS_BACK_OK.has(view.name) ? view : { name: "home" } });
 }
 function renderSettings() {
@@ -1261,7 +1263,6 @@ function wireHome() {
   wireIv({ name: "home" });
   app.querySelectorAll("[data-new]").forEach(b => b.onclick = () => b.dataset.new === "mixed" ? go({ name: "setup" }) : newRound(b.dataset.new));
   app.querySelectorAll("[data-setup]").forEach(b => b.onclick = () => go({ name: "setup" }));
-  app.querySelectorAll("[data-sprint]").forEach(b => b.onclick = startSprint);
   app.querySelectorAll("[data-sprint-overview]").forEach(b => b.onclick = () => go({ name: "sprint", overview: true }));
   app.querySelectorAll("[data-backup]").forEach(b => b.onclick = exportBackup);
   app.querySelectorAll("[data-report]").forEach(b => b.onclick = () => go({ name: "report", back: { name: "home" } }));
@@ -2151,7 +2152,8 @@ const sprintKindRow = (k, [cls, txt], side, body) => `<details class="sp-kind">
     <div class="sp-kbody">${body}</div>
   </details>`;
 
-/* Sprint overview: progress and tricks without doing a sprint (from the home card's "Progress & tips"). */
+/* Sprint intro: how a sprint works, a Start button, then your progress and the tricks for each kind of sum. Opened
+   from the Practice row and from Progress, so nobody lands in a running clock without knowing the rules. */
 function renderSprintOverview() {
   const runs = db.sprints, recent = runs.slice(-10), long = sprintKindTotals(recent);
   const answered = recent.reduce((s, r) => s + r.answered, 0), right = recent.reduce((s, r) => s + r.ok, 0);
@@ -2159,18 +2161,28 @@ function renderSprintOverview() {
   const badge = k => { const p = sprintPct(long[k]); return p == null ? ["none", "Not tried yet"] : [p >= 80 ? "good" : p >= 50 ? "mid" : "bad", `${p}%`]; };
   meta.innerHTML = `<button class="link" id="sprintHome" type="button">All assessments</button>`;
   app.innerHTML = `
-    <div class="title-row"><div><h1>Mental maths sprint</h1><p>Your progress and tricks</p></div></div>
-    <section class="card sprint-result">
-      ${runs.length ? `<ul class="facts">
+    <div class="title-row"><div><h1>Mental maths sprint</h1><p>Quick sums against the clock, without a calculator</p></div></div>
+    <section class="card sprint-intro">
+      <h2 class="sprint-h first">How it works</h2>
+      <ul class="sprint-rules">
+        <li>You have <b>2 minutes</b> to answer as many sums as you can, in your head or on paper.</li>
+        <li>Type the number and press <b>Enter</b>. You see straight away if it's right, and the answer if it isn't.</li>
+        <li>Stuck? Press <b>Skip</b> and move on to the next sum.</li>
+        <li>Your score is the number you get right. Sprints are kept apart from your rounds and weak-spots report.</li>
+      </ul>
+      <div class="sprint-go"><button class="btn primary lg" id="sprintStart" type="button">Start sprint</button>${runs.length ? `<span class="muted">Your best: <b>${sprintBest()}</b> right</span>` : ""}</div>
+    </section>
+    ${runs.length ? `<section class="card sprint-result">
+      <ul class="facts">
         <li>Sprints done <b>${runs.length}</b></li>
         <li>Personal best <b>${sprintBest()}</b> right</li>
         <li>Accuracy over your last ${recent.length} <b>${answered ? Math.round(right / answered * 100) : 0}%</b></li>
         <li>On average <b>${(answered / recent.length).toFixed(1)}</b> sums answered per sprint</li>
-      </ul>` : `<p class="muted">You haven't done a sprint yet. Read the tricks below, then try one: 2 minutes, no calculator.</p>`}
-    </section>
+      </ul>
+    </section>` : ""}
     <section class="card">
       <h2 class="sprint-h first">By kind of sum</h2>
-      <p class="muted sp-hint">${runs.length ? `Your accuracy over your last ${recent.length} sprint${recent.length > 1 ? "s" : ""}, weakest first.` : "Eight kinds of sum come up."} Open a kind for a trick to get faster.</p>
+      <p class="muted sp-hint">${runs.length ? `Your accuracy over your last ${recent.length} sprint${recent.length > 1 ? "s" : ""}, weakest first.` : "Eight kinds of sum come up, the ones interviewers like to ask."} Open a kind for a trick to get faster.</p>
       <div class="sp-kind-list">${kinds.map(k => sprintKindRow(k, badge(k),
           long[k] ? `<span class="sp-k10">${long[k].ok} of ${long[k].n}</span>` : "",
           sprintTipHtml(k))).join("")}</div>
@@ -2178,7 +2190,6 @@ function renderSprintOverview() {
     </section>
     ${runs.length >= 2 ? `<section class="card"><h2 class="sprint-h first">Your progress</h2>${sprintChart(runs.slice(-20))}</section>` : ""}
     <div class="result-actions">
-      <button class="btn primary lg" id="sprintStart" type="button">Start sprint</button>
       <button class="btn lg" id="sprintBack" type="button">Back</button>
     </div>`;
   document.getElementById("sprintStart").onclick = startSprint;

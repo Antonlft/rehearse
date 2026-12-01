@@ -746,6 +746,10 @@ button.way-main:focus-visible { outline: 2px solid var(--navy); outline-offset: 
 }
 
 /* Mental maths sprint */
+.sprint-rules { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; line-height: 1.5; max-width: 70ch; }
+.sprint-rules b { font-weight: 600; }
+.sprint-go { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 18px; font-size: 13px; }
+.sprint-go b { color: var(--ink); }
 .sprint-fb { min-height: 1.4em; font-weight: 500; }
 .sprint-fb.ok { color: var(--good); }
 .sprint-fb.no { color: var(--bad); }
