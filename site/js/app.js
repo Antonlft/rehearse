@@ -813,6 +813,10 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("pagehide", pageAway);
 function render() {
   if (searchBtn) searchBtn.hidden = view.name === "quiz" || view.name === "sprint"; // no searching during a timed round
+  if (settingsBtn) { // no settings during a timed round either; marked while you're on the Settings page
+    settingsBtn.hidden = view.name === "quiz" || view.name === "sprint";
+    if (view.name === "settings") settingsBtn.setAttribute("aria-current", "page"); else settingsBtn.removeAttribute("aria-current");
+  }
   app.classList.toggle("wide", view.name === "lessons" || view.name === "home" || view.name === "formulas"); // the lessons grid, the home page and the formula sheet use the full header width
   if (view.name === "quiz") renderQuiz();
   else if (view.name === "results") renderResults();
@@ -830,6 +834,7 @@ function render() {
   else if (view.name === "interview") renderInterview();
   else if (view.name === "interviewEdit") renderInterviewEdit();
   else if (view.name === "search") renderSearch();
+  else if (view.name === "settings") renderSettings();
   else renderHome();
 }
 
@@ -948,7 +953,7 @@ function catRow(c, grp) {
    on Practice, while coming back from a screen opened inside the site returns to the tab you left. */
 let homeTab = "practice";
 // [value, full label, short label]: phones (520px and narrower) show the short label, so all three tabs fit on one line.
-const HOME_TABS = [["practice", "Practice", "Practice"], ["browse", "Browse categories", "Browse"], ["progress", "Progress & settings", "Progress"]];
+const HOME_TABS = [["practice", "Practice", "Practice"], ["browse", "Browse categories", "Browse"], ["progress", "Progress", "Progress"]];
 
 function renderHome() {
   meta.innerHTML = `<span>Progress is saved in this browser</span>`;
@@ -1041,7 +1046,7 @@ function dueTile() {
   const fText = fDue ? ` And <b>${fDue}</b> formula${fDue > 1 ? "s" : ""} to recall.` : "";
   const fLink = fDue ? `<button class="link" type="button" data-drill>Recall formulas · ${fDue}</button>` : "";
   const action = at ? `<button class="btn primary" type="button" data-resume="${DUE}">Resume · ${done}/${at.items.length}</button><button class="btn" type="button" data-discard="${DUE}">Discard</button>`
-    : !db.srsEnabled ? `<button class="link" type="button" data-goto-tab="progress">Turn it on in Progress &amp; settings</button>`
+    : !db.srsEnabled ? `<button class="link" type="button" data-settings>Turn it on in Settings</button>`
     : due ? `<button class="btn" type="button" data-new="${DUE}">Start review · ${Math.min(due, DUE_MAX)} question${due > 1 ? "s" : ""}</button>`
     : "";
   return `<section class="card home-tile">
@@ -1066,7 +1071,7 @@ function renderBrowseTab() {
   return `
     <div class="section-head">
       <h2>Practise one category</h2>
-      <p class="practice-summary">${practiceSummary()} · <button class="link" type="button" data-goto-tab="progress">Change in Progress &amp; settings</button></p>
+      <p class="practice-summary">${practiceSummary()} · <button class="link" type="button" data-settings>Change in Settings</button></p>
     </div>
     <div class="cat-table">
       ${GROUPS.map(g => {
@@ -1080,10 +1085,10 @@ function renderBrowseTab() {
     </div>`;
 }
 
-// What a category "Practise" button will start, in words (shown on Browse; changed on Progress & settings).
+// What a category "Practise" button will start, in words (shown on Browse; changed on the Settings page).
 const practiceSummary = () => `${onlyNew() ? "Up to 10 questions" : "10 questions"} · ${db.roundModes.practice === "learning" ? "no time limit" : onlyNew() ? "1 minute each" : "10 minutes"} · ${calcPref("practice", db.roundModes.practice === "learning") ? "calculator on" : "no calculator"}`;
 
-// Progress & settings: the weak-spots report, round settings and spaced repetition.
+// Progress: your results. Settings have their own page (the gear at the top right).
 function renderProgressTab() {
   return `
     <section class="card settings-card">
@@ -1091,18 +1096,34 @@ function renderProgressTab() {
       ${db.log.some(isAnswer) ? `<p class="report-link"><button class="link" type="button" data-report>See your weak spots</button> <span class="muted">· accuracy by category, time pressure and the kinds of mistake you make</span></p>`
         : `<p class="muted">Your weak-spots report appears once you've answered some questions.</p>`}
       ${(() => { const line = db.askConfidence || db.log.some(e => e.confidence) ? calibrationLine(diagnose().conf, false) : null; return line ? `<p class="calib-line"><b>How sure vs how right.</b> ${esc(line)}</p>` : ""; })()}
-    </section>
+    </section>`;
+}
+
+/* Settings: opened from the gear at the top right of every page (hidden during timed rounds). Back returns to the
+   page you came from, or to home for screens that drop their state when you leave them. */
+const SETTINGS_BACK_OK = new Set(["home", "lessons", "lesson", "glossary", "formulas", "report", "results", "interviews", "interview", "search"]);
+function openSettings() {
+  if (view.name === "settings" || view.name === "quiz" || view.name === "sprint") return;
+  go({ name: "settings", back: SETTINGS_BACK_OK.has(view.name) ? view : { name: "home" } });
+}
+function renderSettings() {
+  meta.innerHTML = `<button class="link" id="backLink" type="button">Back</button>`;
+  app.innerHTML = `
+    <div class="page-head">
+      <h1>Settings</h1>
+      <p>How rounds work, spaced repetition and your saved data. Changes are saved straight away.</p>
+    </div>
     <section class="card settings-card">
-      <h2>Settings</h2>
+      <h2>Questions</h2>
       <section class="style-bar" aria-labelledby="styleLabel">
-      <div class="style-row">
-        <span class="style-label" id="styleLabel">Question style</span>
-        <div class="seg" role="group" aria-labelledby="styleLabel">
-          ${STYLES.map(([v, l]) => `<button type="button" data-style="${v}" aria-pressed="${styleOf() === v}">${l}</button>`).join("")}
+        <div class="style-row">
+          <span class="style-label" id="styleLabel">Question style</span>
+          <div class="seg" role="group" aria-labelledby="styleLabel">
+            ${STYLES.map(([v, l]) => `<button type="button" data-style="${v}" aria-pressed="${styleOf() === v}">${l}</button>`).join("")}
+          </div>
         </div>
-      </div>
-      <p class="style-note">${esc(STYLES.find(s => s[0] === styleOf())[2])} Applies to every round.</p>
-    </section>
+        <p class="style-note">${esc(STYLES.find(s => s[0] === styleOf())[2])} Applies to every round.</p>
+      </section>
       <section class="style-bar" aria-labelledby="practiceLabel">
         <div class="style-row">
           <span class="style-label" id="practiceLabel">Category practice</span>
@@ -1118,7 +1139,37 @@ function renderProgressTab() {
         <p class="style-note">Sure, Think so or Guess on each question (not walk-throughs or case studies). Your weak spots then show the answers you were sure of but got wrong. Applies from your next round.</p>
       </section>
     </section>
-    ${srsPanel()}`;
+    ${srsPanel()}
+    <section class="card settings-card">
+      <h2>Your data</h2>
+      <p class="muted">Your progress is stored only in this browser. ${db.lastBackupAt ? `Last backup: ${esc(dateLabel(db.lastBackupAt))}.` : "You haven't downloaded a backup yet."}</p>
+      <div class="data-actions">
+        <button class="btn" type="button" data-backup>Download backup</button>
+        <button class="btn" type="button" data-import>Import backup</button>
+        <button class="btn" type="button" data-reset>Reset my progress</button>
+      </div>
+    </section>`;
+  document.getElementById("backLink").onclick = () => go(view.back || { name: "home" });
+  app.querySelectorAll("[data-style]").forEach(b => b.onclick = () => {
+    const st = b.dataset.style;
+    db.newFormats = st !== "classic"; db.formatsOnly = st === "new"; // additive: newFormats keeps its meaning
+    persist(); renderSettings(); document.querySelector(`[data-style="${st}"]`).focus();
+  });
+  const practiceCalc = document.getElementById("practiceCalc");
+  practiceCalc.onchange = () => {
+    db.calcPrefs[calcKey("practice", db.roundModes.practice === "learning")] = practiceCalc.checked;
+    persist(); renderSettings(); document.getElementById("practiceCalc").focus();
+  };
+  const askConf = document.getElementById("askConf");
+  askConf.onchange = () => { db.askConfidence = askConf.checked; persist(); renderSettings(); document.getElementById("askConf").focus(); };
+  app.querySelectorAll("[data-practice-mode]").forEach(b => b.onclick = () => {
+    db.roundModes.practice = b.dataset.practiceMode; persist(); renderSettings();
+    document.querySelector(`[data-practice-mode="${b.dataset.practiceMode}"]`).focus();
+  });
+  wireSrsPanel();
+  app.querySelectorAll("[data-backup]").forEach(b => b.onclick = exportBackup);
+  app.querySelectorAll("[data-import]").forEach(b => b.onclick = () => importFile && importFile.click());
+  app.querySelectorAll("[data-reset]").forEach(b => b.onclick = resetProgress);
 }
 
 // Every home handler in one place. Each is wired only if its control is on screen, so moving markup between tabs
@@ -1128,10 +1179,7 @@ function wireHome() {
     homeTab = b.dataset.homeTab; renderHome();
     document.querySelector(`[data-home-tab="${homeTab}"]`).focus();
   });
-  app.querySelectorAll("[data-goto-tab]").forEach(b => b.onclick = () => {
-    homeTab = b.dataset.gotoTab; renderHome(); window.scrollTo(0, 0);
-    document.querySelector(`[data-home-tab="${homeTab}"]`).focus();
-  });
+  app.querySelectorAll("[data-settings]").forEach(b => b.onclick = openSettings);
   app.querySelectorAll("[data-fold]").forEach(d => d.ontoggle = () => { if (d.open) browseOpen.add(d.dataset.fold); else browseOpen.delete(d.dataset.fold); });
   app.querySelectorAll("[data-lessons]").forEach(b => b.onclick = () => go({ name: "lessons" }));
   app.querySelectorAll("[data-glossary]").forEach(b => b.onclick = () => go({ name: "glossary", back: { name: "home" } }));
@@ -1139,7 +1187,6 @@ function wireHome() {
   app.querySelectorAll("[data-vocal-open]").forEach(b => b.onclick = () => go({ name: "vocal", back: { name: "home" } }));
   app.querySelectorAll("[data-paper-open]").forEach(b => b.onclick = () => go({ name: "paper", back: { name: "home" } }));
   wireIv({ name: "home" });
-  if (document.getElementById("srs")) wireSrsPanel();
   app.querySelectorAll("[data-new]").forEach(b => b.onclick = () => b.dataset.new === "mixed" ? go({ name: "setup" }) : newRound(b.dataset.new));
   app.querySelectorAll("[data-setup]").forEach(b => b.onclick = () => go({ name: "setup" }));
   app.querySelectorAll("[data-sprint]").forEach(b => b.onclick = startSprint);
@@ -1147,22 +1194,6 @@ function wireHome() {
   app.querySelectorAll("[data-backup]").forEach(b => b.onclick = exportBackup);
   app.querySelectorAll("[data-report]").forEach(b => b.onclick = () => go({ name: "report", back: { name: "home" } }));
   app.querySelectorAll("[data-learn]").forEach(b => b.onclick = () => go({ name: "lesson", cat: b.dataset.learn, back: { name: "home" } }));
-  app.querySelectorAll("[data-style]").forEach(b => b.onclick = () => {
-    const s = b.dataset.style;
-    db.newFormats = s !== "classic"; db.formatsOnly = s === "new"; // additive: newFormats keeps its meaning
-    persist(); renderHome(); document.querySelector(`[data-style="${s}"]`).focus();
-  });
-  const practiceCalc = document.getElementById("practiceCalc");
-  if (practiceCalc) practiceCalc.onchange = () => {
-    db.calcPrefs[calcKey("practice", db.roundModes.practice === "learning")] = practiceCalc.checked;
-    persist(); renderHome(); document.getElementById("practiceCalc").focus();
-  };
-  const askConf = document.getElementById("askConf");
-  if (askConf) askConf.onchange = () => { db.askConfidence = askConf.checked; persist(); renderHome(); document.getElementById("askConf").focus(); };
-  app.querySelectorAll("[data-practice-mode]").forEach(b => b.onclick = () => {
-    db.roundModes.practice = b.dataset.practiceMode; persist(); renderHome();
-    document.querySelector(`[data-practice-mode="${b.dataset.practiceMode}"]`).focus();
-  });
   app.querySelectorAll("[data-snooze]").forEach(b => b.onclick = () => { db.backupNudgeDismissedAt = Date.now(); persist(); renderHome(); });
   app.querySelectorAll("[data-resume]").forEach(b => b.onclick = () => go({ name: "quiz", mode: b.dataset.resume }));
   app.querySelectorAll("[data-discard]").forEach(b => b.onclick = () => confirmModal(b.dataset.discard === DUE ? "Discard this review?" : "Discard this practice?",
@@ -1175,7 +1206,7 @@ function wireHome() {
   });
 }
 
-/* Spaced repetition panel (home page) */
+/* Spaced repetition panel (Settings page) */
 let srsCatsOpen = false;
 const dueCount = cat => reviewPool(cat).filter(q => isDue(q)).length + dueGens(cat).length;
 function srsPanel() {
@@ -3975,6 +4006,10 @@ const darkQuery = matchMedia("(prefers-color-scheme: dark)");
 const themeBtn = document.getElementById("themeBtn");
 const searchBtn = document.getElementById("searchBtn");
 if (searchBtn) searchBtn.onclick = openSearch;
+const settingsBtn = document.getElementById("settingsBtn");
+if (settingsBtn) settingsBtn.onclick = openSettings;
+const footSettings = document.getElementById("footSettings");
+if (footSettings) footSettings.onclick = openSettings;
 // "/" opens the search from anywhere except a timed round or a text box.
 document.addEventListener("keydown", e => {
   if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || view.name === "quiz" || view.name === "sprint") return;
@@ -4015,7 +4050,7 @@ function exportBackup() {
   a.download = `rehearse-backup-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  if (view.name === "home") renderHome(); // the reminder disappears once a backup is taken
+  if (view.name === "home" || view.name === "settings") render(); // the reminder disappears, and Settings shows the new date
 }
 
 // Returns a plain-language reason the object isn't a usable backup, or null if it looks right.
@@ -4063,15 +4098,11 @@ function backupReminder() {
   return null;
 }
 
-const exportBtn = document.getElementById("exportBtn"), importBtn = document.getElementById("importBtn"), importFile = document.getElementById("importFile");
-if (exportBtn) exportBtn.onclick = exportBackup;
-if (importBtn && importFile) {
-  importBtn.onclick = () => importFile.click();
-  importFile.onchange = () => { const f = importFile.files[0]; importFile.value = ""; if (f) importBackup(f); };
-}
+// The file picker behind Settings > Import backup (a hidden input in the footer).
+const importFile = document.getElementById("importFile");
+if (importFile) importFile.onchange = () => { const f = importFile.files[0]; importFile.value = ""; if (f) importBackup(f); };
 
-const resetBtn = document.getElementById("resetBtn");
-if (resetBtn) resetBtn.onclick = () => confirmModal("Reset your progress?",
+const resetProgress = () => confirmModal("Reset your progress?",
   "This deletes your scores, history, rounds in progress, category choices and out-loud recordings in this browser. It can't be undone.", "Reset progress", () => {
     clearInterval(tick);
     olCleanup(); clearTimeout(olNoteTimer);
