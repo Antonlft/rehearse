@@ -775,6 +775,16 @@ sup { font-size: 0.72em; line-height: 0; vertical-align: super; }
 .mb-check .feedback { margin-top: 4px; }
 .lesson .mb-check .check-again { margin-top: 8px; font-size: 13px; }
 .lesson .mb-check .typed-hint { margin-top: 2px; }
+/* Phones: no outer card around a lesson (its sections are the boxes), and slimmer blocks inside a section, so formulas
+   and examples keep most of the screen width. Blocks keep their coloured edge and background. */
+@media (max-width: 520px) {
+  .card.lesson { padding: 0; border: 0; border-radius: 0; background: none; }
+  .mb-sec { background: var(--page); }
+  .mb-sec-body { padding: 12px 10px 4px; }
+  .mblock { padding: 8px 0 8px 10px; }
+  .mb-formula, .mb-watch, .mb-check { padding-right: 10px; }
+  .mb-check { padding-top: 10px; padding-bottom: 10px; }
+}
 
 /* Question style selector (home) */
 .style-bar { margin-bottom: 14px; }
