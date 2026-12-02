@@ -1223,12 +1223,13 @@ const practiceSummary = () => `${onlyNew() ? "Up to 10 questions" : "10 question
 /* Progress map, at the top of the Progress tab: a streak strip, then every category as a tile coloured by its level.
    Saves nothing of its own: it's worked out from the answer log, sprints, paper LBOs and lesson sections read.
    A category's level comes from its last 20 answers (first tries, not mistakes practice), so it rises as you improve:
-   Not started (no answers), Building (under 10 answers or under 60% right), Solid (60% or more),
-   Strong (80% or more over at least 20 answers). */
-const MAP_LEVELS = ["Not started", "Building", "Solid", "Strong"];
+   Not started (no answers), Started (under 10 answers: too few to rate), Building (under 60% right),
+   Solid (60% or more), Strong (80% or more over at least 20 answers). */
+const MAP_LEVELS = ["Not started", "Started", "Building", "Solid", "Strong"];
+const RATE_AT = 10; // answers needed before a category is rated
 const LEVEL_WINDOW = 20;
 let pmOpen = null; // the tile whose card is open (this visit only)
-const levelOf = (n, pct) => !n ? 0 : n < 10 || pct < 60 ? 1 : pct >= 80 && n >= 20 ? 3 : 2;
+const levelOf = (n, pct) => !n ? 0 : n < RATE_AT ? 1 : pct < 60 ? 2 : pct >= 80 && n >= 20 ? 4 : 3;
 // The level as it stood at a moment: answers logged up to `until` (or before it, with incl false); now by default.
 function catLevel(cat, until = Infinity, incl = true) {
   const recent = db.log.filter(e => isAnswer(e) && e.cat === cat && e.mode !== RETRY && !(incl ? e.at > until : e.at >= until))
@@ -1269,20 +1270,21 @@ function progressMap() {
   const weekOn = week.filter(d => days.has(todayKey(d.getTime()))).length;
   const since = Date.now() - 7 * 864e5, recent = db.log.filter(e => isAnswer(e) && e.at >= since), recentOk = recent.filter(e => e.ok).length;
   const levels = Object.fromEntries(CATEGORIES.map(c => [c.id, catLevel(c.id)]));
-  const strong = CATEGORIES.filter(c => levels[c.id].lvl === 3).length;
+  const strong = CATEGORIES.filter(c => levels[c.id].lvl === 4).length;
   const tile = c => {
     const L = levels[c.id], q = hasQuestions(c.id);
-    const sub = !q && !L.n ? "Lesson only" : L.n < 10 && L.n ? `${L.ok} of ${L.n} right · ${MAP_LEVELS[L.lvl]}` : L.n ? `${L.pct}% · ${MAP_LEVELS[L.lvl]}` : "Not started";
+    const sub = !q && !L.n ? "Lesson only" : L.lvl === 1 ? `${L.ok} of ${L.n} right · ${RATE_AT - L.n} more to rate` : L.n ? `${L.pct}% · ${MAP_LEVELS[L.lvl]}` : "Not started";
     return `<button type="button" class="pm-tile lv-${L.lvl}" data-pm="${c.id}" aria-expanded="${pmOpen === c.id}" aria-controls="pmd-${c.group}">
       <span class="pm-name">${esc(c.name)}</span><span class="pm-sub">${sub}</span></button>`;
   };
   const detail = c => {
     const L = levels[c.id], q = hasQuestions(c.id), l = Lessons.all[c.id], hasLesson = l && l.status !== "stub";
     const secs = hasLesson ? secTitles(l) : [], read = secs.filter(t => isRead(c.id, t)).length;
-    const k = L.lvl && L.lvl < 3 ? rightToNext(L.recent, L.lvl) : null;
+    const k = L.lvl >= 2 && L.lvl < 4 ? rightToNext(L.recent, L.lvl) : null;
     const next = !q ? "No practice questions in this category yet: read the lesson for now."
       : L.lvl === 0 ? `Practise a round to get your first level${hasLesson ? ", or read the lesson first" : ""}.`
-      : L.lvl === 3 ? "Keep it there: a run of wrong answers brings it down, and spaced repetition brings these questions back."
+      : L.lvl === 1 ? `${RATE_AT - L.n} more answer${RATE_AT - L.n > 1 ? "s" : ""} to get its first level (Building, Solid or Strong, from how many are right).`
+      : L.lvl === 4 ? "Keep it there: a run of wrong answers brings it down, and spaced repetition brings these questions back."
       : k ? `${k} more right answer${k > 1 ? "s" : ""} in a row to reach ${MAP_LEVELS[L.lvl + 1]}.` : `Keep practising to reach ${MAP_LEVELS[L.lvl + 1]}.`;
     const facts = [L.n ? `${L.pct}% right in your last ${L.n} answer${L.n > 1 ? "s" : ""}` : q ? "No answers yet" : "",
       secs.length ? `lesson sections read: ${read} of ${secs.length}` : ""].filter(Boolean).join(" · ");
@@ -1295,16 +1297,22 @@ function progressMap() {
       </div>`;
   };
   return `
-    <section class="pm-strip" aria-label="Your streak and this week">
+    <section class="pm-strip" aria-label="Your streak, this week and the full test">
       <div class="pm-stat"><span class="pm-label">Day streak</span><b>${streak} day${streak === 1 ? "" : "s"}</b>
         <span class="pm-dots" role="img" aria-label="Practised on ${weekOn} of the last 7 days">${week.map(d => `<i class="${days.has(todayKey(d.getTime())) ? "on" : ""}" title="${d.toLocaleDateString(undefined, { weekday: "long" })}"></i>`).join("")}</span></div>
       <div class="pm-stat"><span class="pm-label">Categories strong</span><b>${strong} of ${CATEGORIES.length}</b>
         <span class="bar pm-bar"><i style="width:${Math.round(strong / CATEGORIES.length * 100)}%"></i></span></div>
       <div class="pm-stat"><span class="pm-label">Answers, last 7 days</span><b>${recent.length}</b>
         <span class="pm-label">${recent.length ? `${recentOk} right` : "Practise to fill this in"}</span></div>
+      ${(() => { // the full test's record (it had its own card before the map)
+        const t = db.totals.mixed, hist = db.history.mixed || [], last = hist[hist.length - 1];
+        return `<div class="pm-stat"><span class="pm-label">Full test${last ? ", last round" : ""}</span><b>${last ? `${last.pct}%` : "–"}</b>
+          <span class="pm-label">${t ? `Best ${t.best}% · ${t.rounds} round${t.rounds > 1 ? "s" : ""}` : "Not taken yet"}</span>
+          ${last ? `<button class="link pm-link" type="button" data-review="mixed">Review last round</button>` : ""}</div>`;
+      })()}
     </section>
     <section class="card settings-card pm-card">
-      <h2>Your map</h2>
+      <div class="pm-head"><h2>Your map</h2>${db.log.some(isAnswer) ? `<button class="link" type="button" data-report>Weak-spots report ›</button>` : ""}</div>
       <p class="muted pm-intro">Each category's level comes from your last 20 answers in it. Tap one to see what's next.</p>
       ${GROUPS.map(g => {
         const cats = CATEGORIES.filter(c => c.group === g.id).sort(byName);
@@ -1315,7 +1323,7 @@ function progressMap() {
           <div class="pm-detail" id="pmd-${g.id}"${open ? "" : " hidden"}>${open ? detail(open) : ""}</div>
         </div>`;
       }).join("")}
-      <p class="pm-legend">${MAP_LEVELS.map((l, i) => `<span><i class="lv-${i}"></i>${l}${i === 1 ? " · under 60%" : i === 2 ? " · 60–79%" : i === 3 ? " · 80%+ over 20 answers" : ""}</span>`).join("")}</p>
+      <p class="pm-legend">${MAP_LEVELS.map((l, i) => `<span><i class="lv-${i}"></i>${l}${["", " · under 10 answers", " · under 60%", " · 60–79%", " · 80%+ over 20 answers"][i]}</span>`).join("")}</p>
     </section>`;
 }
 // How a finished round moved its categories on the map, from just before it to just after (its answers are logged with
@@ -1329,34 +1337,22 @@ function levelChanges(r, mode) {
 // The results page line: level ups first, new on the map, then (quietly) any that slipped; nothing when none changed.
 function levelLine(changes) {
   if (!changes.length) return "";
-  const up = changes.filter(c => c.from > 0 && c.to > c.from), fresh = changes.filter(c => c.from === 0), down = changes.filter(c => c.to < c.from);
-  const nm = c => esc(catById(c.cat).name), first = (up[0] || fresh[0] || down[0]).cat;
-  return `<div class="lvl-line${up.length || fresh.length ? "" : " quiet"}">
+  // Up: a rated category rising. Rated: its first level after enough answers. Fresh: its first answers (Started).
+  const up = changes.filter(c => c.from >= 2 && c.to > c.from), rated = changes.filter(c => c.from <= 1 && c.to >= 2);
+  const fresh = changes.filter(c => c.from === 0 && c.to === 1), down = changes.filter(c => c.to < c.from);
+  const nm = c => esc(catById(c.cat).name), first = (up[0] || rated[0] || fresh[0] || down[0]).cat;
+  return `<div class="lvl-line${up.length || rated.length || fresh.length ? "" : " quiet"}">
       ${up.length ? `<p class="lvl-up"><b>Level up:</b> ${up.map(c => `${nm(c)} is now ${MAP_LEVELS[c.to]}`).join(" · ")}</p>` : ""}
+      ${rated.length ? `<p class="lvl-up"><b>First level:</b> ${rated.map(c => `${nm(c)} is ${MAP_LEVELS[c.to]}`).join(" · ")}</p>` : ""}
       ${fresh.length ? `<p class="lvl-new">${fresh.map(c => `${nm(c)} is on your map: ${MAP_LEVELS[c.to]}`).join(" · ")}</p>` : ""}
       ${down.length ? `<p class="lvl-down">${down.map(c => `${nm(c)} slipped to ${MAP_LEVELS[c.to]}`).join(" · ")}</p>` : ""}
       <button class="link" type="button" data-see-map="${first}">See your map</button>
     </div>`;
 }
 
-// Progress: the map above, then your results. Settings open in a side panel (the gear at the top right).
+// Progress: the map above. Settings open in a side panel (the gear at the top right).
 function renderProgressTab() {
-  const t = db.totals.mixed, hist = db.history.mixed || [];
-  return `
-    ${progressMap()}
-    <section class="card settings-card">
-      <h2>Financial aptitude test</h2>
-      ${t ? `<div class="stats first">
-        <span>Rounds <b>${t.rounds}</b></span><span>Average <b>${Math.round(t.sum / t.rounds)}%</b></span><span>Best <b>${t.best}%</b></span>
-        ${hist.length ? `<span>Last <b>${hist[hist.length - 1].pct}%</b></span><button class="link" type="button" data-review="mixed">Review last round</button>` : ""}
-      </div>` : `<p class="muted">Your scores appear here after your first full test.</p>`}
-    </section>
-    <section class="card settings-card">
-      <h2>Weak spots</h2>
-      ${db.log.some(isAnswer) ? `<p class="report-link"><button class="link" type="button" data-report>See your weak spots</button> <span class="muted">· accuracy by category, time pressure and the kinds of mistake you make</span></p>`
-        : `<p class="muted">Your weak-spots report appears once you've answered some questions.</p>`}
-      ${(() => { const line = db.askConfidence || db.log.some(e => e.confidence) ? calibrationLine(diagnose().conf, false) : null; return line ? `<p class="calib-line"><b>How sure vs how right.</b> ${esc(line)}</p>` : ""; })()}
-    </section>`;
+  return progressMap(); // the strip (with the full test's record) and the map, whose header links to the weak-spots report
 }
 
 /* Settings: a side panel over the current page, opened from the gear at the top right (hidden during timed rounds),
