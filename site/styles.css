@@ -412,6 +412,13 @@ main { padding-block: 30px 48px; }
 .score-big { font-size: 52px; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .score-big small { font-size: 20px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
 .verdict { font-size: 15px; font-weight: 600; margin-bottom: 2px; }
+/* Results: how the round moved categories on the Progress map */
+.lvl-line { margin-top: 16px; padding: 10px 14px; border: 1px solid var(--good-line); border-radius: var(--radius); background: var(--good-bg); font-size: 14px; line-height: 1.5; }
+.lvl-line.quiet { border-color: var(--rule); background: var(--tray); }
+.lvl-line p { margin: 0 0 4px; }
+.lvl-up b { color: var(--good); font-weight: 600; }
+.lvl-down { color: var(--muted); font-size: 13px; }
+.lvl-line .link { font-size: 13px; }
 .result-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 .rnav { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--rule); }
 .rnav p { font-size: 11.5px; color: var(--muted); margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }

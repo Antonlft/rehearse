@@ -1149,8 +1149,10 @@ const MAP_LEVELS = ["Not started", "Building", "Solid", "Strong"];
 const LEVEL_WINDOW = 20;
 let pmOpen = null; // the tile whose card is open (this visit only)
 const levelOf = (n, pct) => !n ? 0 : n < 10 || pct < 60 ? 1 : pct >= 80 && n >= 20 ? 3 : 2;
-function catLevel(cat) {
-  const recent = db.log.filter(e => isAnswer(e) && e.cat === cat && e.mode !== RETRY).slice(-LEVEL_WINDOW).map(e => !!e.ok);
+// The level as it stood at a moment: answers logged up to `until` (or before it, with incl false); now by default.
+function catLevel(cat, until = Infinity, incl = true) {
+  const recent = db.log.filter(e => isAnswer(e) && e.cat === cat && e.mode !== RETRY && !(incl ? e.at > until : e.at >= until))
+    .slice(-LEVEL_WINDOW).map(e => !!e.ok);
   const n = recent.length, ok = recent.filter(Boolean).length, pct = n ? Math.round(ok / n * 100) : null;
   return { recent, n, ok, pct, lvl: levelOf(n, pct) };
 }
@@ -1236,6 +1238,27 @@ function progressMap() {
       <p class="pm-legend">${MAP_LEVELS.map((l, i) => `<span><i class="lv-${i}"></i>${l}${i === 1 ? " · under 60%" : i === 2 ? " · 60–79%" : i === 3 ? " · 80%+ over 20 answers" : ""}</span>`).join("")}</p>
     </section>`;
 }
+// How a finished round moved its categories on the map, from just before it to just after (its answers are logged with
+// the round's time, so an old round shows what it changed then). Mistakes practice doesn't count towards levels.
+function levelChanges(r, mode) {
+  if (mode === RETRY || !db.log.some(e => isAnswer(e) && e.at === r.at)) return [];
+  return [...new Set(r.items.map(it => it.cat))]
+    .map(cat => ({ cat, from: catLevel(cat, r.at, false).lvl, to: catLevel(cat, r.at, true).lvl }))
+    .filter(c => c.from !== c.to);
+}
+// The results page line: level ups first, new on the map, then (quietly) any that slipped; nothing when none changed.
+function levelLine(changes) {
+  if (!changes.length) return "";
+  const up = changes.filter(c => c.from > 0 && c.to > c.from), fresh = changes.filter(c => c.from === 0), down = changes.filter(c => c.to < c.from);
+  const nm = c => esc(catById(c.cat).name), first = (up[0] || fresh[0] || down[0]).cat;
+  return `<div class="lvl-line${up.length || fresh.length ? "" : " quiet"}">
+      ${up.length ? `<p class="lvl-up"><b>Level up:</b> ${up.map(c => `${nm(c)} is now ${MAP_LEVELS[c.to]}`).join(" · ")}</p>` : ""}
+      ${fresh.length ? `<p class="lvl-new">${fresh.map(c => `${nm(c)} is on your map: ${MAP_LEVELS[c.to]}`).join(" · ")}</p>` : ""}
+      ${down.length ? `<p class="lvl-down">${down.map(c => `${nm(c)} slipped to ${MAP_LEVELS[c.to]}`).join(" · ")}</p>` : ""}
+      <button class="link" type="button" data-see-map="${first}">See your map</button>
+    </div>`;
+}
+
 // Progress: the map above, then your results. Settings open in a side panel (the gear at the top right).
 function renderProgressTab() {
   const t = db.totals.mixed, hist = db.history.mixed || [];
@@ -4273,6 +4296,7 @@ function renderResults() {
           <p class="muted">${r.learning ? `Learning mode · time spent ${fmt(r.usedMs)}${r.laterRight ? ` · ${r.laterRight} right on a later try` : ""}` : `${r.timedOut ? "Time ran out · " : ""}Time used ${fmt(r.usedMs)} of ${fmt(r.total * 60000)}`} · ${wrongN} wrong · ${skipN} unanswered</p>
         </div>
       </div>
+      ${levelLine(levelChanges(r, view.mode))}
       <div class="result-actions">
         ${view.mode === PLAN ? (view.result.ivId && ivById(view.result.ivId) ? `<button class="btn primary lg" id="planBtn" type="button">Back to your plan</button>` : "")
           : view.mode === DUE ? (() => { const n = Math.min(dueQuestions().length, DUE_MAX); return n ? `<button class="btn primary lg" id="againBtn" type="button">Start another review · ${n}</button>` : ""; })()
@@ -4305,6 +4329,11 @@ function renderResults() {
   if (planBtn) planBtn.onclick = () => go({ name: "interview", id: view.result.ivId, back: { name: "home" } });
   if (retryBtn) retryBtn.onclick = () => startRetry(r.items.filter((_, i) => status(i) !== "ok"));
   document.getElementById("homeBtn").onclick = () => go({ name: "home" });
+  app.querySelectorAll("[data-see-map]").forEach(b => b.onclick = () => { // the Progress tab with that category's card open
+    homeTab = "progress"; pmOpen = b.dataset.seeMap; go({ name: "home" });
+    const t = app.querySelector(`[data-pm="${pmOpen}"]`);
+    if (t) { t.scrollIntoView({ block: "center" }); t.focus({ preventScroll: true }); }
+  });
   document.getElementById("backHome").onclick = () => go({ name: "home" });
   app.querySelectorAll("[data-filter]").forEach(b => b.onclick = () => { reviewFilter = b.dataset.filter; renderResults(); });
   app.querySelectorAll("[data-learn]").forEach(b => b.onclick = () =>
