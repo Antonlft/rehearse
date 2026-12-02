@@ -246,6 +246,17 @@ main { padding-block: 30px 48px; }
 .facts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; color: var(--muted); }
 .facts b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .test-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.test-info { min-width: 0; }
+.test-seen { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.test-seen b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.test-seen .bar { width: 120px; }
+@media (max-width: 560px) {
+  .test-row { gap: 16px; }
+  .test-info { flex: 1 1 100%; }
+  .test-actions { flex: 1 1 100%; }
+  .test-actions .btn { flex: 1 1 auto; padding-block: 10px; }
+  .test-actions .btn.primary { flex-basis: 100%; }
+}
 /* Progress map (top of the Progress tab): streak strip, category tiles coloured by level, a card under the tapped group */
 .pm-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
 .pm-link { align-self: flex-start; margin-top: 2px; font-size: 12.5px; }
@@ -770,7 +781,9 @@ sup { font-size: 0.72em; line-height: 0; vertical-align: super; }
 button.way-main:hover { background: var(--select); }
 button.way-main:focus-visible { outline: 2px solid var(--navy); outline-offset: -2px; }
 .way-icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: var(--tray); color: var(--navy); }
-.way-main.off .way-icon { color: var(--muted); }
+.way-main.off .way-icon { color: var(--muted); background: none; border: 1px dashed var(--rule-strong); } /* nothing to do right now: reads as information, not a button */
+.way-main.off .way-name { color: var(--muted); font-weight: 500; }
+.way-main.off .way-badge { background: none; border: 1px solid var(--rule); font-weight: 500; }
 .way-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .way-name { font-size: 14.5px; font-weight: 600; }
 .way-line { font-size: 13px; color: var(--muted); }

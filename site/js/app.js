@@ -1069,17 +1069,21 @@ function renderPracticeTab() {
 
 // The full test as the "Up next" card (when no interview is coming up).
 function testCard() {
-  const seen = CATEGORIES.reduce((s, c) => s + (db.seen[c.id] || []).length, 0);
+  const seen = CATEGORIES.reduce((s, c) => s + (db.seen[c.id] || []).length, 0), tw = totalWritten(), sel = selectedCats();
+  const scope = sel.length === CATEGORIES.length ? `All ${CATEGORIES.length} categories` : `${esc(groupLabel(sel))} · ${sel.length} of ${CATEGORIES.length} categories`;
   return `<section class="card test-card">
       <div class="test-row">
-        <div>
-          <p class="label">${esc(groupLabel(selectedCats()))} · ${selectionLabel(selectedCats())} <button class="link" type="button" data-setup>Choose categories</button></p>
+        <div class="test-info">
+          <p class="label">${scope}</p>
           <h2>Financial aptitude test</h2>
           <ul class="facts">
-            <li>${onlyNew() ? "Up to <b>20</b> questions" : "<b>20</b> questions"}</li><li>${db.roundModes.test === "learning" ? "Learning mode, no time limit" : "<b>20</b> minutes"}</li><li><b>${seen}</b> of ${totalWritten()} written questions seen so far</li>
+            <li>${onlyNew() ? "Up to <b>20</b> questions" : "<b>20</b> questions"}</li><li>${db.roundModes.test === "learning" ? "Learning mode, no time limit" : "<b>20</b> minutes"}</li>
           </ul>
+          <p class="test-seen">${seen
+            ? `<span><b>${seen}</b> of ${tw} written questions seen</span><span class="bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(seen / tw * 100))}%"></i></span>`
+            : `${tw} written questions, plus calculations that change every round`}</p>
         </div>
-        <div class="test-actions">${actionButtons("mixed", "Start round", true)}</div>
+        <div class="test-actions">${actionButtons("mixed", "Start round", true)}<button class="btn" type="button" data-setup>Choose categories</button></div>
       </div>
     </section>`;
 }
@@ -1129,7 +1133,7 @@ function dueWay() {
   if (at) return wayRow({ icon: "due", name: "Review", line: "Review in progress", badge: `${answeredOf(at)}/${at.items.length}`, tone: "go",
     attr: `data-resume="${DUE}"`, label: "Resume review", extra: `<button class="link way-extra" type="button" data-discard="${DUE}">Discard</button>` });
   if (!db.srsEnabled) return wayRow({ icon: "due", name: "Review", line: "Spaced repetition is off: turn it on in Settings", attr: "data-settings", label: "Open Settings to turn on spaced repetition" });
-  if (!Object.keys(db.schedule).length) return wayRow({ icon: "due", name: "Review", line: "Questions you answer come back here: wrong ones the next day, right ones later" });
+  if (!Object.keys(db.schedule).length) return wayRow({ icon: "due", name: "Review", line: "Questions you answer come back here: wrong ones the next day, right ones later", badge: "Nothing due" });
   if (!due) return wayRow({ icon: "due", name: "Review", line: "Nothing due in your selected categories right now", badge: "Up to date" });
   return wayRow({ icon: "due", name: "Review", line: due > DUE_MAX ? `Questions due again: the ${DUE_MAX} most overdue first` : "Questions due again, most overdue first",
     badge: `${due} due`, tone: "go", attr: `data-new="${DUE}"`, label: `Start review: ${Math.min(due, DUE_MAX)} question${due > 1 ? "s" : ""}` });
