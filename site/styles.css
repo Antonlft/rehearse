@@ -1107,6 +1107,26 @@ button.ivc-day:focus-visible { outline: 2px solid var(--navy); outline-offset: 1
 .lesson-answer { padding: 10px 12px; border-radius: 5px; background: var(--select); }
 .lesson a { color: var(--navy); text-underline-offset: 3px; }
 .lesson-status { align-self: flex-start; white-space: nowrap; }
+/* Lesson header: group, title, what it covers, sections read, then the lesson's tools as buttons. */
+.lesson-head { margin: 4px 0 20px; }
+.lh-kicker { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--grp); }
+.lh-kicker .lesson-status { letter-spacing: 0.04em; }
+.lesson-head h1 { margin-top: 4px; font-family: var(--font-logo); font-size: 30px; line-height: 1.15; font-weight: 500; letter-spacing: -.01em; }
+.lh-desc { margin-top: 6px; max-width: 64ch; font-size: 15px; color: var(--muted); }
+.lh-prog { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lh-prog b { color: var(--ink); font-weight: 600; }
+.lh-prog .bar { flex: 0 1 160px; }
+.lh-prog .bar i { background: var(--grp); }
+.lh-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.lh-tools .btn { display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; }
+.lh-tools .btn svg { color: var(--grp); flex: none; }
+@media (max-width: 520px) {
+  .lesson-head { margin-bottom: 16px; }
+  .lesson-head h1 { font-size: 25px; }
+  .lh-desc { font-size: 14px; }
+  .lh-tools { gap: 6px; }
+  .lh-tools .btn { padding: 7px 10px; font-size: 12.5px; gap: 6px; }
+}
 .lesson-status.stub { background: var(--tray); color: var(--muted); }
 .lesson-status.draft { background: var(--amber-bg); color: var(--amber); }
 .lesson-status.reviewed { background: var(--good-bg); color: var(--good); }

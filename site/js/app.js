@@ -4437,11 +4437,21 @@ function renderLesson() {
   const warmIds = l.method && l.method.length ? warmupPicks(view.cat, l) : [];
   const started = Object.keys(db.lessonRead[view.cat] || {}).length > 0 || (!secTitles(l).length && db.log.some(e => e.cat === view.cat));
   glOnce = new Set(); // mark each glossary term once on this page
+  // Header: the group (in its colour), the title, what the lesson covers, sections read so far, then the lesson's tools.
+  const g = groupById(c.group), nFx = lessonFormulas(view.cat).reduce((t, b) => t + b.items.length, 0);
+  const lhIcon = d => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   app.innerHTML = `
-    <div class="title-row">
-      <div><h1>${esc(c.name)}</h1><p>Learn · ${esc(c.desc)} · <button class="link" type="button" data-glossary>Glossary</button>${(() => { const n = lessonFormulas(view.cat).reduce((t, g) => t + g.items.length, 0); return n ? ` · <button class="link" type="button" data-lesson-fx aria-haspopup="dialog">Formulas (${n})</button>` : ""; })()}</p></div>
-      ${lessonStatusPill(l)}
-    </div>
+    <header class="lesson-head grp-${g.family}">
+      <p class="lh-kicker">${esc(g.name)}${lessonStatusPill(l)}</p>
+      <h1>${esc(c.name)}</h1>
+      <p class="lh-desc">${esc(c.desc)}</p>
+      ${secTitles(l).length ? `<div class="lh-prog" id="lhProg"></div>` : ""}
+      <div class="lh-tools">
+        ${nFx ? `<button class="btn" type="button" data-lesson-fx aria-haspopup="dialog">${lhIcon(WAY_ICONS.formula)}Formulas (${nFx})</button>` : ""}
+        <button class="btn" type="button" data-glossary>${lhIcon(`<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/><path d="M8.5 7.5h7M8.5 11h5"/>`)}Glossary</button>
+        ${hasQuestions(view.cat) ? `<button class="btn" type="button" data-lesson-practise>${lhIcon(WAY_ICONS.test)}Practise</button>` : ""}
+      </div>
+    </header>
     <section class="card lesson">
       ${warmIds.length ? `<div id="warmup"></div>` : ""}
       ${Array.isArray(l.summary) && l.summary.length ? `<div class="lesson-summary">
@@ -4474,6 +4484,14 @@ function renderLesson() {
   document.getElementById("backLink").onclick = document.getElementById("backBtn").onclick = () => go(back);
   const pb = document.getElementById("practiseBtn");
   if (pb) pb.onclick = () => newRound(view.cat);
+  app.querySelectorAll("[data-lesson-practise]").forEach(b => b.onclick = () => newRound(view.cat));
+  // Sections read, kept current as sections are opened (opening one marks it read).
+  const prog = document.getElementById("lhProg");
+  const drawProg = () => {
+    const st = secTitles(l), r = st.filter(t => isRead(view.cat, t)).length;
+    prog.innerHTML = `<span><b>${r}</b> of ${st.length} sections read</span><span class="bar"><i style="width:${Math.round(r / st.length * 100)}%"></i></span>`;
+  };
+  if (prog) { drawProg(); app.querySelectorAll("details.mb-sec").forEach(d => d.addEventListener("toggle", () => d.open && setTimeout(drawProg))); } // after markRead has run
   app.querySelectorAll("[data-glossary]").forEach(b => b.onclick = () => go({ name: "glossary", back: { ...view } }));
   app.querySelectorAll("[data-lesson-fx]").forEach(b => b.onclick = () => openLessonFormulas(view.cat));
   tries.forEach((w, i) => Widgets.mount(document.getElementById("lessonWidget" + i), w.type, w.values || {}));
