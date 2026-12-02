@@ -923,7 +923,7 @@ function render() {
 // see them in full. The choice lasts until the page is closed; nothing is saved.
 let setupFullDesc = null;
 function renderSetup() {
-  meta.innerHTML = `<button class="link" id="backHome" type="button">All assessments</button>`;
+  meta.innerHTML = `<button class="link" id="backHome" type="button">Home</button>`;
   const sel = new Set(selectedCats()), fullDesc = setupFullDesc ?? !db.totals.mixed;
   const descLabel = full => full ? "Shorter descriptions" : "Show full descriptions";
   app.innerHTML = `
@@ -1039,10 +1039,7 @@ function renderHome() {
   meta.innerHTML = `<span>Progress is saved in this browser</span>`;
   const body = homeTab === "browse" ? renderBrowseTab() : homeTab === "progress" ? renderProgressTab() : homeTab === "lessons" ? renderLessonsTab() : renderPracticeTab();
   app.innerHTML = `
-    <div class="page-head centered">
-      <h1>Assessments</h1>
-      <p>Practise for investment banking division (IBD) and private equity (PE) interviews, with a specialism in real estate and hospitality.</p>
-    </div>
+    <h1 class="sr-only">Rehearse: interview practice</h1>
     <nav class="home-tabs" aria-label="Home sections">
       <div class="seg" role="group" aria-label="Home sections">
         ${HOME_TABS.map(([v, l, short]) => `<button type="button" data-home-tab="${v}" aria-pressed="${homeTab === v}" aria-label="${esc(l)}"><span class="tab-full">${esc(l)}</span><span class="tab-short" aria-hidden="true">${esc(short)}</span></button>`).join("")}
@@ -1949,7 +1946,7 @@ function wireWalk(at, it) {
 function renderExpired(at) {
   const info = modeInfo(view.mode), done = at.answers.filter(a => !isBlank(a)).length;
   at.viewStart = null; at.viewIdx = null; // a visit left open while away isn't time spent on the question
-  meta.innerHTML = `<button class="link" id="exitBtn" type="button">All assessments</button>`;
+  meta.innerHTML = `<button class="link" id="exitBtn" type="button">Home</button>`;
   app.innerHTML = `
     <div class="title-row">
       <div><h1>${esc(info.title)}</h1><p>${esc(at.sub || info.sub)}</p></div>
@@ -2395,7 +2392,7 @@ function renderSprintOverview() {
   const answered = recent.reduce((s, r) => s + r.answered, 0), right = recent.reduce((s, r) => s + r.ok, 0);
   const kinds = Object.keys(Sprint.KINDS).sort((a, b) => (sprintPct(long[a]) ?? 101) - (sprintPct(long[b]) ?? 101));
   const badge = k => { const p = sprintPct(long[k]); return p == null ? ["none", "Not tried yet"] : [p >= 80 ? "good" : p >= 50 ? "mid" : "bad", `${p}%`]; };
-  meta.innerHTML = `<button class="link" id="sprintHome" type="button">All assessments</button>`;
+  meta.innerHTML = `<button class="link" id="sprintHome" type="button">Home</button>`;
   app.innerHTML = `
     <div class="title-row"><div><h1>Mental maths sprint</h1><p>Quick sums against the clock, without a calculator</p></div></div>
     <section class="card sprint-intro">
@@ -2512,7 +2509,7 @@ function renderSprintResults() {
       <span><span class="sp-q">${esc(m.q)}</span>
       <span class="sp-a">${m.given == null ? "Skipped" : `You: <b class="${m.ok ? "ok" : "no"}">${esc(m.given)}</b>`}${m.ok ? "" : ` · Answer: <b class="ok">${esc(m.answer)}</b>`}</span></span>
     </li>`;
-  meta.innerHTML = `<button class="link" id="sprintHome" type="button">All assessments</button>`;
+  meta.innerHTML = `<button class="link" id="sprintHome" type="button">Home</button>`;
   app.innerHTML = `
     <div class="title-row"><div><h1>Mental maths sprint</h1><p>Results</p></div></div>
     <section class="card sprint-result">
@@ -4360,7 +4357,7 @@ function renderResults() {
   const logged = new Set(db.log.filter(e => isAnswer(e) && e.at === r.at && e.i != null).map(e => e.i));
   const misread = i => notes.get(noteKey(r.at, i)) === "misread";
 
-  meta.innerHTML = `<button class="link" id="backHome" type="button">All assessments</button>`;
+  meta.innerHTML = `<button class="link" id="backHome" type="button">Home</button>`;
   app.innerHTML = `
     <div class="title-row"><div><h1>${esc(info.title)} · Results</h1><p>${new Date(r.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</p></div></div>
     <section class="card">
@@ -4377,7 +4374,7 @@ function renderResults() {
           : view.mode === DUE ? (() => { const n = Math.min(dueQuestions().length, DUE_MAX); return n ? `<button class="btn primary lg" id="againBtn" type="button">Start another review · ${n}</button>` : ""; })()
           : view.mode !== RETRY ? `<button class="btn primary lg" id="againBtn" type="button">Generate another round</button>` : ""}
         ${wrongN + skipN ? `<button class="btn ${view.mode === RETRY ? "primary " : ""}lg" id="retryBtn" type="button">Practise these again · ${wrongN + skipN}</button>` : ""}
-        <button class="btn lg" id="homeBtn" type="button">All assessments</button>
+        <button class="btn lg" id="homeBtn" type="button">Home</button>
       </div>
       <div class="rnav">
         <p>Jump to a question · <span class="key"><i class="q ok"></i>correct</span> <span class="key"><i class="q no"></i>wrong</span> <span class="key"><i class="q skip"></i>unanswered</span> <span class="key"><i class="q flag"></i>marked</span></p>
