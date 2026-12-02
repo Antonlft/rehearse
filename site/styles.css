@@ -956,6 +956,56 @@ button.ivc-day:focus-visible { outline: 2px solid var(--navy); outline-offset: 1
   .home-tabs .seg button { padding-inline: 4px; font-size: 12px; }
 }
 
+/* Progress visuals: 12-week activity grid, the categories by level in one bar, milestones */
+.pv-row { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px; margin-bottom: 16px; align-items: start; }
+.pv-row > .card { margin: 0; }
+.pv-card { padding: 16px 18px; }
+.pv-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 12px; margin-bottom: 12px; }
+.pv-head h2 { font-size: 15px; font-weight: 600; }
+.pv-head .muted { font-size: 12.5px; }
+.pv-heat { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; gap: 4px 6px; max-width: 440px; }
+.pv-months { grid-column: 2; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.pv-wd { grid-row: 2; display: grid; grid-template-rows: repeat(7, minmax(0, 1fr)); gap: 3px; font-size: 10px; line-height: 1; color: var(--muted); align-items: center; }
+.pv-grid { grid-row: 2; grid-column: 2; display: grid; grid-template-rows: repeat(7, auto); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; }
+.pv-cell { display: block; aspect-ratio: 1; border-radius: 3px; background: var(--tray); border: 1px solid var(--rule); }
+.pv-cell.future { background: none; border-color: transparent; }
+.pv-cell.s1 { background: var(--good-bg); border-color: var(--good-line); }
+.pv-cell.s2 { background: color-mix(in srgb, var(--good) 45%, var(--good-bg)); border-color: transparent; }
+.pv-cell.s3 { background: color-mix(in srgb, var(--good) 75%, var(--good-bg)); border-color: transparent; }
+.pv-cell.s4 { background: var(--good); border-color: var(--good); }
+.pv-scale { display: flex; align-items: center; justify-content: flex-end; gap: 3px; margin: 10px 0 0; font-size: 11px; color: var(--muted); }
+.pv-scale .pv-cell { width: 11px; height: 11px; }
+.pv-scale .pv-cell:first-child { margin-left: 4px; }
+.pv-levels { display: flex; height: 16px; border-radius: 8px; overflow: hidden; gap: 2px; background: var(--tray); }
+.pv-levels i { display: block; min-width: 6px; }
+.pv-levels i.lv-0 { background: var(--tray); }
+.pv-levels i.lv-1 { background: var(--rule-strong); }
+.pv-levels i.lv-2 { background: var(--amber-ring); }
+.pv-levels i.lv-3 { background: color-mix(in srgb, var(--good) 45%, var(--good-bg)); }
+.pv-levels i.lv-4 { background: var(--good); }
+.pv-lkey { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+.pv-lkey li { display: flex; align-items: center; gap: 8px; }
+.pv-lkey b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; min-width: 1.4em; text-align: right; }
+.pv-lkey i { width: 10px; height: 10px; border-radius: 3px; flex: none; border: 1px solid var(--rule); }
+.pv-lkey i.lv-0 { background: var(--tray); }
+.pv-lkey i.lv-1 { background: var(--rule-strong); border-color: var(--rule-strong); }
+.pv-lkey i.lv-2 { background: var(--amber-ring); border-color: var(--amber-ring); }
+.pv-lkey i.lv-3 { background: color-mix(in srgb, var(--good) 45%, var(--good-bg)); border-color: transparent; }
+.pv-lkey i.lv-4 { background: var(--good); border-color: var(--good); }
+.pv-ms { margin-top: 16px; }
+.pv-badges { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px 10px; }
+.pv-badge { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.pv-medal { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; margin-bottom: 2px; background: var(--tray); color: var(--muted); border: 1.5px dashed var(--rule-strong); }
+.pv-badge.on .pv-medal { background: var(--good-bg); color: var(--good); border: 1.5px solid var(--good-line); }
+.pv-bname { font-size: 12.5px; font-weight: 600; line-height: 1.3; color: var(--muted); }
+.pv-badge.on .pv-bname { color: var(--ink); }
+.pv-bhint { font-size: 11px; color: var(--muted); line-height: 1.35; }
+.pv-badge.on .pv-bhint { color: var(--good); }
+@media (max-width: 760px) {
+  .pv-row { grid-template-columns: minmax(0, 1fr); }
+  .pv-badges { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
 /* Mental maths sprint */
 .sprint-rules { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; line-height: 1.5; max-width: 70ch; }
 .sprint-rules b { font-weight: 600; }

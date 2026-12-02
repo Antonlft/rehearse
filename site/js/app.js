@@ -1273,6 +1273,102 @@ function dayStreak(days) {
   while (days.has(todayKey(d.getTime()))) { n++; d.setDate(d.getDate() - 1); }
   return n;
 }
+/* Progress visuals above the map, all worked out from what's already saved (nothing new is stored):
+   - the last 12 weeks, one square per day, darker the more answers that day (a lesson, sprint or paper LBO alone counts
+     as a light day);
+   - the 20 categories in one bar, by map level;
+   - milestones: earned ones in colour, the rest locked in grey with how far along you are. */
+const PV_WEEKS = 12;
+function longestStreak(days) {
+  let best = 0, run = 0, prev = null;
+  [...days].sort().forEach(k => {
+    const t = new Date(k + "T12:00:00").getTime();
+    run = prev != null && Math.round((t - prev) / 864e5) === 1 ? run + 1 : 1;
+    best = Math.max(best, run); prev = t;
+  });
+  return best;
+}
+function activityGrid(days) {
+  const perDay = {};
+  db.log.forEach(e => { if (isAnswer(e)) { const k = todayKey(e.at); perDay[k] = (perDay[k] || 0) + 1; } });
+  const shade = n => n >= 50 ? 4 : n >= 25 ? 3 : n >= 10 ? 2 : 1;
+  const today = new Date(); today.setHours(12, 0, 0, 0);
+  const start = new Date(today); start.setDate(start.getDate() - ((today.getDay() + 6) % 7) - (PV_WEEKS - 1) * 7); // a Monday
+  const cells = [];
+  let on = 0;
+  for (let i = 0; i < PV_WEEKS * 7; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    const k = todayKey(d.getTime()), n = perDay[k] || 0;
+    if (d > today) { cells.push(`<i class="pv-cell future"></i>`); continue; }
+    const lvl = n ? shade(n) : days.has(k) ? 1 : 0;
+    if (lvl) on++;
+    cells.push(`<i class="pv-cell s${lvl}" title="${d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}: ${n ? `${n} answer${n > 1 ? "s" : ""}` : days.has(k) ? "practised" : "no practice"}"></i>`);
+  }
+  const months = []; // a month label over the first week that starts in it
+  for (let w = 0; w < PV_WEEKS; w++) {
+    const d = new Date(start); d.setDate(start.getDate() + w * 7);
+    const prev = new Date(d); prev.setDate(d.getDate() - 7);
+    months.push(w === 0 || prev.getMonth() !== d.getMonth() ? d.toLocaleDateString("en-GB", { month: "short" }) : "");
+  }
+  const best = longestStreak(days);
+  return `<section class="card pv-card">
+      <div class="pv-head"><h2>Last 12 weeks</h2><span class="muted">${on} day${on === 1 ? "" : "s"} practised${best > 1 ? ` · longest streak ${best} days` : ""}</span></div>
+      <div class="pv-heat" role="img" aria-label="Practised on ${on} of the last ${PV_WEEKS * 7} days">
+        <div class="pv-months" aria-hidden="true">${months.map(m => `<span>${m}</span>`).join("")}</div>
+        <div class="pv-wd" aria-hidden="true"><span>M</span><span></span><span>W</span><span></span><span>F</span><span></span><span></span></div>
+        <div class="pv-grid">${cells.join("")}</div>
+      </div>
+      <p class="pv-scale" aria-hidden="true">Less <i class="pv-cell s0"></i><i class="pv-cell s1"></i><i class="pv-cell s2"></i><i class="pv-cell s3"></i><i class="pv-cell s4"></i> More</p>
+    </section>`;
+}
+function levelsBar(levels) {
+  const n = [0, 0, 0, 0, 0];
+  Object.values(levels).forEach(L => n[L.lvl]++);
+  const order = [4, 3, 2, 1, 0];
+  return `<section class="card pv-card">
+      <div class="pv-head"><h2>Your ${CATEGORIES.length} categories</h2><span class="muted">${n[4] + n[3]} solid or strong</span></div>
+      <div class="pv-levels" role="img" aria-label="${order.map(i => `${n[i]} ${MAP_LEVELS[i].toLowerCase()}`).join(", ")}">${order.filter(i => n[i]).map(i => `<i class="lv-${i}" style="flex:${n[i]}"></i>`).join("")}</div>
+      <ul class="pv-lkey">${order.map(i => `<li><i class="lv-${i}"></i><b>${n[i]}</b> ${MAP_LEVELS[i].toLowerCase()}</li>`).join("")}</ul>
+    </section>`;
+}
+const MS_ICONS = {
+  flag: `<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>`,
+  target: `<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="0.6"/>`,
+  stack: `<path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/>`,
+  flame: `<path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.4 2.5-5.4 3.6-8.3.8 1.7 1.5 2.5 2.7 3.1C12.2 6.9 13.2 4.6 15 3c.4 3.1 3.5 5.6 3.5 10.6 0 4.6-2.8 7.4-6.5 7.4z"/>`,
+  calendar: `<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>`,
+  star: `<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9L12 3.5z"/>`,
+  grid: `<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>`,
+  book: `<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/>`,
+  trophy: `<path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/>`,
+};
+function milestones(days, levels) {
+  const answers = db.log.filter(isAnswer).length, best = longestStreak(days);
+  const strong = Object.values(levels).filter(L => L.lvl === 4).length, solid = Object.values(levels).filter(L => L.lvl >= 3).length;
+  const lessonDone = CATEGORIES.some(c => { const t = secTitles(Lessons.all[c.id]); return t.length && t.every(x => isRead(c.id, x)); });
+  const testBest = (db.totals.mixed && db.totals.mixed.best) || 0, sprintTop = db.sprints.reduce((m, r) => Math.max(m, r.ok || 0), 0);
+  const icon = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const list = [
+    ["First round", MS_ICONS.flag, roundsPlayed(db) >= 1, "Finish a round"],
+    ["100 answers", MS_ICONS.target, answers >= 100, `${answers} of 100`],
+    ["500 answers", MS_ICONS.stack, answers >= 500, `${answers} of 500`],
+    ["7-day streak", MS_ICONS.flame, best >= 7, `Best so far: ${best} day${best === 1 ? "" : "s"}`],
+    ["30 days practised", MS_ICONS.calendar, days.size >= 30, `${days.size} of 30`],
+    ["First Strong category", MS_ICONS.star, strong >= 1, "80%+ over 20 answers"],
+    ["5 categories Solid", MS_ICONS.grid, solid >= 5, `${solid} of 5`],
+    ["A lesson fully read", MS_ICONS.book, lessonDone, "Every section of one lesson"],
+    ["Full test 80%+", MS_ICONS.trophy, testBest >= 80, testBest ? `Best so far: ${testBest}%` : "Not taken yet"],
+    ["Sprint: 15 right", WAY_ICONS.sprint, sprintTop >= 15, sprintTop ? `Best so far: ${sprintTop}` : "Try a sprint"],
+    ["First paper LBO", WAY_ICONS.paper, db.paperLbos.length >= 1, "Finish one"],
+    ["First answer out loud", WAY_ICONS.outloud, db.outLoudLog.length >= 1, "Check one answer"],
+  ];
+  const got = list.filter(m => m[2]).length;
+  return `<section class="card pv-card pv-ms">
+      <div class="pv-head"><h2>Milestones</h2><span class="muted">${got} of ${list.length}</span></div>
+      <ul class="pv-badges">${list.map(([name, ic, ok, hint]) => `<li class="pv-badge${ok ? " on" : ""}">
+          <span class="pv-medal">${icon(ic)}</span><span class="pv-bname">${name}</span><span class="pv-bhint">${ok ? "Earned" : hint}</span></li>`).join("")}</ul>
+    </section>`;
+}
 function progressMap() {
   const days = activityDays(), streak = dayStreak(days);
   const week = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
@@ -1320,6 +1416,7 @@ function progressMap() {
           ${last ? `<button class="link pm-link" type="button" data-review="mixed">Review last round</button>` : ""}</div>`;
       })()}
     </section>
+    <div class="pv-row">${activityGrid(days)}${levelsBar(levels)}</div>
     <section class="card settings-card pm-card">
       <div class="pm-head"><h2>Your map</h2>${db.log.some(isAnswer) ? `<button class="link" type="button" data-report>Weak-spots report ›</button>` : ""}</div>
       <p class="muted pm-intro">Each category's level comes from your last 20 answers in it. Tap one to see what's next.</p>
@@ -1333,7 +1430,8 @@ function progressMap() {
         </div>`;
       }).join("")}
       <p class="pm-legend">${MAP_LEVELS.map((l, i) => `<span><i class="lv-${i}"></i>${l}${["", " · under 10 answers", " · under 60%", " · 60–79%", " · 80%+ over 20 answers"][i]}</span>`).join("")}</p>
-    </section>`;
+    </section>
+    ${milestones(days, levels)}`;
 }
 // How a finished round moved its categories on the map, from just before it to just after (its answers are logged with
 // the round's time, so an old round shows what it changed then). Mistakes practice doesn't count towards levels.
