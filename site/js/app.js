@@ -1011,20 +1011,20 @@ function actionButtons(mode, label, primary) {
   return `<button class="btn ${primary ? "primary" : ""}" type="button" data-new="${mode}">${label}</button>`;
 }
 
-function catRow(c, grp) {
+function catRow(c) {
   const st = db.catStats[c.id], w = written(c.id).length, g = gens(c.id).length;
   const nc = onlyNew() ? newCount(c.id) : null;
-  const bank = nc !== null ? (nc ? `${nc} new-format question${nc > 1 ? "s" : ""}` : `<span class="muted">None yet</span>`)
-    : w && g ? `${w} written + calculations` : w ? `${w} written` : g ? "Calculations only" : `<span class="muted">None yet</span>`;
+  const bank = nc !== null ? (nc ? `${nc} new-format question${nc > 1 ? "s" : ""}` : "No new-format questions yet")
+    : w && g ? `${w} written + calculations` : w ? `${w} written` : g ? "Calculations only" : "No questions yet";
   const none = nc === 0 || !hasQuestions(c.id); // nothing to practise yet (a new category can start with its lesson only)
   const acc = st && st.n ? Math.round(st.ok / st.n * 100) : null;
+  const l = Lessons.all[c.id], hasLesson = l && l.status !== "stub";
   return `
-    <div class="cat-row${grp ? ` grp-${grp}` : ""}">
-      <div class="cat-name"><h3>${esc(c.name)}</h3><p>${esc(c.desc)}</p><button class="link learn-link" type="button" data-learn="${c.id}">Learn${Lessons.all[c.id]?.status && Lessons.all[c.id].status !== "stub" ? "" : " (coming soon)"}</button></div>
-      <div class="cat-bank">${bank}</div>
-      <div class="cat-acc">${acc === null ? `<span class="muted">Not attempted</span>`
-        : `<span><b>${acc}%</b> <span class="muted">· ${st.ok}/${st.n}</span></span><span class="bar"><i style="width:${acc}%"></i></span>`}</div>
-      <div class="cat-act">${none && !db.attempts[c.id] ? `<button class="btn" type="button" disabled title="${nc === 0 ? "No new-format questions in this category yet" : "No questions in this category yet: read the lesson for now"}">Practise</button>` : actionButtons(c.id, "Practise", false)}</div>
+    <div class="cl-row">
+      <div class="cl-main"><h3>${esc(c.name)}</h3><p class="cl-meta">${bank}${hasLesson ? ` · <button class="link" type="button" data-learn="${c.id}">Lesson</button>` : ""}</p></div>
+      <div class="cl-acc">${acc === null ? `<span class="muted">Not attempted</span>`
+        : `<span><b>${acc}%</b> <span class="muted">· ${st.ok}/${st.n} right</span></span><span class="bar" aria-hidden="true"><i style="width:${acc}%"></i></span>`}</div>
+      <div class="cl-act">${none && !db.attempts[c.id] ? `<button class="btn" type="button" disabled title="${nc === 0 ? "No new-format questions in this category yet" : "No questions in this category yet: read the lesson for now"}">Practise</button>` : actionButtons(c.id, "Practise", false)}</div>
     </div>`;
 }
 
@@ -1158,32 +1158,40 @@ function interviewWay() {
     attr: db.interviews.length ? "data-iv-list" : "data-iv-new", label: db.interviews.length ? "Your interviews" : "Add an interview" });
 }
 
-// Lessons: every category's lesson, in the same folding groups as Categories (A–Z inside each group), one thin row per
-// lesson with how many of its sections you've read. Groups you open stay open until the page is reloaded.
-const lessonsOpen = new Set();
+// Lessons: the library. Glossary and formula sheet first, then group chips (All, or one group) and every lesson as a
+// card with how many of its sections you've read. The chosen chip lasts for this visit only; nothing is saved.
+const LIB_SHORT = { core: "Accounting & valuation", deals: "Deals", mkt: "Debt & markets", puzzles: "Maths & teasers", hl: "Hospitality & living" };
+let lessonsFilter = "all";
+const libIcon = d => `<span class="lib-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg></span>`;
 function renderLessonsTab() {
   const prog = c => { const st = secTitles(Lessons.all[c.id]); return { n: st.length, r: st.filter(t => isRead(c.id, t)).length }; };
+  if (lessonsFilter !== "all" && !GROUPS.some(g => g.id === lessonsFilter)) lessonsFilter = "all";
+  const shown = GROUPS.filter(g => lessonsFilter === "all" || g.id === lessonsFilter);
+  const chip = (id, label) => `<button type="button" class="fs-chip lib-chip" data-lib-filter="${id}" aria-pressed="${lessonsFilter === id}">${esc(label)}</button>`;
+  const card = (c, g) => {
+    const l = Lessons.all[c.id] || { status: "stub" }, news = lessonNews(l), p = prog(c), pct = p.n ? Math.round(p.r / p.n * 100) : 0;
+    const progress = !p.n ? `<span class="muted">One page</span>`
+      : p.r === p.n ? `<span class="lib-done">All ${p.n} sections read</span><span class="bar" aria-hidden="true"><i style="width:100%"></i></span>`
+      : `<span>${p.r ? `<b>${p.r}</b> of ${p.n} sections read` : `${p.n} sections`}</span><span class="bar" aria-hidden="true"><i style="width:${pct}%"></i></span>`;
+    return `<button type="button" class="lib-card grp-${g.family}" data-lesson="${c.id}">
+        <span class="lib-name">${esc(c.name)}${news.length ? newPill(news.join(" and ").replace(/^./, s => s.toUpperCase())) : ""}${lessonStatusPill(l)}</span>
+        <span class="lib-desc">${esc(c.desc)}</span>
+        <span class="lib-prog">${progress}</span>
+      </button>`;
+  };
   return `
-    <p class="tab-intro">A short method and a worked example for every category. <button class="link" type="button" data-glossary>Glossary</button> · <button class="link" type="button" data-formulas>Formula sheet</button></p>
-    <div class="cat-table lesson-table">
-      ${GROUPS.map(g => {
-        const cats = CATEGORIES.filter(c => c.group === g.id).sort(byName);
-        const done = cats.filter(c => { const p = prog(c); return p.n && p.r === p.n; }).length;
-        return `<details class="cat-fold grp-${g.family}" data-lfold="${g.id}"${lessonsOpen.has(g.id) ? " open" : ""}>
-          <summary class="cat-group"><span class="cat-group-main"><span class="cat-group-name">${esc(g.name)}</span><span class="cat-group-list">${cats.map(c => esc(c.name)).join(" · ")}</span></span>
-            <span class="grp-count">${cats.length} lesson${cats.length > 1 ? "s" : ""}<br>${done ? `${done} read` : "None read yet"}</span></summary>
-          ${cats.map(c => {
-            const l = Lessons.all[c.id] || { status: "stub" }, news = lessonNews(l), p = prog(c);
-            const pct = p.n ? Math.round(p.r / p.n * 100) : 0;
-            return `<button type="button" class="lesson-row grp-${g.family}" data-lesson="${c.id}">
-              <span class="cat-name"><span class="lesson-row-name">${esc(c.name)}${news.length ? newPill(news.join(" and ").replace(/^./, s => s.toUpperCase())) : ""}${lessonStatusPill(l)}</span><span class="lesson-row-desc">${esc(c.desc)}</span></span>
-              <span class="lesson-row-prog">${!p.n ? `<span class="muted">Single page</span>`
-                : `<span>${p.r ? `<b>${p.r}</b> of ${p.n} sections read` : `${p.n} sections`}</span><span class="bar" aria-hidden="true"><i style="width:${pct}%"></i></span>`}</span>
-              <span class="lesson-row-go" aria-hidden="true">›</span>
-            </button>`;
-          }).join("")}
-        </details>`; }).join("")}
-    </div>`;
+    <div class="lib-tools">
+      <button type="button" class="lib-tool" data-glossary>${libIcon(`<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/><path d="M8.5 7.5h7M8.5 11h5"/>`)}<span><b>Glossary</b><small>${GL.length} terms, from accretion to yield</small></span><span class="lib-go" aria-hidden="true">›</span></button>
+      <button type="button" class="lib-tool" data-formulas>${libIcon(WAY_ICONS.formula)}<span><b>Formula sheet</b><small>Every formula on one page, printable</small></span><span class="lib-go" aria-hidden="true">›</span></button>
+    </div>
+    <div class="lib-chips" role="group" aria-label="Show lessons from">${chip("all", "All")}${GROUPS.map(g => chip(g.id, LIB_SHORT[g.id] || g.name)).join("")}</div>
+    ${shown.map(g => {
+      const cats = CATEGORIES.filter(c => c.group === g.id).sort(byName);
+      const tot = cats.reduce((t, c) => { const p = prog(c); return { n: t.n + p.n, r: t.r + p.r }; }, { n: 0, r: 0 });
+      return `<section class="lib-group grp-${g.family}">
+        <div class="lib-ghead"><h2>${esc(g.name)}</h2><span>${cats.length} lesson${cats.length > 1 ? "s" : ""}${tot.n ? ` · ${tot.r ? `${tot.r} of ${tot.n} sections read` : "none read yet"}` : ""}</span></div>
+        <div class="lib-grid">${cats.map(c => card(c, g)).join("")}</div>
+      </section>`; }).join("")}`;
 }
 
 // Browse categories: the category table, each group sorted A–Z by name.
@@ -1199,18 +1207,17 @@ const byName = (a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base
 const browseOpen = new Set();
 function renderBrowseTab() {
   return `
-    <div class="section-head">
+    <div class="section-head cl-head">
       <h2>Practise one category</h2>
       <p class="practice-summary">${practiceSummary()} · <button class="link" type="button" data-settings>Change in Settings</button></p>
     </div>
-    <div class="cat-table">
+    <div class="cl">
       ${GROUPS.map(g => {
         const cats = CATEGORIES.filter(c => c.group === g.id).sort(byName), tried = cats.filter(c => db.catStats[c.id] && db.catStats[c.id].n).length;
-        return `<details class="cat-fold grp-${g.family}" data-fold="${g.id}"${browseOpen.has(g.id) ? " open" : ""}>
-          <summary class="cat-group"><span class="cat-group-main"><span class="cat-group-name">${esc(g.name)}</span><span class="cat-group-list">${cats.map(c => esc(c.name)).join(" · ")}</span></span>
-            <span class="grp-count">${cats.length} categories<br>${tried ? `${tried} practised` : "Not started"}</span></summary>
-          <div class="cat-row cat-head" aria-hidden="true"><span>Category</span><span>Question bank</span><span>Your accuracy</span><span></span></div>
-          ${cats.map(c => catRow(c, g.family)).join("")}
+        return `<details class="cl-fold grp-${g.family}" data-fold="${g.id}"${browseOpen.has(g.id) ? " open" : ""}>
+          <summary class="cl-ghead"><span class="cl-gmain"><span class="cl-gname">${esc(g.name)}</span><span class="cl-glist">${cats.map(c => esc(c.name)).join(" · ")}</span></span>
+            <span class="cl-gcount">${cats.length} categories${tried ? ` · ${tried} practised` : ""}</span></summary>
+          <div class="cl-rows">${cats.map(c => catRow(c)).join("")}</div>
         </details>`; }).join("")}
     </div>`;
 }
@@ -1486,7 +1493,10 @@ function wireHome() {
     if (pmOpen) { const d = document.getElementById(t.getAttribute("aria-controls")), r = d.getBoundingClientRect(); if (r.bottom > innerHeight) d.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
   });
   app.querySelectorAll("[data-fold]").forEach(d => d.ontoggle = () => { if (d.open) browseOpen.add(d.dataset.fold); else browseOpen.delete(d.dataset.fold); });
-  app.querySelectorAll("[data-lfold]").forEach(d => d.ontoggle = () => { if (d.open) lessonsOpen.add(d.dataset.lfold); else lessonsOpen.delete(d.dataset.lfold); });
+  app.querySelectorAll("[data-lib-filter]").forEach(b => b.onclick = () => {
+    lessonsFilter = b.dataset.libFilter; renderHome();
+    app.querySelector(`[data-lib-filter="${lessonsFilter}"]`)?.focus();
+  });
   app.querySelectorAll("[data-glossary]").forEach(b => b.onclick = () => go({ name: "glossary", back: { name: "home" } }));
   app.querySelectorAll("[data-formulas]").forEach(b => b.onclick = () => go({ name: "formulas", back: { name: "home" } }));
   app.querySelectorAll("[data-lesson]").forEach(b => b.onclick = () => go({ name: "lesson", cat: b.dataset.lesson, back: { name: "home" } }));
