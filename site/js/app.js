@@ -896,7 +896,7 @@ function render() {
   const timed = view.name === "quiz" || (view.name === "sprint" && !view.overview && !view.result);
   if (searchBtn) searchBtn.hidden = timed; // no searching during a timed round
   if (settingsBtn) settingsBtn.hidden = timed; // no settings during a timed round either
-  app.classList.toggle("wide", view.name === "lessons" || view.name === "home" || view.name === "formulas"); // the home page (with the lessons grid) and the formula sheet use the full header width
+  app.classList.toggle("wide", view.name === "lessons" || view.name === "home" || view.name === "formulas" || view.name === "welcome"); // the home page (with the lessons grid) and the formula sheet use the full header width
   if (view.name === "quiz") renderQuiz();
   else if (view.name === "results") renderResults();
   else if (view.name === "setup") renderSetup();
@@ -912,6 +912,7 @@ function render() {
   else if (view.name === "interviews") renderInterviews();
   else if (view.name === "interview") renderInterview();
   else if (view.name === "interviewEdit") renderInterviewEdit();
+  else if (view.name === "welcome") renderWelcome();
   else if (view.name === "search") { view = view.back || { name: "home" }; render(); openSearch(); } // search is now a pop-up over the page
   else renderHome();
 }
@@ -4554,6 +4555,8 @@ const settingsBtn = document.getElementById("settingsBtn");
 if (settingsBtn) settingsBtn.onclick = openSettings;
 const footSettings = document.getElementById("footSettings");
 if (footSettings) footSettings.onclick = openSettings;
+const footAbout = document.getElementById("footAbout");
+if (footAbout) footAbout.onclick = () => { if (view.name !== "welcome") go({ name: "welcome" }); };
 // "/" opens the search from anywhere except a timed round or a text box.
 document.addEventListener("keydown", e => {
   if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || view.name === "quiz" || view.name === "sprint" || settingsOpen) return;
@@ -4655,7 +4658,94 @@ const resetProgress = () => confirmModal("Reset your progress?",
     try { if (audioDb) audioDb.close(); const r = indexedDB.deleteDatabase(AUDIO_DB); r.onsuccess = r.onerror = r.onblocked = () => location.reload(); }
     catch { location.reload(); }
   });
+/* Welcome: what Rehearse is, for first-time visitors (and from "About Rehearse" in the footer). Shown on the first visit
+   only: no answers, lessons read or sprints yet, and not seen before (remembered under its own key, like the theme, so
+   saved progress is untouched and "Reset my progress" doesn't bring it back). The numbers are counted from the site,
+   so they stay right as content grows. The previews are drawn with the site's own styles, not screenshots. */
+const WELCOME_KEY = "rehearse.welcome";
+const WL_ICONS = {
+  test: WAY_ICONS.test,
+  lesson: `<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/><path d="M8.5 7.5h7M8.5 11h5"/>`,
+  interview: WAY_ICONS.outloud,
+  map: `<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="m14.5 17 2 2 3.5-3.5"/>`,
+};
+const wlIcon = k => `<span class="wl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${WL_ICONS[k]}</svg></span>`;
+function shouldWelcome() {
+  try { if (localStorage.getItem(WELCOME_KEY)) return false; } catch { return false; }
+  return !db.log.length && !Object.keys(db.lessonRead).length && !db.sprints.length && !roundsPlayed(db);
+}
+function renderWelcome() {
+  try { localStorage.setItem(WELCOME_KEY, String(Date.now())); } catch {}
+  meta.innerHTML = "";
+  const lessons = CATEGORIES.filter(c => Lessons.all[c.id] && Lessons.all[c.id].status !== "stub").length;
+  const formulas = CATEGORIES.reduce((n, c) => n + lessonFormulas(c.id).reduce((t, g) => t + g.items.length, 0), 0);
+  const calcCats = CATEGORIES.filter(c => gens(c.id).length).length;
+  const tile = (name, lvl, sub) => `<div class="pm-tile lv-${lvl}"><span class="pm-name">${name}</span><span class="pm-sub">${sub}</span></div>`;
+  app.innerHTML = `
+    <div class="wl">
+      <section class="wl-hero">
+        <div class="wl-hero-text">
+          <p class="wl-kicker">Interview practice · IBD &amp; PE</p>
+          <h1 tabindex="-1">Prepare for investment banking and private equity interviews</h1>
+          <p class="wl-lead">Technical questions, short lessons and timed tests, with a specialism in real estate and hospitality. Free, with no account.</p>
+          <div class="wl-cta"><button class="btn primary lg" type="button" data-wl-start>Start practising</button><button class="link" type="button" data-wl-how>See how it works</button></div>
+          <ul class="wl-facts">
+            <li><b>${CATEGORIES.length}</b> categories</li>
+            <li><b>${totalWritten()}</b> written questions</li>
+            <li><b>${lessons}</b> lessons</li>
+            <li><b>${formulas}</b> formulas</li>
+          </ul>
+        </div>
+        <div class="wl-shot" aria-hidden="true">
+          <div class="wl-q">
+            <p class="wl-q-label">Valuation · Question 3 of 10</p>
+            <p class="wl-q-text">Enterprise value is US$500m and net debt is US$120m, with no other claims. What is the equity value?</p>
+            <div class="wl-opt"><i></i>US$620m</div>
+            <div class="wl-opt ok"><i></i>US$380m</div>
+            <div class="wl-opt"><i></i>US$500m</div>
+            <p class="wl-q-why"><b>Right.</b> Equity value = EV − net debt.</p>
+          </div>
+          <div class="wl-map">
+            ${tile("Valuation", 4, "85% · Strong")}${tile("LBO &amp; private equity", 3, "70% · Solid")}
+            ${tile("Hotel economics &amp; KPIs", 2, "55% · Building")}${tile("Restructuring", 1, "4 of 5 right · 6 more to rate")}
+          </div>
+        </div>
+      </section>
+
+      <section class="wl-section">
+        <h2>Everything in one place</h2>
+        <div class="wl-grid">
+          <div class="wl-card">${wlIcon("test")}<h3>Timed tests</h3><p>Written questions in ${CATEGORIES.length} categories, plus calculations that change every round in ${calcCats} of them. Each answer comes with an explanation.</p></div>
+          <div class="wl-card">${wlIcon("lesson")}<h3>Short lessons</h3><p>A method and a worked example for every category, a formula sheet and a glossary of ${GL.length} terms.</p></div>
+          <div class="wl-card">${wlIcon("interview")}<h3>Interview prep</h3><p>A plan built around your interview date, questions to answer out loud, a mental maths sprint and a paper LBO.</p></div>
+          <div class="wl-card">${wlIcon("map")}<h3>Your progress</h3><p>A map of every category with levels, a day streak, and questions that come back just before you'd forget them.</p></div>
+        </div>
+      </section>
+
+      <section class="wl-section" id="wlHow">
+        <h2>How it works</h2>
+        <ol class="wl-steps">
+          <li><b>Take a test.</b> A full test across every topic, or ten questions in one category.</li>
+          <li><b>Read what you missed.</b> Each mistake links to the part of the lesson that explains it.</li>
+          <li><b>Watch your map fill up.</b> Categories level up as you improve, and questions you got wrong come back the next day.</li>
+        </ol>
+      </section>
+
+      <section class="wl-private">
+        <p><b>Free, with no account.</b> Your progress is saved on your device only: nothing is sent anywhere, and you can download a backup at any time.</p>
+      </section>
+
+      <section class="wl-end">
+        <h2>Ready when you are</h2>
+        <button class="btn primary lg" type="button" data-wl-start>Start practising</button>
+      </section>
+    </div>`;
+  app.querySelectorAll("[data-wl-start]").forEach(b => b.onclick = () => go({ name: "home" }, "replace"));
+  app.querySelector("[data-wl-how]").onclick = () => document.getElementById("wlHow").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 CalcUI.onClose(() => document.getElementById("calcBtn")?.setAttribute("aria-expanded", "false"));
+if (view.name === "home" && shouldWelcome()) view = { name: "welcome" }; // first visit: what Rehearse is
 navInit();
 render();
 // Offline support (sw.js): saves a copy of the site on this device once the page has loaded. Only on https or the

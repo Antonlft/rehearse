@@ -1,7 +1,7 @@
 {
-  "name": "Rehearse Aptitude",
+  "name": "Rehearse · IBD & PE interview practice",
   "short_name": "Rehearse",
-  "description": "Timed finance aptitude practice tests with fresh questions every round.",
+  "description": "Free practice for investment banking and private equity interviews: timed tests, short lessons, formulas and interview prep.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

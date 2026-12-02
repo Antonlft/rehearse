@@ -1070,6 +1070,69 @@ button.way-main:focus-visible { outline: 2px solid var(--navy); outline-offset: 
 .drill-actions .btn { min-width: 7em; }
 .drill-hint { margin: 0; font-size: 13px; }
 
+/* Welcome page (first visit, and "About Rehearse" in the footer). The previews reuse the map's tile styles. */
+.wl { display: flex; flex-direction: column; gap: 56px; padding-block: 12px 24px; }
+.wl-hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 48px; align-items: center; }
+.wl-kicker { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--teal); margin-bottom: 12px; }
+.wl h1 { font-family: var(--font-logo); font-size: 40px; line-height: 1.15; font-weight: 500; letter-spacing: -.01em; }
+.wl h1:focus { outline: none; }
+.wl-lead { font-size: 17px; line-height: 1.55; color: var(--muted); margin-top: 16px; max-width: 34em; }
+.wl-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 24px; }
+.wl-cta .link { font-size: 14px; }
+.wl-facts { list-style: none; margin: 28px 0 0; padding: 18px 0 0; border-top: 1px solid var(--rule); display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 8px 28px; font-size: 13px; color: var(--muted); }
+.wl-facts b { display: block; font-size: 22px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.wl-shot { display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: 10px; background: var(--tray); border: 1px solid var(--rule); }
+.wl-q { background: var(--page); border: 1px solid var(--rule); border-radius: var(--radius); padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+.wl-q-label { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.wl-q-text { font-size: 14px; line-height: 1.5; margin-bottom: 4px; }
+.wl-opt { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--rule); border-radius: 5px; font-size: 13px; }
+.wl-opt i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--rule-strong); flex: none; }
+.wl-opt.ok { background: var(--good-bg); border-color: var(--good-line); }
+.wl-opt.ok i { border-color: var(--good); background: var(--good); box-shadow: inset 0 0 0 2px var(--good-bg); }
+.wl-q-why { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.wl-q-why b { color: var(--good); }
+.wl-map { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wl-map .pm-tile { cursor: default; }
+.wl-map .pm-tile.lv-1:hover { border-color: var(--rule-strong); }
+.wl-map .pm-tile.lv-2:hover { border-color: var(--amber-line); }
+.wl-map .pm-tile.lv-3:hover { border-color: var(--good-line); }
+.wl-map .pm-tile.lv-4:hover { border-color: var(--good); }
+.wl-section h2, .wl-end h2 { font-family: var(--font-logo); font-size: 26px; font-weight: 500; margin-bottom: 20px; }
+.wl-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.wl-card { border: 1px solid var(--rule); border-radius: var(--radius); padding: 20px; background: var(--page); }
+.wl-card h3 { font-size: 15px; font-weight: 600; margin: 14px 0 6px; }
+.wl-card p { font-size: 13.5px; line-height: 1.55; color: var(--muted); }
+.wl-icon { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; background: var(--navy-bg); color: var(--navy); }
+.wl-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; counter-reset: wl; }
+.wl-steps li { counter-increment: wl; position: relative; padding: 16px 0 0 48px; border-top: 2px solid var(--navy); font-size: 14px; line-height: 1.55; color: var(--muted); }
+.wl-steps li::before { content: counter(wl); position: absolute; left: 0; top: 16px; width: 32px; height: 32px; border-radius: 50%; background: var(--navy); color: var(--navy-ink); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; }
+.wl-steps b { display: block; color: var(--ink); font-size: 15px; margin-bottom: 4px; }
+.wl-private { border: 1px solid var(--teal-line); background: var(--teal-bg); border-radius: var(--radius); padding: 16px 20px; font-size: 14px; line-height: 1.55; }
+.wl-private b { color: var(--teal); }
+.wl-end { text-align: center; padding-block: 8px; }
+.wl-end h2 { margin-bottom: 16px; }
+@media (max-width: 899px) {
+  .wl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .wl { gap: 40px; padding-top: 4px; }
+  .wl-hero { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .wl h1 { font-size: 30px; }
+  .wl-lead { font-size: 16px; }
+  .wl-facts { grid-template-columns: repeat(2, auto); gap: 14px 28px; }
+  .wl-shot { padding: 14px; }
+  .wl-section h2, .wl-end h2 { font-size: 22px; }
+  .wl-steps { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .wl-grid { grid-template-columns: minmax(0, 1fr); }
+  .wl-cta .btn { flex: 1 1 100%; }
+  .wl-grid { gap: 10px; }
+  .wl-card { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 14px; padding: 16px; }
+  .wl-card .wl-icon { grid-row: span 2; }
+  .wl-card h3 { margin: 2px 0 4px; }
+}
+
 /* Printing (used by the formula sheet's "Print or save as PDF"): no header, buttons or pop-ups, and light colours
    whatever the screen theme, so it reads on paper. */
 @media print {
