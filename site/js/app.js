@@ -1262,7 +1262,6 @@ function levelLine(changes) {
 // Progress: the map above, then your results. Settings open in a side panel (the gear at the top right).
 function renderProgressTab() {
   const t = db.totals.mixed, hist = db.history.mixed || [];
-  const sp = db.sprints.length, pl = db.paperLbos[db.paperLbos.length - 1];
   return `
     ${progressMap()}
     <section class="card settings-card">
@@ -1277,14 +1276,7 @@ function renderProgressTab() {
       ${db.log.some(isAnswer) ? `<p class="report-link"><button class="link" type="button" data-report>See your weak spots</button> <span class="muted">· accuracy by category, time pressure and the kinds of mistake you make</span></p>`
         : `<p class="muted">Your weak-spots report appears once you've answered some questions.</p>`}
       ${(() => { const line = db.askConfidence || db.log.some(e => e.confidence) ? calibrationLine(diagnose().conf, false) : null; return line ? `<p class="calib-line"><b>How sure vs how right.</b> ${esc(line)}</p>` : ""; })()}
-    </section>
-    ${sp || pl ? `<section class="card settings-card">
-      <h2>Drills</h2>
-      <div class="stats first">
-        ${sp ? `<span>Sprints <b>${sp}</b></span><span>Best sprint <b>${sprintBest()}</b> right</span><button class="link" type="button" data-sprint-overview>Sprint progress &amp; tips</button>` : ""}
-        ${pl ? `<span>Last paper LBO <b>${pl.right} of ${pl.n}</b> right in ${paperTime(pl.ms)}</span>` : ""}
-      </div>
-    </section>` : ""}`;
+    </section>`;
 }
 
 /* Settings: a side panel over the current page, opened from the gear at the top right (hidden during timed rounds),
