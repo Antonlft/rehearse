@@ -782,7 +782,86 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => { if (e.key === "Escape" && glFor) glHide(); });
 window.addEventListener("scroll", () => { if (glFor) glHide(); }, { passive: true });
 
-function go(v) {
+/* Browser Back and Forward. Every screen change (go) adds a browser history entry, and this visit's screens are kept
+   in memory by position (navStack), so Back shows the screen before as you left it (its home tab, its scroll position).
+   The settings panel, a lesson's formulas and the search pop-up add an entry too, so Back closes them first. The site's
+   own Back links, when they lead to the screen before, step back the same way, so the two never go round in circles.
+   A finished round, sprint or saved interview replaces its entry (Back then skips the finished test or the form).
+   Nothing is saved: after a reload, entries from before it lead home. */
+const NAV_ID = Date.now().toString(36); // tells this load's history entries from an earlier load's
+const NAV_KEYS = ["cat", "mode", "id", "pid", "ivId", "overview", "run", "result", "filter"];
+let navStack = [], navMeta = [], navIdx = 0, panelEntry = false, skipPop = 0, reuseEntry = false;
+const sameScreen = (a, b) => !!a && !!b && a.name === b.name && NAV_KEYS.every(k => (a[k] ?? null) === (b[k] ?? null));
+function navInit() {
+  navStack = [view]; navMeta = [{}]; navIdx = 0;
+  try { history.scrollRestoration = "manual"; history.replaceState({ nav: 0, id: NAV_ID }, ""); } catch {}
+}
+// From go(): note how the screen being left looked, then add the new screen's entry (or overwrite the current one).
+function navPush(v, replace) {
+  navMeta[navIdx] = { tab: homeTab, y: scrollY };
+  try {
+    if (reuseEntry) { // a panel closed to go somewhere: its entry becomes the new screen's
+      reuseEntry = false; navIdx++; navStack.length = navMeta.length = navIdx;
+      navStack[navIdx] = v; history.replaceState({ nav: navIdx, id: NAV_ID }, "");
+    } else if (replace) {
+      navStack[navIdx] = v; history.replaceState({ nav: navIdx, id: NAV_ID }, "");
+    } else {
+      navIdx++; navStack.length = navMeta.length = navIdx;
+      navStack[navIdx] = v; history.pushState({ nav: navIdx, id: NAV_ID }, "");
+    }
+  } catch {}
+}
+// A panel or pop-up opening adds an entry (one shared entry when one hands over to another).
+function panelOpened() {
+  if (panelEntry) return;
+  try { history.pushState({ nav: navIdx, id: NAV_ID, panel: true }, ""); panelEntry = true; } catch {}
+}
+// how: "user" (✕, Esc, outside click: drop the entry), "nav" (going to a screen: it reuses the entry),
+// "handover" (another panel opens: keep it), "pop" (Back closed it: the entry is already gone).
+function panelClosed(how) {
+  if (!panelEntry || how === "handover") return;
+  panelEntry = false;
+  if (how === "user") { skipPop++; history.back(); }
+  else if (how === "nav") reuseEntry = true;
+}
+addEventListener("popstate", e => {
+  if (skipPop) { skipPop--; return; }
+  const st = e.state;
+  if (settingsOpen || searchOpen || fxOpen) {
+    panelEntry = false;
+    if (settingsOpen) closeSettings("pop");
+    if (searchOpen) closeSearch(true, "pop");
+    if (fxOpen) closeLessonFormulas(true, "pop");
+    if (st && st.id === NAV_ID && st.nav === navIdx && !st.panel) return; // Back only closed the panel
+  }
+  panelEntry = false;
+  if (!st || st.id !== NAV_ID || !navStack[st.nav]) { // an entry from before a reload: start again from home
+    view = { name: "home" }; navInit(); go({ name: "home" }, "pop"); return;
+  }
+  if (st.nav === navIdx) return; // the same screen (e.g. Forward onto a panel that was closed)
+  let v = navStack[st.nav];
+  if (v.name === "quiz") v = db.attempts[v.mode] ? { name: "quiz", mode: v.mode } : { name: "home" }; // reopened like Resume (its clock restarts), or home if it has since been finished or discarded
+  if (v.name === "sprint" && !v.overview && !v.result) v = { name: "sprint", overview: true }; // a sprint can't be re-entered
+  const meta = navMeta[st.nav] || {};
+  navIdx = st.nav;
+  if (v.name === "home" && meta.tab) homeTab = meta.tab;
+  go(v, "pop");
+  if (meta.y) scrollTo(0, meta.y);
+});
+
+// how: none (a new screen), "replace" (overwrite this screen's history entry), "push" (always a new entry, never a
+// step back) or "pop" (the browser's Back or Forward).
+function go(v, how) {
+  if (how !== "pop") {
+    if (settingsOpen) closeSettings("nav");
+    if (searchOpen) closeSearch(false, "nav");
+    if (fxOpen) closeLessonFormulas(false, "nav");
+    // A link to the screen before (a Back link, or Home from a page opened from home) steps back like the browser.
+    if (!how && !reuseEntry && navIdx > 0 && sameScreen(v, navStack[navIdx - 1])) {
+      navStack[navIdx - 1] = v; navMeta[navIdx - 1] = { ...navMeta[navIdx - 1], tab: homeTab };
+      history.back(); return;
+    }
+  }
   glHide();
   if (v.name !== "quiz") CalcUI.hide(); // the calculator only lives on the quiz screen
   if (v.name !== "sprint") sprint = null; // leaving a sprint abandons it; only finished sprints are saved
@@ -792,6 +871,7 @@ function go(v) {
   if (v.name !== "interviewEdit") ivDraft = null; // leaving the interview form drops what wasn't saved
   // Leaving a live round (Save & exit, logo, etc.): stop its clock so time away isn't counted.
   if (view.name === "quiz" && view.live && db.attempts[view.mode]) { endVisit(db.attempts[view.mode]); pauseRound(db.attempts[view.mode]); persist(); }
+  if (how !== "pop") navPush(v, how === "replace");
   view = v;
   clearInterval(tick);
   closeModal();
@@ -1293,6 +1373,7 @@ function openSettings() {
   if (view.name === "quiz" || (view.name === "sprint" && !view.overview && !view.result)) return;
   glHide();
   settingsOpen = true; settingsBefore = settingsSnapshot(); settingsFocus = document.activeElement;
+  panelOpened(); // Back closes it
   settingsRoot.innerHTML = `
     <div class="set-scrim" id="setScrim"></div>
     <aside class="set-panel" role="dialog" aria-modal="true" aria-labelledby="setTitle">
@@ -1304,15 +1385,16 @@ function openSettings() {
     </aside>`;
   document.body.classList.add("set-locked");
   if (settingsBtn) settingsBtn.setAttribute("aria-expanded", "true");
-  document.getElementById("setScrim").onclick = closeSettings;
-  document.getElementById("setClose").onclick = closeSettings;
+  document.getElementById("setScrim").onclick = () => closeSettings();
+  document.getElementById("setClose").onclick = () => closeSettings();
   renderSettings();
   requestAnimationFrame(() => settingsRoot.classList.add("open")); // slide in
   document.getElementById("setClose").focus();
 }
-function closeSettings() {
+function closeSettings(how = "user") {
   if (!settingsOpen) return;
   settingsOpen = false;
+  panelClosed(how);
   settingsRoot.classList.remove("open");
   settingsRoot.innerHTML = "";
   document.body.classList.remove("set-locked");
@@ -1476,7 +1558,7 @@ function wireSrsPanel() {
 function renderQuiz() {
   clearInterval(tick);
   const at = db.attempts[view.mode];
-  if (!at) return go({ name: "home" });
+  if (!at) return go({ name: "home" }, "replace");
   // Coming back to a paused round: its clock picks up where it stopped.
   if (!view.live) { resumeRound(at); persist(); }
   // Coming back to a round whose deadline passed while away (only rounds saved before pausing existed): tell the
@@ -2026,7 +2108,7 @@ function submit(timedOut) {
   delete db.attempts[mode];
   persist();
   reviewFilter = "all";
-  go({ name: "results", mode, result });
+  go({ name: "results", mode, result }, "replace"); // Back from the results skips the finished round
 }
 
 /* Diagnosis: everything below reads db.log. Notes are appended, never edited. */
@@ -2225,7 +2307,7 @@ function startSprint() {
 function renderSprint() {
   if (view.result) return renderSprintResults();
   if (view.overview) return renderSprintOverview();
-  if (!sprint) return go({ name: "home" });
+  if (!sprint) return go({ name: "home" }, "replace");
   const it = sprint.cur, right = sprint.items.filter(i => i.ok).length;
   meta.innerHTML = `<button class="link" id="sprintStop" type="button">Stop sprint</button>`;
   app.innerHTML = `
@@ -2295,7 +2377,7 @@ function finishSprint() {
   const prevBest = sprintBest();
   if (result.n) { db.sprints = [...db.sprints, result].slice(-SPRINT_KEEP); persist(); } // a sprint with no sums attempted isn't saved
   // The per-kind details use this sprint's questions, which aren't saved (only the counts in db.sprints are).
-  go({ name: "sprint", result, prevBest, sums: items });
+  go({ name: "sprint", result, prevBest, sums: items }, "replace");
 }
 
 // Accuracy by kind over a list of sprints: { kind: { n, ok } }.
@@ -3181,7 +3263,7 @@ function olHeard(v, p) {
 function renderVocal() {
   if (!view.pid) return renderVocalList();
   const p = olById(view.pid);
-  if (!p) return go({ name: "vocal" });
+  if (!p) return go({ name: "vocal" }, "replace");
   if (!vocal || vocal.pid !== p.id) { olCleanup(); vocal = { pid: p.id, phase: "ready", checks: [], takes: null }; olTakes(p.id); }
   const v = vocal, back = view.back || { name: "vocal" }, queue = view.queue || [], qi = queue.indexOf(p.id);
   const aim = `${Math.floor(p.secs / 60)}:${String(p.secs % 60).padStart(2, "0")}`;
@@ -3238,9 +3320,9 @@ function renderVocal() {
   on("olSave", olSave);
   on("olRedo", () => { if (v.url) URL.revokeObjectURL(v.url); olUnlisten(v, true); Object.assign(v, { phase: "ready", url: null, blob: null, ms: 0, checks: [], final: [], interim: "", heard: false, trErr: null, recSkipped: false, restarts: 0 }); renderVocal(); });
   on("olAgain", () => { olCleanup(); renderVocal(); });
-  on("olNext", () => go({ ...view, pid: queue[qi + 1] }));
+  on("olNext", () => go({ ...view, pid: queue[qi + 1] }, "replace"));
   on("olPlan", () => go({ name: "interview", id: view.ivId, back: { name: "home" } }));
-  on("olAnother", () => { const next = olQueue(olPrompts().filter(x => x.id !== p.id))[0]; go({ ...view, pid: next.id }); });
+  on("olAnother", () => { const next = olQueue(olPrompts().filter(x => x.id !== p.id))[0]; go({ ...view, pid: next.id }, "replace"); });
   app.querySelectorAll("[data-ol-pt]").forEach(c => c.onchange = () => {
     v.checks[+c.dataset.olPt] = c.checked;
     const b = document.getElementById("olSave");
@@ -3299,7 +3381,7 @@ function renderVocalList() {
       ${list.length ? `<div class="iv-list">${list.map(row).join("")}</div>` : `<p class="muted">Nothing here yet.</p>`}
     </section>`;
   document.getElementById("backLink").onclick = () => go(back);
-  document.getElementById("olFilter").onchange = e => go({ ...view, filter: e.target.value });
+  document.getElementById("olFilter").onchange = e => go({ ...view, filter: e.target.value }, "replace");
   const start = (pid, queue) => go({ name: "vocal", pid, queue, ivId: view.ivId, back: { ...view } });
   const gb = document.getElementById("olGo");
   if (gb) gb.onclick = () => { const q = olQueue(list, iv && iv.stage === "fit").slice(0, OL_SET).map(p => p.id); start(q[0], q); };
@@ -3712,7 +3794,7 @@ function renderInterviewEdit() {
     if (existing) Object.assign(existing, rec);
     else { id = "iv-" + Date.now().toString(36); db.interviews.push({ id, createdAt: Date.now(), ...rec }); }
     persist(); ivDraft = null;
-    go({ name: "interview", id, back: existing ? back.back || { name: "interviews" } : back });
+    go({ name: "interview", id, back: existing ? back.back || { name: "interviews" } : back }, "replace"); // Back skips the form
   };
 }
 
@@ -3997,10 +4079,11 @@ document.body.appendChild(searchRoot);
 function openSearch() {
   if (searchOpen) return document.getElementById("siteSearch")?.focus();
   if (view.name === "quiz" || (view.name === "sprint" && !view.overview && !view.result)) return;
-  if (settingsOpen) closeSettings();
-  if (fxOpen) closeLessonFormulas(false);
+  if (settingsOpen) closeSettings("handover");
+  if (fxOpen) closeLessonFormulas(false, "handover");
   glHide();
   searchOpen = true; srFocus = document.activeElement;
+  panelOpened(); // Back closes it
   searchRoot.innerHTML = `
     <div class="sr-scrim" id="srScrim"></div>
     <div class="sr-pop" role="dialog" aria-modal="true" aria-label="Search lessons, formulas and the glossary">
@@ -4024,9 +4107,10 @@ function openSearch() {
   input.focus();
   input.select(); // a last search is selected, so typing replaces it
 }
-function closeSearch(restoreFocus = true) {
+function closeSearch(restoreFocus = true, how = "user") {
   if (!searchOpen) return;
   searchOpen = false; srHits = [];
+  panelClosed(how);
   searchRoot.classList.remove("open");
   searchRoot.innerHTML = "";
   document.body.classList.remove("set-locked");
@@ -4038,7 +4122,7 @@ function closeSearch(restoreFocus = true) {
   srFocus = null;
 }
 // Goes to a result; Back on that page returns to the page you searched from.
-function openHit(d) { const back = { ...view }; closeSearch(false); go({ ...d.to, back }); }
+function openHit(d) { const back = { ...view }; closeSearch(false, "nav"); go({ ...d.to, back }); }
 function drawSearch() {
   const input = document.getElementById("siteSearch"), list = document.getElementById("srList"), count = document.getElementById("srCount");
   if (!input) return;
@@ -4198,6 +4282,7 @@ function openLessonFormulas(cat) {
   const n = groups.reduce((s, g) => s + g.items.length, 0);
   glHide();
   fxOpen = true; fxFocus = document.activeElement;
+  panelOpened(); // Back closes it
   fxRoot.innerHTML = `
     <div class="set-scrim" id="fxScrim"></div>
     <aside class="set-panel" role="dialog" aria-modal="true" aria-labelledby="fxTitle">
@@ -4220,7 +4305,7 @@ function openLessonFormulas(cat) {
   document.body.classList.add("set-locked");
   document.getElementById("fxScrim").onclick = () => closeLessonFormulas();
   document.getElementById("fxClose").onclick = () => closeLessonFormulas();
-  document.getElementById("fxSheet").onclick = () => { const back = { ...view }; closeLessonFormulas(false); go({ name: "formulas", back }); };
+  document.getElementById("fxSheet").onclick = () => { const back = { ...view }; closeLessonFormulas(false, "nav"); go({ name: "formulas", back }); };
   fxRoot.querySelectorAll("[data-fx-sec]").forEach(b => b.onclick = () => {
     closeLessonFormulas(false);
     const d = app.querySelectorAll("details.mb-sec")[+b.dataset.fxSec];
@@ -4229,9 +4314,10 @@ function openLessonFormulas(cat) {
   requestAnimationFrame(() => fxRoot.classList.add("open")); // slide in
   document.getElementById("fxClose").focus();
 }
-function closeLessonFormulas(restoreFocus = true) {
+function closeLessonFormulas(restoreFocus = true, how = "user") {
   if (!fxOpen) return;
   fxOpen = false;
+  panelClosed(how);
   fxRoot.classList.remove("open");
   fxRoot.innerHTML = "";
   document.body.classList.remove("set-locked");
@@ -4322,7 +4408,7 @@ function renderResults() {
   if (retryBtn) retryBtn.onclick = () => startRetry(r.items.filter((_, i) => status(i) !== "ok"));
   document.getElementById("homeBtn").onclick = () => go({ name: "home" });
   app.querySelectorAll("[data-see-map]").forEach(b => b.onclick = () => { // the Progress tab with that category's card open
-    homeTab = "progress"; pmOpen = b.dataset.seeMap; go({ name: "home" });
+    homeTab = "progress"; pmOpen = b.dataset.seeMap; go({ name: "home" }, "push");
     const t = app.querySelector(`[data-pm="${pmOpen}"]`);
     if (t) { t.scrollIntoView({ block: "center" }); t.focus({ preventScroll: true }); }
   });
@@ -4574,6 +4660,7 @@ const resetProgress = () => confirmModal("Reset your progress?",
     catch { location.reload(); }
   });
 CalcUI.onClose(() => document.getElementById("calcBtn")?.setAttribute("aria-expanded", "false"));
+navInit();
 render();
 // Offline support (sw.js): saves a copy of the site on this device once the page has loaded. Only on https or the
 // local preview, where browsers allow it.
