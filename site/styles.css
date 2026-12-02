@@ -135,7 +135,26 @@ h1, h2, h3, p { margin: 0; }
 .theme-toggle svg { width: 15px; height: 15px; flex: none; }
 .theme-toggle[hidden] { display: none; }
 .theme-toggle.icon-btn { width: 32px; padding: 0; justify-content: center; }
-.theme-toggle.icon-btn[aria-current="page"] { border-color: var(--navy); }
+.theme-toggle.icon-btn[aria-expanded="true"] { border-color: var(--navy); }
+/* Settings side panel: slides in from the right over a dimmed page; full width on phones */
+.set-scrim { position: fixed; inset: 0; z-index: 18; background: var(--scrim); opacity: 0; transition: opacity .2s ease; }
+.set-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 19; width: min(440px, 100vw); display: flex; flex-direction: column; background: var(--tray); border-left: 1px solid var(--rule); box-shadow: -12px 0 40px var(--shadow); transform: translateX(100%); transition: transform .22s ease; }
+#settingsRoot.open .set-scrim { opacity: 1; }
+#settingsRoot.open .set-panel { transform: none; }
+.set-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 18px 20px 14px; border-bottom: 1px solid var(--rule); }
+.set-head h2 { font-size: 18px; font-weight: 600; }
+.set-head p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
+.set-close { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 999px; border: 1px solid var(--rule-strong); background: var(--page); color: var(--ink); cursor: pointer; }
+.set-close:hover { border-color: var(--navy); }
+.set-close:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.set-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 16px 20px 24px; }
+.set-body .card { padding: 18px; }
+.set-body .srs { margin-top: 14px; }
+.set-body .srs-cats { grid-template-columns: minmax(0, 1fr); }
+body.set-locked { overflow: hidden; }
+@media (max-width: 560px) { .set-panel { border-left: 0; } .set-head { padding: 14px 16px 12px; } .set-body { padding: 14px 16px 20px; } .set-body .card { padding: 16px 14px; } }
+@media (prefers-reduced-motion: reduce) { .set-scrim, .set-panel { transition: none; } }
+@media print { #settingsRoot { display: none; } }
 .data-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 .settings-card + .settings-card, .settings-card + .srs { margin-top: 14px; }
 @media (max-width: 640px) {

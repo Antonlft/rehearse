@@ -815,10 +815,7 @@ function render() {
   // A timed round or a running sprint (not the sprint's intro or results page) hides search and settings.
   const timed = view.name === "quiz" || (view.name === "sprint" && !view.overview && !view.result);
   if (searchBtn) searchBtn.hidden = timed; // no searching during a timed round
-  if (settingsBtn) { // no settings during a timed round either; marked while you're on the Settings page
-    settingsBtn.hidden = timed;
-    if (view.name === "settings") settingsBtn.setAttribute("aria-current", "page"); else settingsBtn.removeAttribute("aria-current");
-  }
+  if (settingsBtn) settingsBtn.hidden = timed; // no settings during a timed round either
   app.classList.toggle("wide", view.name === "lessons" || view.name === "home" || view.name === "formulas"); // the home page (with the lessons grid) and the formula sheet use the full header width
   if (view.name === "quiz") renderQuiz();
   else if (view.name === "results") renderResults();
@@ -836,7 +833,6 @@ function render() {
   else if (view.name === "interview") renderInterview();
   else if (view.name === "interviewEdit") renderInterviewEdit();
   else if (view.name === "search") renderSearch();
-  else if (view.name === "settings") renderSettings();
   else renderHome();
 }
 
@@ -1141,10 +1137,10 @@ function renderBrowseTab() {
     </div>`;
 }
 
-// What a category "Practise" button will start, in words (shown on Browse; changed on the Settings page).
+// What a category "Practise" button will start, in words (shown on Categories; changed in the settings panel).
 const practiceSummary = () => `${onlyNew() ? "Up to 10 questions" : "10 questions"} · ${db.roundModes.practice === "learning" ? "no time limit" : onlyNew() ? "1 minute each" : "10 minutes"} · ${calcPref("practice", db.roundModes.practice === "learning") ? "calculator on" : "no calculator"}`;
 
-// Progress: your results only. Settings have their own page (the gear at the top right).
+// Progress: your results only. Settings open in a side panel (the gear at the top right).
 function renderProgressTab() {
   const t = db.totals.mixed, hist = db.history.mixed || [];
   const sp = db.sprints.length, pl = db.paperLbos[db.paperLbos.length - 1];
@@ -1171,20 +1167,63 @@ function renderProgressTab() {
     </section>` : ""}`;
 }
 
-/* Settings: opened from the gear at the top right of every page (hidden during timed rounds). Back returns to the
-   page you came from, or to home for screens that drop their state when you leave them. */
-const SETTINGS_BACK_OK = new Set(["home", "lessons", "lesson", "glossary", "formulas", "report", "results", "interviews", "interview", "search", "sprint"]); // "sprint": only its intro or results page, since a running sprint hides the gear
+/* Settings: a side panel over the current page, opened from the gear at the top right (hidden during timed rounds),
+   from "Change in Settings" on Categories and from the footer. Clicking outside it, Esc or ✕ closes it and leaves you
+   on the page underneath as it was. Changes save straight away; if one affects the home page (the Practice review row,
+   the Categories summary), the home page redraws when the panel closes. */
+let settingsOpen = false, settingsBefore = "", settingsFocus = null;
+const settingsSnapshot = () => JSON.stringify([db.newFormats, db.formatsOnly, db.roundModes, db.calcPrefs, db.askConfidence, db.srsEnabled, db.srsExcluded, db.lastBackupAt]);
+const settingsRoot = document.createElement("div");
+settingsRoot.id = "settingsRoot";
+document.body.appendChild(settingsRoot);
 function openSettings() {
-  if (view.name === "settings" || view.name === "quiz" || (view.name === "sprint" && !view.overview && !view.result)) return;
-  go({ name: "settings", back: SETTINGS_BACK_OK.has(view.name) ? view : { name: "home" } });
+  if (settingsOpen) return closeSettings();
+  if (view.name === "quiz" || (view.name === "sprint" && !view.overview && !view.result)) return;
+  glHide();
+  settingsOpen = true; settingsBefore = settingsSnapshot(); settingsFocus = document.activeElement;
+  settingsRoot.innerHTML = `
+    <div class="set-scrim" id="setScrim"></div>
+    <aside class="set-panel" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+      <div class="set-head">
+        <div><h2 id="setTitle">Settings</h2><p>Changes are saved straight away.</p></div>
+        <button class="set-close" id="setClose" type="button" aria-label="Close settings" title="Close (Esc)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <div class="set-body" id="setBody"></div>
+    </aside>`;
+  document.body.classList.add("set-locked");
+  if (settingsBtn) settingsBtn.setAttribute("aria-expanded", "true");
+  document.getElementById("setScrim").onclick = closeSettings;
+  document.getElementById("setClose").onclick = closeSettings;
+  renderSettings();
+  requestAnimationFrame(() => settingsRoot.classList.add("open")); // slide in
+  document.getElementById("setClose").focus();
 }
+function closeSettings() {
+  if (!settingsOpen) return;
+  settingsOpen = false;
+  settingsRoot.classList.remove("open");
+  settingsRoot.innerHTML = "";
+  document.body.classList.remove("set-locked");
+  if (settingsBtn) settingsBtn.setAttribute("aria-expanded", "false");
+  if (settingsSnapshot() !== settingsBefore && view.name === "home") { const y = scrollY; render(); scrollTo(0, y); }
+  if (settingsFocus && settingsFocus !== document.body && settingsFocus.isConnected) settingsFocus.focus(); else if (settingsBtn && !settingsBtn.hidden) settingsBtn.focus();
+  settingsFocus = null;
+}
+// Keep Tab inside the open panel (unless a confirmation box is on top of it).
+document.addEventListener("keydown", e => {
+  if (!settingsOpen || e.key !== "Tab" || modalRoot.innerHTML) return;
+  const f = [...settingsRoot.querySelectorAll("button, input, [href], [tabindex]:not([tabindex='-1'])")].filter(el => !el.disabled && el.offsetParent !== null);
+  if (!f.length) return;
+  const first = f[0], last = f[f.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
+// Draws (and redraws after each change) the panel's contents, keeping its scroll position.
 function renderSettings() {
-  meta.innerHTML = `<button class="link" id="backLink" type="button">Back</button>`;
-  app.innerHTML = `
-    <div class="page-head">
-      <h1>Settings</h1>
-      <p>How rounds work, spaced repetition and your saved data. Changes are saved straight away.</p>
-    </div>
+  const body = document.getElementById("setBody");
+  if (!body) return;
+  const y = body.scrollTop;
+  body.innerHTML = `
     <section class="card settings-card">
       <h2>Questions</h2>
       <section class="style-bar" aria-labelledby="styleLabel">
@@ -1221,11 +1260,11 @@ function renderSettings() {
         <button class="btn" type="button" data-reset>Reset my progress</button>
       </div>
     </section>`;
-  document.getElementById("backLink").onclick = () => go(view.back || { name: "home" });
-  app.querySelectorAll("[data-style]").forEach(b => b.onclick = () => {
+  body.scrollTop = y;
+  body.querySelectorAll("[data-style]").forEach(b => b.onclick = () => {
     const st = b.dataset.style;
     db.newFormats = st !== "classic"; db.formatsOnly = st === "new"; // additive: newFormats keeps its meaning
-    persist(); renderSettings(); document.querySelector(`[data-style="${st}"]`).focus();
+    persist(); renderSettings(); document.querySelector(`#setBody [data-style="${st}"]`).focus();
   });
   const practiceCalc = document.getElementById("practiceCalc");
   practiceCalc.onchange = () => {
@@ -1234,14 +1273,14 @@ function renderSettings() {
   };
   const askConf = document.getElementById("askConf");
   askConf.onchange = () => { db.askConfidence = askConf.checked; persist(); renderSettings(); document.getElementById("askConf").focus(); };
-  app.querySelectorAll("[data-practice-mode]").forEach(b => b.onclick = () => {
+  body.querySelectorAll("[data-practice-mode]").forEach(b => b.onclick = () => {
     db.roundModes.practice = b.dataset.practiceMode; persist(); renderSettings();
-    document.querySelector(`[data-practice-mode="${b.dataset.practiceMode}"]`).focus();
+    document.querySelector(`#setBody [data-practice-mode="${b.dataset.practiceMode}"]`).focus();
   });
   wireSrsPanel();
-  app.querySelectorAll("[data-backup]").forEach(b => b.onclick = exportBackup);
-  app.querySelectorAll("[data-import]").forEach(b => b.onclick = () => importFile && importFile.click());
-  app.querySelectorAll("[data-reset]").forEach(b => b.onclick = resetProgress);
+  body.querySelectorAll("[data-backup]").forEach(b => b.onclick = exportBackup);
+  body.querySelectorAll("[data-import]").forEach(b => b.onclick = () => importFile && importFile.click());
+  body.querySelectorAll("[data-reset]").forEach(b => b.onclick = resetProgress);
 }
 
 // Every home handler in one place. Each is wired only if its control is on screen, so moving markup between tabs
@@ -1279,7 +1318,7 @@ function wireHome() {
   });
 }
 
-/* Spaced repetition panel (Settings page) */
+/* Spaced repetition card (settings panel) */
 let srsCatsOpen = false;
 const dueCount = cat => reviewPool(cat).filter(q => isDue(q)).length + dueGens(cat).length;
 function srsPanel() {
@@ -4132,7 +4171,7 @@ function closeModal() {
 document.addEventListener("keydown", e => {
   if (e.target.closest?.(".calc")) return; // typing or tapping in the calculator never triggers quiz shortcuts
   if (e.target.matches?.("input[type=text], textarea")) return; // nor does typing a typed answer
-  if (e.key === "Escape") return closeModal();
+  if (e.key === "Escape") return modalRoot.innerHTML ? closeModal() : closeSettings(); // a confirmation box closes first, then the settings panel
   if (view.name !== "quiz" || modalRoot.innerHTML || e.metaKey || e.ctrlKey || e.altKey) return;
   const at = db.attempts[view.mode];
   if (!at || !view.live) return;
@@ -4159,7 +4198,7 @@ const footSettings = document.getElementById("footSettings");
 if (footSettings) footSettings.onclick = openSettings;
 // "/" opens the search from anywhere except a timed round or a text box.
 document.addEventListener("keydown", e => {
-  if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || view.name === "quiz" || view.name === "sprint") return;
+  if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || view.name === "quiz" || view.name === "sprint" || settingsOpen) return;
   if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
   e.preventDefault();
   openSearch();
@@ -4197,7 +4236,8 @@ function exportBackup() {
   a.download = `rehearse-backup-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  if (view.name === "home" || view.name === "settings") render(); // the reminder disappears, and Settings shows the new date
+  if (view.name === "home") render(); // the reminder disappears
+  if (settingsOpen) renderSettings(); // and the settings panel shows the new date
 }
 
 // Returns a plain-language reason the object isn't a usable backup, or null if it looks right.
