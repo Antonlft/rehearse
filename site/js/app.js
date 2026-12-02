@@ -892,6 +892,7 @@ document.addEventListener("visibilitychange", () => {
 });
 window.addEventListener("pagehide", pageAway);
 function render() {
+  pvHide();
   // A timed round or a running sprint (not the sprint's intro or results page) hides search and settings.
   const timed = view.name === "quiz" || (view.name === "sprint" && !view.overview && !view.result);
   if (searchBtn) searchBtn.hidden = timed; // no searching during a timed round
@@ -1036,6 +1037,7 @@ let homeTab = "practice";
 const HOME_TABS = [["practice", "Practice", "Practice"], ["lessons", "Lessons", "Lessons"], ["browse", "Categories", "Topics"], ["interviews", "Interviews", "Interviews"], ["progress", "Progress", "Progress"]];
 
 function renderHome() {
+  pvHide();
   meta.innerHTML = `<span>Progress is saved in this browser</span>`;
   const body = homeTab === "browse" ? renderBrowseTab() : homeTab === "progress" ? renderProgressTab() : homeTab === "lessons" ? renderLessonsTab() : homeTab === "interviews" ? renderInterviewsTab() : renderPracticeTab();
   app.innerHTML = `
@@ -1279,6 +1281,35 @@ function dayStreak(days) {
    - the 20 categories in one bar, by map level;
    - milestones: earned ones in colour, the rest locked in grey with how far along you are. */
 const PV_WEEKS = 12;
+/* Number pop-ups on the Progress visuals: pointing at (or tapping) anything with data-tip shows its text in a small
+   bubble above it (first line in bold). Moving off, tapping elsewhere, Esc or changing screen hides it. */
+const pvTip = document.createElement("div");
+pvTip.className = "pv-tip"; pvTip.hidden = true; pvTip.setAttribute("aria-hidden", "true");
+document.body.appendChild(pvTip);
+let pvTipOn = null, pvTipTap = false;
+function pvShow(el, tap) {
+  if (pvTipOn) pvTipOn.classList.remove("tip-on");
+  pvTipOn = el; pvTipTap = !!tap; el.classList.add("tip-on");
+  const [head, ...rest] = el.dataset.tip.split("\n");
+  pvTip.textContent = "";
+  const b = document.createElement("b"); b.textContent = head; pvTip.append(b);
+  rest.forEach(t => { const s = document.createElement("span"); s.textContent = t; pvTip.append(s); });
+  pvTip.hidden = false;
+  const r = el.getBoundingClientRect(), w = pvTip.offsetWidth, h = pvTip.offsetHeight;
+  const x = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, document.documentElement.clientWidth - w - 8));
+  const y = r.top - h - 8 < 8 ? r.bottom + 8 : r.top - h - 8;
+  pvTip.style.left = `${x + scrollX}px`; pvTip.style.top = `${y + scrollY}px`;
+}
+function pvHide() {
+  if (pvTipOn) pvTipOn.classList.remove("tip-on");
+  pvTipOn = null; pvTipTap = false; pvTip.hidden = true;
+}
+const tipTarget = e => { const t = e.target.closest && e.target.closest("[data-tip]"); return t && app.contains(t) ? t : null; };
+document.addEventListener("pointerover", e => { if (e.pointerType === "mouse") { const t = tipTarget(e); if (t && t !== pvTipOn) pvShow(t); } });
+document.addEventListener("pointerout", e => { if (e.pointerType === "mouse" && pvTipOn && !pvTipTap && !(e.relatedTarget && pvTipOn.contains(e.relatedTarget)) && tipTarget(e) === pvTipOn) pvHide(); });
+document.addEventListener("click", e => { const t = tipTarget(e); if (!t) return pvHide(); if (t === pvTipOn && pvTipTap) pvHide(); else pvShow(t, true); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && pvTipOn) pvHide(); });
+addEventListener("resize", () => pvTipOn && pvHide());
 function longestStreak(days) {
   let best = 0, run = 0, prev = null;
   [...days].sort().forEach(k => {
@@ -1288,9 +1319,27 @@ function longestStreak(days) {
   });
   return best;
 }
+// What you did on each day: answers (and how many right), lesson sections opened, sprints and paper LBOs.
+function dayInfo() {
+  const info = {}, get = t => (info[todayKey(t)] ||= { n: 0, ok: 0, read: 0, sprints: 0, papers: 0 });
+  db.log.forEach(e => { if (isAnswer(e) && typeof e.at === "number") { const d = get(e.at); d.n++; if (e.ok) d.ok++; } });
+  Object.values(db.lessonRead).forEach(o => Object.values(o || {}).forEach(t => { if (typeof t === "number") get(t).read++; }));
+  db.sprints.forEach(r => { if (typeof r.at === "number") get(r.at).sprints++; });
+  db.paperLbos.forEach(r => { if (typeof r.at === "number") get(r.at).papers++; });
+  return info;
+}
+// The pop-up text for a day: the date, then its answers, then anything else done that day.
+function dayTip(date, d) {
+  const head = date.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  if (!d) return `${head}\nNo practice`;
+  const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const lines = [d.n ? `${pl(d.n, "answer", "answers")} · ${d.ok} right (${Math.round(d.ok / d.n * 100)}%)` : ""];
+  const extra = [d.read && pl(d.read, "lesson section read", "lesson sections read"), d.sprints && pl(d.sprints, "sprint", "sprints"), d.papers && pl(d.papers, "paper LBO", "paper LBOs")].filter(Boolean);
+  if (extra.length) lines.push((d.n ? "+ " : "") + extra.join(", "));
+  return [head, ...lines.filter(Boolean)].join("\n");
+}
 function activityGrid(days) {
-  const perDay = {};
-  db.log.forEach(e => { if (isAnswer(e)) { const k = todayKey(e.at); perDay[k] = (perDay[k] || 0) + 1; } });
+  const info = dayInfo();
   const shade = n => n >= 50 ? 4 : n >= 25 ? 3 : n >= 10 ? 2 : 1;
   const today = new Date(); today.setHours(12, 0, 0, 0);
   const start = new Date(today); start.setDate(start.getDate() - ((today.getDay() + 6) % 7) - (PV_WEEKS - 1) * 7); // a Monday
@@ -1298,11 +1347,11 @@ function activityGrid(days) {
   let on = 0;
   for (let i = 0; i < PV_WEEKS * 7; i++) {
     const d = new Date(start); d.setDate(start.getDate() + i);
-    const k = todayKey(d.getTime()), n = perDay[k] || 0;
+    const k = todayKey(d.getTime()), n = info[k] ? info[k].n : 0;
     if (d > today) { cells.push(`<i class="pv-cell future"></i>`); continue; }
     const lvl = n ? shade(n) : days.has(k) ? 1 : 0;
     if (lvl) on++;
-    cells.push(`<i class="pv-cell s${lvl}" title="${d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}: ${n ? `${n} answer${n > 1 ? "s" : ""}` : days.has(k) ? "practised" : "no practice"}"></i>`);
+    cells.push(`<i class="pv-cell s${lvl}" data-tip="${esc(dayTip(d, days.has(k) || n ? info[k] : null))}"></i>`);
   }
   const months = []; // a month label over the first week that starts in it
   for (let w = 0; w < PV_WEEKS; w++) {
@@ -1325,10 +1374,12 @@ function levelsBar(levels) {
   const n = [0, 0, 0, 0, 0];
   Object.values(levels).forEach(L => n[L.lvl]++);
   const order = [4, 3, 2, 1, 0];
+  const tip = i => { const names = CATEGORIES.filter(c => levels[c.id].lvl === i).map(c => c.name).sort((a, b) => a.localeCompare(b));
+    return esc(`${n[i]} ${MAP_LEVELS[i].toLowerCase()}${names.length ? `\n${names.join(", ")}` : ""}`); };
   return `<section class="card pv-card">
       <div class="pv-head"><h2>Your ${CATEGORIES.length} categories</h2><span class="muted">${n[4] + n[3]} solid or strong</span></div>
-      <div class="pv-levels" role="img" aria-label="${order.map(i => `${n[i]} ${MAP_LEVELS[i].toLowerCase()}`).join(", ")}">${order.filter(i => n[i]).map(i => `<i class="lv-${i}" style="flex:${n[i]}"></i>`).join("")}</div>
-      <ul class="pv-lkey">${order.map(i => `<li><i class="lv-${i}"></i><b>${n[i]}</b> ${MAP_LEVELS[i].toLowerCase()}</li>`).join("")}</ul>
+      <div class="pv-levels" role="img" aria-label="${order.map(i => `${n[i]} ${MAP_LEVELS[i].toLowerCase()}`).join(", ")}">${order.filter(i => n[i]).map(i => `<i class="lv-${i}" style="flex:${n[i]}" data-tip="${tip(i)}"></i>`).join("")}</div>
+      <ul class="pv-lkey">${order.map(i => `<li${n[i] ? ` data-tip="${tip(i)}"` : ""}><i class="lv-${i}"></i><b>${n[i]}</b> ${MAP_LEVELS[i].toLowerCase()}</li>`).join("")}</ul>
     </section>`;
 }
 const MS_ICONS = {
@@ -1404,7 +1455,7 @@ function progressMap() {
   return `
     <section class="pm-strip" aria-label="Your streak, this week and the full test">
       <div class="pm-stat"><span class="pm-label">Day streak</span><b>${streak} day${streak === 1 ? "" : "s"}</b>
-        <span class="pm-dots" role="img" aria-label="Practised on ${weekOn} of the last 7 days">${week.map(d => `<i class="${days.has(todayKey(d.getTime())) ? "on" : ""}" title="${d.toLocaleDateString(undefined, { weekday: "long" })}"></i>`).join("")}</span></div>
+        <span class="pm-dots" role="img" aria-label="Practised on ${weekOn} of the last 7 days">${(() => { const info = dayInfo(); return week.map(d => { const k = todayKey(d.getTime()); return `<i class="${days.has(k) ? "on" : ""}" data-tip="${esc(dayTip(d, days.has(k) ? info[k] : null))}"></i>`; }).join(""); })()}</span></div>
       <div class="pm-stat"><span class="pm-label">Categories strong</span><b>${strong} of ${CATEGORIES.length}</b>
         <span class="bar pm-bar"><i style="width:${Math.round(strong / CATEGORIES.length * 100)}%"></i></span></div>
       <div class="pm-stat"><span class="pm-label">Answers, last 7 days</span><b>${recent.length}</b>
