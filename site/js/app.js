@@ -1393,13 +1393,13 @@ const MS_ICONS = {
   book: `<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/>`,
   trophy: `<path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/>`,
 };
-function milestones(days, levels) {
+// The 12 milestones as [name, icon, earned, hint], from saved progress.
+function msList(days, levels) {
   const answers = db.log.filter(isAnswer).length, best = longestStreak(days);
   const strong = Object.values(levels).filter(L => L.lvl === 4).length, solid = Object.values(levels).filter(L => L.lvl >= 3).length;
   const lessonDone = CATEGORIES.some(c => { const t = secTitles(Lessons.all[c.id]); return t.length && t.every(x => isRead(c.id, x)); });
   const testBest = (db.totals.mixed && db.totals.mixed.best) || 0, sprintTop = db.sprints.reduce((m, r) => Math.max(m, r.ok || 0), 0);
-  const icon = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-  const list = [
+  return [
     ["First round", MS_ICONS.flag, roundsPlayed(db) >= 1, "Finish a round"],
     ["100 answers", MS_ICONS.target, answers >= 100, `${answers} of 100`],
     ["500 answers", MS_ICONS.stack, answers >= 500, `${answers} of 500`],
@@ -1413,7 +1413,11 @@ function milestones(days, levels) {
     ["First paper LBO", WAY_ICONS.paper, db.paperLbos.length >= 1, "Finish one"],
     ["First answer out loud", WAY_ICONS.outloud, db.outLoudLog.length >= 1, "Check one answer"],
   ];
-  const got = list.filter(m => m[2]).length;
+}
+const msEarned = () => new Set(msList(activityDays(), Object.fromEntries(CATEGORIES.map(c => [c.id, catLevel(c.id)]))).filter(m => m[2]).map(m => m[0]));
+function milestones(days, levels) {
+  const list = msList(days, levels), got = list.filter(m => m[2]).length;
+  const icon = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   return `<section class="card pv-card pv-ms">
       <div class="pv-head"><h2>Milestones</h2><span class="muted">${got} of ${list.length}</span></div>
       <ul class="pv-badges">${list.map(([name, ic, ok, hint]) => `<li class="pv-badge${ok ? " on" : ""}">
@@ -1492,19 +1496,71 @@ function levelChanges(r, mode) {
     .map(cat => ({ cat, from: catLevel(cat, r.at, false).lvl, to: catLevel(cat, r.at, true).lvl }))
     .filter(c => c.from !== c.to);
 }
-// The results page line: level ups first, new on the map, then (quietly) any that slipped; nothing when none changed.
-function levelLine(changes) {
-  if (!changes.length) return "";
-  // Up: a rated category rising. Rated: its first level after enough answers. Fresh: its first answers (Started).
-  const up = changes.filter(c => c.from >= 2 && c.to > c.from), rated = changes.filter(c => c.from <= 1 && c.to >= 2);
-  const fresh = changes.filter(c => c.from === 0 && c.to === 1), down = changes.filter(c => c.to < c.from);
-  const nm = c => esc(catById(c.cat).name), first = (up[0] || rated[0] || fresh[0] || down[0]).cat;
-  return `<div class="lvl-line${up.length || rated.length || fresh.length ? "" : " quiet"}">
-      ${up.length ? `<p class="lvl-up"><b>Level up:</b> ${up.map(c => `${nm(c)} is now ${MAP_LEVELS[c.to]}`).join(" · ")}</p>` : ""}
-      ${rated.length ? `<p class="lvl-up"><b>First level:</b> ${rated.map(c => `${nm(c)} is ${MAP_LEVELS[c.to]}`).join(" · ")}</p>` : ""}
-      ${fresh.length ? `<p class="lvl-new">${fresh.map(c => `${nm(c)} is on your map: ${MAP_LEVELS[c.to]}`).join(" · ")}</p>` : ""}
-      ${down.length ? `<p class="lvl-down">${down.map(c => `${nm(c)} slipped to ${MAP_LEVELS[c.to]}`).join(" · ")}</p>` : ""}
-      <button class="link" type="button" data-see-map="${first}">See your map</button>
+/* Results summary: a score ring, then what the round changed. Levels come from the answer log (so an old round shows
+   what it changed then); the streak, a new best and milestones are compared with a snapshot taken just before the round
+   was scored (roundBefore), so they show only right after finishing. Nothing is saved. */
+function roundBefore(mode) {
+  const days = activityDays(), h = db.history[mode] || [], t = db.totals[mode];
+  return { ms: [...msEarned()], streak: dayStreak(days), today: days.has(todayKey()), best: t && t.rounds ? t.best : null, last: h.length ? h[h.length - 1].pct : null };
+}
+function scoreRing(r) {
+  const R = 40, c = 2 * Math.PI * R, len = c * r.pct / 100, tone = r.pct >= 70 ? "good" : r.pct >= 50 ? "amber" : "bad";
+  return `<svg class="rs-ring ${tone}" viewBox="0 0 100 100" width="104" height="104" role="img" aria-label="${r.correct} of ${r.total} right, ${r.pct}%">
+      <circle cx="50" cy="50" r="${R}" class="rs-ring-bg"/>
+      ${r.pct > 0 ? `<circle cx="50" cy="50" r="${R}" class="rs-ring-fg" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c - len).toFixed(1)}" data-c="${c.toFixed(1)}" transform="rotate(-90 50 50)"/>` : ""}
+      <text x="50" y="50" text-anchor="middle" class="rs-ring-n">${r.correct}<tspan class="rs-ring-of">/${r.total}</tspan></text>
+      <text x="50" y="66" text-anchor="middle" class="rs-ring-l">${r.pct}%</text>
+    </svg>`;
+}
+const RS_ICONS = {
+  up: `<path d="M4 17 10 11l4 4 6-7"/><path d="M15 8h5v5"/>`,
+  down: `<path d="M4 7l6 6 4-4 6 7"/><path d="M15 16h5v-5"/>`,
+  map: `<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><path d="m14.5 17 2 2 3.5-3.5"/>`,
+  better: `<path d="M7 17 17 7"/><path d="M9 7h8v8"/>`,
+};
+function roundSummary(r, mode, before) {
+  const icon = d => `<span class="rs-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg></span>`;
+  const badge = l => `<span class="pm-badge lv-${l}">${MAP_LEVELS[l]}</span>`;
+  const rows = [];
+  const row = (kind, ic, html) => rows.push(`<li class="rs-row ${kind}" style="--i:${rows.length}">${icon(ic)}<span class="rs-txt">${html}</span></li>`);
+  // Levels: up, first level, new on the map, then (quietly) any that slipped.
+  const ch = levelChanges(r, mode), nm = c => esc(catById(c.cat).name);
+  const up = ch.filter(c => c.from >= 2 && c.to > c.from), rated = ch.filter(c => c.from <= 1 && c.to >= 2);
+  const fresh = ch.filter(c => c.from === 0 && c.to === 1), down = ch.filter(c => c.to < c.from);
+  up.forEach(c => row("good", RS_ICONS.up, `<b>Level up</b> · ${nm(c)} <span class="rs-lv">${badge(c.from)}<span aria-hidden="true">→</span><span class="sr-only">to</span>${badge(c.to)}</span>`));
+  rated.forEach(c => row("good", MS_ICONS.star, `<b>First level</b> · ${nm(c)} <span class="rs-lv">${badge(c.to)}</span>`));
+  fresh.forEach(c => row("good", RS_ICONS.map, `<b>On your map</b> · ${nm(c)}: ${RATE_AT - catLevel(c.cat, r.at, true).n} more answers to get its first level`));
+  if (before) {
+    const now = activityDays(), streak = dayStreak(now);
+    if (!before.today && now.has(todayKey())) row("warm", MS_ICONS.flame, streak > 1 ? `<b>Day streak: ${streak} days</b> · your first practice today` : `<b>Day streak started</b> · come back tomorrow to keep it going`);
+    if (mode === "mixed" || catById(mode)) {
+      if (before.best != null && r.pct > before.best) row("good", MS_ICONS.trophy, `<b>New best: ${r.pct}%</b> · was ${before.best}%`);
+      else if (before.last != null && r.pct > before.last) row("good", RS_ICONS.better, `<b>+${r.pct - before.last} points</b> on your last round (${before.last}%)`);
+    }
+    const had = new Set(before.ms);
+    msList(now, Object.fromEntries(CATEGORIES.map(c => [c.id, catLevel(c.id)]))).filter(m => m[2] && !had.has(m[0]))
+      .forEach(m => row("good medal", m[1], `<b>Milestone</b> · ${esc(m[0])}`));
+  }
+  down.forEach(c => row("quiet", RS_ICONS.down, `${nm(c)} slipped <span class="rs-lv">${badge(c.from)}<span aria-hidden="true">→</span><span class="sr-only">to</span>${badge(c.to)}</span>`));
+  // Nothing moved: how close the nearest next level is, among this round's categories (right after finishing only).
+  const nextOnly = !rows.length && !!before && mode !== RETRY;
+  if (nextOnly) {
+    const next = [...new Set(r.items.map(it => it.cat))].map(cat => {
+      const L = catLevel(cat);
+      if (L.lvl === 1) return { cat, k: RATE_AT - L.n, first: true };
+      const k = L.lvl >= 2 && L.lvl < 4 ? rightToNext(L.recent, L.lvl) : null;
+      return k ? { cat, k, to: L.lvl + 1 } : null;
+    }).filter(Boolean).sort((a, b) => a.k - b.k)[0];
+    if (next) row("quiet", MS_ICONS.target, next.first
+      ? `<b>${next.k} more answer${next.k > 1 ? "s" : ""}</b> in ${esc(catById(next.cat).name)} to get its first level`
+      : `<b>${next.k} more right answer${next.k > 1 ? "s" : ""} in a row</b> lifts ${esc(catById(next.cat).name)} to ${MAP_LEVELS[next.to]}`);
+  }
+  if (!rows.length) return "";
+  const first = (up[0] || rated[0] || fresh[0] || down[0] || {}).cat;
+  return `<div class="rs-changes">
+      <h2 class="rs-head">${nextOnly ? "Next step" : "What this round changed"}</h2>
+      <ul class="rs-rows">${rows.join("")}</ul>
+      ${first ? `<button class="link" type="button" data-see-map="${first}">See your map</button>` : ""}
     </div>`;
 }
 
@@ -2224,6 +2280,7 @@ function askSubmit() {
 
 function submit(timedOut) {
   const mode = view.mode, at = db.attempts[mode];
+  const before = roundBefore(mode); // for the results summary: what this round changes (kept in memory only)
   endVisit(at);
   const laterRight = stripAgain(at);
   const submittedAt = Date.now();
@@ -2271,7 +2328,7 @@ function submit(timedOut) {
   delete db.attempts[mode];
   persist();
   reviewFilter = "all";
-  go({ name: "results", mode, result }, "replace"); // Back from the results skips the finished round
+  go({ name: "results", mode, result, before }, "replace"); // Back from the results skips the finished round
 }
 
 /* Diagnosis: everything below reads db.log. Notes are appended, never edited. */
@@ -4626,13 +4683,13 @@ function renderResults() {
     <div class="title-row"><div><h1>${esc(info.title)} · Results</h1><p>${new Date(r.at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}</p></div></div>
     <section class="card">
       <div class="score-head">
-        <div class="score-big">${r.correct}<small> / ${r.total}</small></div>
+        ${scoreRing(r)}
         <div>
-          <p class="verdict">${verdict} · ${r.pct}%</p>
+          <p class="verdict">${verdict}</p>
           <p class="muted">${r.learning ? `Learning mode · time spent ${fmt(r.usedMs)}${r.laterRight ? ` · ${r.laterRight} right on a later try` : ""}` : `${r.timedOut ? "Time ran out · " : ""}Time used ${fmt(r.usedMs)} of ${fmt(r.total * 60000)}`} · ${wrongN} wrong · ${skipN} unanswered</p>
         </div>
       </div>
-      ${levelLine(levelChanges(r, view.mode))}
+      ${roundSummary(r, view.mode, view.before)}
       <div class="result-actions">
         ${view.mode === PLAN ? (view.result.ivId && ivById(view.result.ivId) ? `<button class="btn primary lg" id="planBtn" type="button">Back to your plan</button>` : "")
           : view.mode === DUE ? (() => { const n = Math.min(dueQuestions().length, DUE_MAX); return n ? `<button class="btn primary lg" id="againBtn" type="button">Start another review · ${n}</button>` : ""; })()
@@ -4659,6 +4716,13 @@ function renderResults() {
       ${shown.length ? shown.map(i => reviewItem(r.items[i], i, r.answers[i], r.marked[i], logged.has(i) ? misread(i) : null, r.conf ? r.conf[i] : null)).join("") :`<div class="card"><p class="muted">Nothing to show for this filter.</p></div>`}
     </div>`;
 
+  // The ring fills and the rows come in one after another, once: right after finishing, not on later redraws.
+  if (view.before && !view.shown && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const fg = app.querySelector(".rs-ring-fg");
+    if (fg && fg.animate) fg.animate([{ strokeDashoffset: fg.dataset.c }, { strokeDashoffset: fg.getAttribute("stroke-dashoffset") }], { duration: 700, easing: "cubic-bezier(.2,.7,.3,1)" });
+    app.querySelector(".rs-changes")?.classList.add("rs-anim");
+  }
+  view.shown = true;
   const againBtn = document.getElementById("againBtn"), retryBtn = document.getElementById("retryBtn");
   if (againBtn) againBtn.onclick = () => newRound(view.mode);
   const planBtn = document.getElementById("planBtn");
