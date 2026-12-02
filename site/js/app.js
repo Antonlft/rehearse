@@ -3983,6 +3983,7 @@ function openSearch() {
   if (searchOpen) return document.getElementById("siteSearch")?.focus();
   if (view.name === "quiz" || (view.name === "sprint" && !view.overview && !view.result)) return;
   if (settingsOpen) closeSettings();
+  if (fxOpen) closeLessonFormulas(false);
   glHide();
   searchOpen = true; srFocus = document.activeElement;
   searchRoot.innerHTML = `
@@ -4099,7 +4100,7 @@ function renderLesson() {
   glOnce = new Set(); // mark each glossary term once on this page
   app.innerHTML = `
     <div class="title-row">
-      <div><h1>${esc(c.name)}</h1><p>Learn · ${esc(c.desc)} · <button class="link" type="button" data-glossary>Glossary</button></p></div>
+      <div><h1>${esc(c.name)}</h1><p>Learn · ${esc(c.desc)} · <button class="link" type="button" data-glossary>Glossary</button>${(() => { const n = lessonFormulas(view.cat).reduce((t, g) => t + g.items.length, 0); return n ? ` · <button class="link" type="button" data-lesson-fx aria-haspopup="dialog">Formulas (${n})</button>` : ""; })()}</p></div>
       ${lessonStatusPill(l)}
     </div>
     <section class="card lesson">
@@ -4135,6 +4136,7 @@ function renderLesson() {
   const pb = document.getElementById("practiseBtn");
   if (pb) pb.onclick = () => newRound(view.cat);
   app.querySelectorAll("[data-glossary]").forEach(b => b.onclick = () => go({ name: "glossary", back: { ...view } }));
+  app.querySelectorAll("[data-lesson-fx]").forEach(b => b.onclick = () => openLessonFormulas(view.cat));
   tries.forEach((w, i) => Widgets.mount(document.getElementById("lessonWidget" + i), w.type, w.values || {}));
   app.querySelectorAll("[data-check]").forEach(el => mountCheck(el, view.cat));
   const warmEl = document.getElementById("warmup");
@@ -4148,6 +4150,88 @@ function renderLesson() {
     if (d) { d.open = true; d.dispatchEvent(new Event("toggle")); d.scrollIntoView({ block: "start" }); d.querySelector("summary")?.focus({ preventScroll: true }); }
   }
 }
+
+/* A lesson's formulas in a side panel (the same panel as Settings), opened from "Formulas (n)" under the lesson title.
+   Laid out like the formula sheet and grouped by the section each formula sits in; "Go to section" closes the panel
+   and opens that section. Clicking outside, Esc or ✕ closes it and leaves the lesson as it was. Only on lesson pages,
+   never during a test. Nothing is saved. */
+let fxOpen = false, fxFocus = null;
+const fxRoot = document.createElement("div");
+fxRoot.id = "fxRoot";
+document.body.appendChild(fxRoot);
+// The lesson's formula blocks as [{ sec (section number from 0, or -1 before the first), title, items: [block] }].
+function lessonFormulas(cat) {
+  const l = Lessons.all[cat];
+  if (!l || !Array.isArray(l.method)) return [];
+  const groups = [];
+  let sec = -1, title = "";
+  for (const b of l.method) {
+    if (b && b.section) { sec++; title = b.section.replace(/^\d+\.\s*/, ""); }
+    else if (b && b.kind === "formula") {
+      let g = groups[groups.length - 1];
+      if (!g || g.sec !== sec) groups.push(g = { sec, title, items: [] });
+      g.items.push(b);
+    }
+  }
+  return groups;
+}
+function openLessonFormulas(cat) {
+  if (fxOpen || view.name !== "lesson") return;
+  const c = catById(cat), groups = lessonFormulas(cat);
+  if (!groups.length) return;
+  const accordion = secTitles(Lessons.all[cat]).length >= 2; // sections shown as folding blocks, so "Go to section" can open one
+  const n = groups.reduce((s, g) => s + g.items.length, 0);
+  glHide();
+  fxOpen = true; fxFocus = document.activeElement;
+  fxRoot.innerHTML = `
+    <div class="set-scrim" id="fxScrim"></div>
+    <aside class="set-panel" role="dialog" aria-modal="true" aria-labelledby="fxTitle">
+      <div class="set-head">
+        <div><h2 id="fxTitle">Formulas</h2><p>${esc(c.name)} · ${n} formula${n > 1 ? "s" : ""}</p></div>
+        <button class="set-close" id="fxClose" type="button" aria-label="Close formulas" title="Close (Esc)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <div class="set-body fx-body">
+        ${groups.map(g => `<section class="fx-group">
+          ${g.title || groups.length > 1 ? `<div class="fx-ghead"><h3>${esc(g.title || "Introduction")}</h3>${accordion && g.sec >= 0 ? `<button class="link" type="button" data-fx-sec="${g.sec}">Go to section</button>` : ""}</div>` : ""}
+          ${g.items.map(b => `<div class="fs-item">
+            ${b.title ? `<h4 class="fs-name">${esc(b.title)}</h4>` : ""}
+            <div class="fs-rows">${b.text.split("\n").map(fsRow).join("")}</div>
+            ${b.note ? `<p class="fs-note">${mathify(esc(b.note))}</p>` : ""}
+          </div>`).join("")}
+        </section>`).join("")}
+        <p class="fx-foot"><button class="link" type="button" id="fxSheet">Open the full formula sheet</button></p>
+      </div>
+    </aside>`;
+  document.body.classList.add("set-locked");
+  document.getElementById("fxScrim").onclick = () => closeLessonFormulas();
+  document.getElementById("fxClose").onclick = () => closeLessonFormulas();
+  document.getElementById("fxSheet").onclick = () => { const back = { ...view }; closeLessonFormulas(false); go({ name: "formulas", back }); };
+  fxRoot.querySelectorAll("[data-fx-sec]").forEach(b => b.onclick = () => {
+    closeLessonFormulas(false);
+    const d = app.querySelectorAll("details.mb-sec")[+b.dataset.fxSec];
+    if (d) { if (!d.open) { d.open = true; d.dispatchEvent(new Event("toggle")); } d.scrollIntoView({ block: "start" }); d.querySelector("summary")?.focus({ preventScroll: true }); }
+  });
+  requestAnimationFrame(() => fxRoot.classList.add("open")); // slide in
+  document.getElementById("fxClose").focus();
+}
+function closeLessonFormulas(restoreFocus = true) {
+  if (!fxOpen) return;
+  fxOpen = false;
+  fxRoot.classList.remove("open");
+  fxRoot.innerHTML = "";
+  document.body.classList.remove("set-locked");
+  if (restoreFocus && fxFocus && fxFocus !== document.body && fxFocus.isConnected) fxFocus.focus();
+  fxFocus = null;
+}
+// Keep Tab inside the open panel.
+document.addEventListener("keydown", e => {
+  if (!fxOpen || e.key !== "Tab") return;
+  const f = [...fxRoot.querySelectorAll("button")].filter(el => el.offsetParent !== null);
+  if (!f.length) return;
+  const first = f[0], last = f[f.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
 
 /* The lesson section whose quick check is this question, as { n (its number from 0), title }, or null. Only lessons
    with two or more sections (shown as an accordion) count. */
@@ -4337,9 +4421,10 @@ function closeModal() {
 document.addEventListener("keydown", e => {
   if (e.target.closest?.(".calc")) return; // typing or tapping in the calculator never triggers quiz shortcuts
   if (e.target.matches?.("input[type=text], textarea")) return; // nor does typing a typed answer
-  if (e.key === "Escape") { // a confirmation box closes first, then the search pop-up or the settings panel
+  if (e.key === "Escape") { // a confirmation box closes first, then the search pop-up or a side panel (a lesson's formulas, settings)
     if (modalRoot.innerHTML) return closeModal();
     if (searchOpen) { e.preventDefault(); return closeSearch(); }
+    if (fxOpen) return closeLessonFormulas();
     return closeSettings();
   }
   if (view.name !== "quiz" || modalRoot.innerHTML || e.metaKey || e.ctrlKey || e.altKey) return;

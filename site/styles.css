@@ -139,8 +139,8 @@ h1, h2, h3, p { margin: 0; }
 /* Settings side panel: slides in from the right over a dimmed page; full width on phones */
 .set-scrim { position: fixed; inset: 0; z-index: 18; background: var(--scrim); opacity: 0; transition: opacity .2s ease; }
 .set-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 19; width: min(440px, 100vw); display: flex; flex-direction: column; background: var(--tray); border-left: 1px solid var(--rule); box-shadow: -12px 0 40px var(--shadow); transform: translateX(100%); transition: transform .22s ease; }
-#settingsRoot.open .set-scrim { opacity: 1; }
-#settingsRoot.open .set-panel { transform: none; }
+#settingsRoot.open .set-scrim, #fxRoot.open .set-scrim { opacity: 1; }
+#settingsRoot.open .set-panel, #fxRoot.open .set-panel { transform: none; }
 .set-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 18px 20px 14px; border-bottom: 1px solid var(--rule); }
 .set-head h2 { font-size: 18px; font-weight: 600; }
 .set-head p { margin: 2px 0 0; font-size: 13px; color: var(--muted); }
@@ -152,6 +152,20 @@ h1, h2, h3, p { margin: 0; }
 .set-body .srs { margin-top: 14px; }
 .set-body .srs-cats { grid-template-columns: minmax(0, 1fr); }
 body.set-locked { overflow: hidden; }
+/* A lesson's formulas in the same side panel: formula sheet rows, stacked (the panel is too narrow for the lined-up columns) */
+.fx-group + .fx-group { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule-strong); }
+.fx-ghead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.fx-ghead h3 { margin: 0; font-size: 14px; font-weight: 600; color: var(--navy); }
+.fx-ghead .link { flex: none; font-size: 13px; }
+.fx-body .fs-item { padding: 10px 0; }
+.fx-body .nw { white-space: nowrap; }
+.fx-body .fs-row { display: block; }
+.fx-body .fs-lhs, .fx-body .fs-rel { display: inline; }
+.fx-body .fs-rel { margin: 0 0.35em; }
+.fx-body .fs-rhs { display: block; padding-left: 14px; margin-top: 2px; }
+.fx-body .fs-full { padding-left: 0; }
+.fx-body .fs-note { margin-left: 0; }
+.fx-foot { margin: 18px 0 0; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 14px; }
 @media (max-width: 560px) { .set-panel { border-left: 0; } .set-head { padding: 14px 16px 12px; } .set-body { padding: 14px 16px 20px; } .set-body .card { padding: 16px 14px; } }
 @media (prefers-reduced-motion: reduce) { .set-scrim, .set-panel { transition: none; } }
 /* Search pop-up: a box near the top centre over the current page (full width at the top on phones) */
@@ -179,7 +193,7 @@ body.set-locked { overflow: hidden; }
   .sr-body { padding: 0 14px 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .sr-scrim, .sr-pop { transition: none; } }
-@media print { #settingsRoot, #searchRoot { display: none; } }
+@media print { #settingsRoot, #searchRoot, #fxRoot { display: none; } }
 .data-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 .settings-card + .settings-card, .settings-card + .srs { margin-top: 14px; }
 @media (max-width: 640px) {
