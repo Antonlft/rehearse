@@ -789,7 +789,7 @@ window.addEventListener("scroll", () => { if (glFor) glHide(); }, { passive: tru
    A finished round, sprint or saved interview replaces its entry (Back then skips the finished test or the form).
    Nothing is saved: after a reload, entries from before it lead home. */
 const NAV_ID = Date.now().toString(36); // tells this load's history entries from an earlier load's
-const NAV_KEYS = ["cat", "mode", "id", "pid", "ivId", "overview", "run", "result", "filter"];
+const NAV_KEYS = ["cat", "mode", "id", "pid", "ivId", "overview", "run", "result", "filter", "date"];
 let navStack = [], navMeta = [], navIdx = 0, panelEntry = false, skipPop = 0, reuseEntry = false;
 const sameScreen = (a, b) => !!a && !!b && a.name === b.name && NAV_KEYS.every(k => (a[k] ?? null) === (b[k] ?? null));
 function navInit() {
@@ -909,7 +909,7 @@ function render() {
   else if (view.name === "drill") renderDrill();
   else if (view.name === "paper") renderPaper();
   else if (view.name === "vocal") renderVocal();
-  else if (view.name === "interviews") renderInterviews();
+  else if (view.name === "interviews") { homeTab = "interviews"; view = { name: "home" }; renderHome(); } // the interviews page is now a home tab
   else if (view.name === "interview") renderInterview();
   else if (view.name === "interviewEdit") renderInterviewEdit();
   else if (view.name === "welcome") renderWelcome();
@@ -1033,11 +1033,11 @@ function catRow(c) {
    page ({ name: "lessons" }, still used by Back links) now opens the Lessons tab. */
 let homeTab = "practice";
 // [value, full label, short label]: phones (520px and narrower) show the short label, so all four tabs fit on one line.
-const HOME_TABS = [["practice", "Practice", "Practice"], ["lessons", "Lessons", "Lessons"], ["browse", "Categories", "Categories"], ["progress", "Progress", "Progress"]];
+const HOME_TABS = [["practice", "Practice", "Practice"], ["lessons", "Lessons", "Lessons"], ["browse", "Categories", "Topics"], ["interviews", "Interviews", "Interviews"], ["progress", "Progress", "Progress"]];
 
 function renderHome() {
   meta.innerHTML = `<span>Progress is saved in this browser</span>`;
-  const body = homeTab === "browse" ? renderBrowseTab() : homeTab === "progress" ? renderProgressTab() : homeTab === "lessons" ? renderLessonsTab() : renderPracticeTab();
+  const body = homeTab === "browse" ? renderBrowseTab() : homeTab === "progress" ? renderProgressTab() : homeTab === "lessons" ? renderLessonsTab() : homeTab === "interviews" ? renderInterviewsTab() : renderPracticeTab();
   app.innerHTML = `
     <h1 class="sr-only">Rehearse: interview practice</h1>
     <nav class="home-tabs" aria-label="Home sections">
@@ -1497,6 +1497,12 @@ function wireHome() {
     if (pmOpen) { const d = document.getElementById(t.getAttribute("aria-controls")), r = d.getBoundingClientRect(); if (r.bottom > innerHeight) d.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
   });
   app.querySelectorAll("[data-fold]").forEach(d => d.ontoggle = () => { if (d.open) browseOpen.add(d.dataset.fold); else browseOpen.delete(d.dataset.fold); });
+  app.querySelectorAll("[data-cal-month]").forEach(b => b.onclick = () => {
+    const now = new Date(), cur = calMonth || new Date(now.getFullYear(), now.getMonth(), 1), k = +b.dataset.calMonth;
+    calMonth = k ? new Date(cur.getFullYear(), cur.getMonth() + k, 1) : null;
+    renderHome(); app.querySelector(`[data-cal-month="${k}"]`)?.focus();
+  });
+  app.querySelectorAll("[data-cal-add]").forEach(b => b.onclick = () => go({ name: "interviewEdit", date: b.dataset.calAdd, back: { name: "home" } }));
   app.querySelectorAll("[data-lib-filter]").forEach(b => b.onclick = () => {
     lessonsFilter = b.dataset.libFilter; renderHome();
     app.querySelector(`[data-lib-filter="${lessonsFilter}"]`)?.focus();
@@ -3638,6 +3644,17 @@ function ivReadiness(iv, ready = readinessByCat()) {
 const ivDateText = iv => ivDate(iv).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + (iv.time ? `, ${iv.time}` : "");
 const safeLink = u => /^https?:\/\/[^\s"<>]+$/i.test(u || "") ? u : "";
 
+// Today's session for an interview, in one line, and whether its button should show (shared by the Practice card and
+// the Interviews tab).
+function ivTodayBits(iv) {
+  const p = ivPlan(iv), at = db.attempts[PLAN], mine = !!(at && at.ivId === iv.id), left = planLeft(p);
+  const parts = p ? [p.nQ && `${p.nQ} question${p.nQ === 1 ? "" : "s"}`, p.nF && `${p.nF} formula${p.nF === 1 ? "" : "s"}`, p.read && "1 lesson"].filter(Boolean) : [];
+  const today = !p ? "" : mine ? `<p class="iv-today-line">Today's session in progress: <b>${at.answers.filter(a => !isBlank(a)).length}</b> of ${at.items.length} answered.</p>`
+    : !parts.length ? `<p class="iv-today-line">Nothing due today for this interview.</p>`
+    : !left ? `<p class="iv-today-line"><span class="iv-check on" aria-hidden="true">✓</span> Today's session is done.</p>`
+    : `<p class="iv-today-line">Today: ${parts.join(", ")} · about ${p.minutes} minutes</p>`;
+  return { today, go1: mine || !!left, mine };
+}
 // Home: the next interview, or an invitation to add one.
 function interviewCard() {
   const next = ivUpcoming()[0], more = ivUpcoming().length - 1;
@@ -3646,13 +3663,7 @@ function interviewCard() {
       <div class="tile-actions"><button class="btn" type="button" data-iv-new>Add an interview</button>${db.interviews.length ? `<button class="link" type="button" data-iv-list>Past interviews</button>` : ""}</div></div>
     </section>`;
   const d = ivDaysLeft(next), r = ivReadiness(next), ph = ivPhase(next);
-  const p = ivPlan(next), at = db.attempts[PLAN], mine = !!(at && at.ivId === next.id), left = planLeft(p);
-  const parts = p ? [p.nQ && `${p.nQ} question${p.nQ === 1 ? "" : "s"}`, p.nF && `${p.nF} formula${p.nF === 1 ? "" : "s"}`, p.read && "1 lesson"].filter(Boolean) : [];
-  const today = !p ? "" : mine ? `<p class="iv-today-line">Today's session in progress: <b>${at.answers.filter(a => !isBlank(a)).length}</b> of ${at.items.length} answered.</p>`
-    : !parts.length ? `<p class="iv-today-line">Nothing due today for this interview.</p>`
-    : !left ? `<p class="iv-today-line"><span class="iv-check on" aria-hidden="true">✓</span> Today's session is done.</p>`
-    : `<p class="iv-today-line">Today: ${parts.join(", ")} · about ${p.minutes} minutes</p>`;
-  const go1 = mine || left;
+  const { today, go1, mine } = ivTodayBits(next);
   return `<section class="card iv-home">
       <div class="iv-home-row">
         <div>
@@ -3667,29 +3678,97 @@ function interviewCard() {
     </section>`;
 }
 
-function renderInterviews() {
-  const back = view.back || { name: "home" };
-  meta.innerHTML = `<button class="link" id="backLink" type="button">Back</button>`;
-  const ready = readinessByCat(), up = ivUpcoming(), past = ivSorted().filter(iv => ivDaysLeft(iv) < 0).reverse();
+/* Home > Interviews: the next interview as a countdown (days to go, readiness ring, the four phases), a month calendar
+   (interviews, days you practised, the days left before the next one; a free day from today on adds an interview on
+   it) and the list. Works from db.interviews and the practice history; the month shown lasts for this visit only. */
+let calMonth = null; // first day of the month on the calendar (null: this month)
+const IV_TRACK = [["build", "Build"], ["consolidate", "Consolidate"], ["final", "Final"], ["day", "Day"]];
+// How far through the current phase (0–1): Build runs from when the interview was added to 14 days before,
+// Consolidate from 14 days to 3, Final the last 2 days.
+function ivPhaseFill(iv, d) {
+  if (d <= 0) return 1;
+  if (d <= 2) return (3 - d) / 2;
+  if (d <= 14) return (14 - d) / 12;
+  const added = iv.createdAt ? Math.round((startOfDay(ivDate(iv).getTime()) - startOfDay(iv.createdAt)) / 864e5) : 0;
+  return added > 14 ? Math.max(0, Math.min(1, (added - d) / (added - 14))) : 0;
+}
+function ivRing(pct) {
+  const r = 34, c = 2 * Math.PI * r, v = pct == null ? 0 : pct;
+  return `<svg class="ivt-ring" viewBox="0 0 84 84" width="84" height="84" role="img" aria-label="${pct == null ? "No readiness yet" : `Ready on ${pct}% of its topics`}">
+      <circle cx="42" cy="42" r="${r}" class="ivt-ring-bg"/>
+      ${v > 0 ? `<circle cx="42" cy="42" r="${r}" class="ivt-ring-fg" stroke-dasharray="${(c * v / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 42 42)"/>` : ""}
+      <text x="42" y="${pct == null ? 47 : 44}" text-anchor="middle" class="ivt-ring-n">${pct == null ? "–" : `${pct}%`}</text>
+      ${pct == null ? "" : `<text x="42" y="58" text-anchor="middle" class="ivt-ring-l">ready</text>`}
+    </svg>`;
+}
+function ivCountdown(next) {
+  const d = ivDaysLeft(next), r = ivReadiness(next), ph = ivPhase(next), idx = IV_TRACK.findIndex(t => t[0] === ph), fill = ivPhaseFill(next, d);
+  const { today, go1, mine } = ivTodayBits(next);
+  return `<section class="card ivt-hero">
+      ${ivRing(r.pct)}
+      <div class="ivt-main">
+        <p class="label">Next interview · ${esc(ivRole(next.role)[1])} · ${esc(ivStage(next.stage)[1])}</p>
+        <h2>${esc(ivName(next))}</h2>
+        <p class="ivt-days">${d === 0 ? "<b>Today</b>" : d === 1 ? "<b>Tomorrow</b>" : `<b>${d}</b> days to go`}<span class="muted"> · ${esc(ivDateText(next))}</span></p>
+        <ol class="ivt-track" aria-label="Preparation phases">${IV_TRACK.map(([k, l], i) => {
+          const w = i < idx ? 100 : i === idx ? Math.round(fill * 100) : 0;
+          return `<li class="${i < idx ? "done" : i === idx ? "now" : ""}"${i === idx ? ` aria-current="step"` : ""}><span class="ivt-bar"><i style="width:${w}%"></i></span>${l}</li>`; }).join("")}</ol>
+        ${today}
+      </div>
+      <div class="ivt-act">${go1 ? `<button class="btn primary" type="button" data-iv-today="${next.id}">${mine ? "Resume today's session" : "Start today's session"}</button>` : ""}<button class="btn${go1 ? "" : " primary"}" type="button" data-iv-open="${next.id}">Open plan</button></div>
+    </section>`;
+}
+function ivCalendar(next) {
+  const now = new Date(), first = calMonth || new Date(now.getFullYear(), now.getMonth(), 1);
+  const y = first.getFullYear(), m = first.getMonth(), days = new Date(y, m + 1, 0).getDate(), lead = (first.getDay() + 6) % 7; // Monday first
+  const practised = activityDays(), tKey = todayKey(), nextKey = next ? next.date : null;
+  const byDay = {};
+  db.interviews.forEach(iv => (byDay[iv.date] ||= []).push(iv));
+  const cells = [];
+  for (let i = 0; i < lead; i++) cells.push(`<span class="ivc-day empty" aria-hidden="true"></span>`);
+  for (let dd = 1; dd <= days; dd++) {
+    const key = `${y}-${String(m + 1).padStart(2, "0")}-${String(dd).padStart(2, "0")}`, ivs = byDay[key] || [];
+    const label = new Date(y, m, dd).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+    const cls = ["ivc-day", key === tKey && "today", key < tKey && "past", ivs.length && "iv", nextKey && key > tKey && key < nextKey && "window"].filter(Boolean).join(" ");
+    const dot = practised.has(key) ? `<i class="ivc-dot" aria-hidden="true"></i>` : "";
+    const say = [label, key === tKey && "today", ivs.length && ivs.map(iv => `${ivName(iv)} interview`).join(", "), practised.has(key) && "practised"].filter(Boolean).join(", ");
+    cells.push(ivs.length ? `<button type="button" class="${cls}" data-iv-open="${ivs[0].id}" aria-label="${esc(say)}">${dd}${dot}</button>`
+      : key >= tKey ? `<button type="button" class="${cls} free" data-cal-add="${key}" aria-label="${esc(say)}: add an interview">${dd}${dot}</button>`
+      : `<span class="${cls}" aria-label="${esc(say)}">${dd}${dot}</span>`);
+  }
+  const title = first.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  return `<section class="card ivc">
+      <div class="ivc-head"><h2>${title}</h2>
+        <div class="ivc-nav"><button type="button" class="icon-btn" data-cal-month="-1" aria-label="Previous month">‹</button><button type="button" class="link" data-cal-month="0">Today</button><button type="button" class="icon-btn" data-cal-month="1" aria-label="Next month">›</button></div></div>
+      <div class="ivc-grid ivc-wd" aria-hidden="true">${["M", "T", "W", "T", "F", "S", "S"].map(w => `<span>${w}</span>`).join("")}</div>
+      <div class="ivc-grid">${cells.join("")}</div>
+      <p class="ivc-legend"><span><i class="ivc-key iv"></i>Interview</span><span><i class="ivc-key dot"></i>Practised</span>${next ? `<span><i class="ivc-key window"></i>Days to prepare</span>` : ""}<span class="muted">Tap a free day to add an interview</span></p>
+    </section>`;
+}
+function renderInterviewsTab() {
+  const ready = readinessByCat(), up = ivUpcoming(), past = ivSorted().filter(iv => ivDaysLeft(iv) < 0).reverse(), next = up[0];
   const row = iv => { const r = ivReadiness(iv, ready), d = ivDaysLeft(iv); return `<button class="iv-row" type="button" data-iv-open="${iv.id}">
-      <span class="iv-row-main"><b>${esc(ivName(iv))}</b><span class="muted">${esc(ivRole(iv.role)[1])} · ${esc(ivStage(iv.stage)[1])}</span></span>
+      <span class="iv-row-main"><b>${esc(ivName(iv))}</b><span class="muted">${ivDate(iv).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · ${esc(ivStage(iv.stage)[1])}</span></span>
       <span class="iv-row-side"><span>${ivWhen(d)}</span>${d >= 0 && r.pct != null ? `<span class="muted">${r.pct}% ready</span>` : ""}</span>
     </button>`; };
-  app.innerHTML = `
-    <div class="page-head">
-      <h1>Your interviews</h1>
-      <p>Each interview gets its own plan: its key topics, how ready you are on them and what to focus on as it gets closer. Your answers count for all of them. Saved only in this browser, like your progress, and included in backups.</p>
-    </div>
-    <div class="tile-actions iv-top"><button class="btn primary" type="button" data-iv-new>Add an interview</button></div>
-    <h2 class="lesson-group">Coming up</h2>
-    ${up.length ? `<div class="iv-list">${up.map(row).join("")}</div>` : `<p class="muted">No interviews coming up.</p>`}
-    ${past.length ? `<h2 class="lesson-group">Past</h2><div class="iv-list">${past.map(row).join("")}</div>` : ""}`;
-  document.getElementById("backLink").onclick = () => go(back);
-  wireIv(view);
+  return `
+    ${next ? ivCountdown(next) : `<section class="card ivt-hero ivt-empty">
+      <div class="ivt-main"><h2>Preparing for an interview?</h2><p class="muted">Add its date and role for a plan built around it: its key topics, how ready you are on them, and what to do each day as it gets closer. Or tap a day on the calendar.</p></div>
+      <div class="ivt-act"><button class="btn primary" type="button" data-iv-new>Add an interview</button></div>
+    </section>`}
+    <div class="ivt-cols">
+      ${ivCalendar(next)}
+      <section class="ivt-list">
+        <div class="ivt-list-head"><h2>Coming up</h2>${next ? `<button class="btn" type="button" data-iv-new>Add an interview</button>` : ""}</div>
+        ${up.length ? `<div class="iv-list">${up.map(row).join("")}</div>` : `<p class="muted">No interviews coming up.</p>`}
+        ${past.length ? `<h2 class="ivt-past">Past</h2><div class="iv-list">${past.map(row).join("")}</div>` : ""}
+        <p class="muted ivt-note">Each interview gets its own plan; your answers count for all of them. Saved only in this browser and included in backups.</p>
+      </section>
+    </div>`;
 }
 
 function renderInterview() {
-  const iv = db.interviews.find(x => x.id === view.id), back = view.back || { name: "interviews" };
+  const iv = db.interviews.find(x => x.id === view.id), back = view.back || { name: "home" };
   meta.innerHTML = `<button class="link" id="backLink" type="button">Back</button>`;
   if (!iv) { app.innerHTML = `<div class="page-head"><h1>Interview not found</h1><p>It may have been deleted.</p></div>`; document.getElementById("backLink").onclick = () => go(back); return; }
   const d = ivDaysLeft(iv), ph = ivPhase(iv), r = ivReadiness(iv);
@@ -3726,7 +3805,7 @@ function renderInterview() {
   document.getElementById("backLink").onclick = () => go(back);
   document.getElementById("ivEdit").onclick = () => go({ name: "interviewEdit", id: iv.id, back: { ...view } });
   document.getElementById("ivDelete").onclick = () => confirmModal("Delete this interview?", `${ivName(iv)} on ${ivDateText(iv)} and its notes will be removed. Your answers and progress stay as they are.`, "Delete", () => {
-    db.interviews = db.interviews.filter(x => x.id !== iv.id); persist(); go(back.name === "interview" ? { name: "interviews" } : back);
+    db.interviews = db.interviews.filter(x => x.id !== iv.id); persist(); go(back.name === "interview" ? { name: "home" } : back);
   });
   app.querySelectorAll("[data-new]").forEach(b => b.onclick = () => newRound(b.dataset.new));
   wirePlan(iv, view);
@@ -3736,10 +3815,11 @@ function renderInterview() {
 // what was typed. Picking a role or stage resets the topics to its defaults, unless you've changed them yourself.
 let ivDraft = null;
 function renderInterviewEdit() {
-  const existing = view.id ? db.interviews.find(x => x.id === view.id) : null, back = view.back || { name: "interviews" };
-  if (!ivDraft || ivDraft.for !== (view.id || "new")) {
-    const base = existing || { firm: "", role: "mna", stage: "technical", format: "video", date: "", time: "", minutes: 30, notes: "", link: "", outcome: "" };
-    ivDraft = { for: view.id || "new", ...JSON.parse(JSON.stringify(base)), focus: { ...(existing ? existing.focus : ivDefaultFocus(base.role, base.stage)) }, edited: !!existing, note: "" };
+  const existing = view.id ? db.interviews.find(x => x.id === view.id) : null, back = view.back || { name: "home" };
+  const draftFor = view.id || `new${view.date || ""}`; // a date picked on the calendar starts a fresh form with it
+  if (!ivDraft || ivDraft.for !== draftFor) {
+    const base = existing || { firm: "", role: "mna", stage: "technical", format: "video", date: view.date || "", time: "", minutes: 30, notes: "", link: "", outcome: "" };
+    ivDraft = { for: draftFor, ...JSON.parse(JSON.stringify(base)), focus: { ...(existing ? existing.focus : ivDefaultFocus(base.role, base.stage)) }, edited: !!existing, note: "" };
   }
   const f = ivDraft, past = f.date && ivDaysLeft(f) < 0;
   const opts = (list, cur) => list.map(([v, l]) => `<option value="${v}"${v === cur ? " selected" : ""}>${esc(l)}</option>`).join("");
@@ -3802,7 +3882,7 @@ function renderInterviewEdit() {
     if (existing) Object.assign(existing, rec);
     else { id = "iv-" + Date.now().toString(36); db.interviews.push({ id, createdAt: Date.now(), ...rec }); }
     persist(); ivDraft = null;
-    go({ name: "interview", id, back: existing ? back.back || { name: "interviews" } : back }, "replace"); // Back skips the form
+    go({ name: "interview", id, back: existing ? back.back || { name: "home" } : back }, "replace"); // Back skips the form
   };
 }
 
@@ -3810,7 +3890,10 @@ function renderInterviewEdit() {
 function wireIv(from) {
   app.querySelectorAll("[data-iv-new]").forEach(b => b.onclick = () => go({ name: "interviewEdit", back: { ...from } }));
   app.querySelectorAll("[data-iv-today]").forEach(b => b.onclick = () => startPlanNext(ivById(b.dataset.ivToday), from));
-  app.querySelectorAll("[data-iv-list]").forEach(b => b.onclick = () => go({ name: "interviews", back: { ...from } }));
+  app.querySelectorAll("[data-iv-list]").forEach(b => b.onclick = () => { // the Interviews tab
+    homeTab = "interviews";
+    if (view.name === "home") { renderHome(); scrollTo(0, 0); document.querySelector(`[data-home-tab="interviews"]`)?.focus({ preventScroll: true }); } else go({ name: "home" });
+  });
   app.querySelectorAll("[data-iv-open]").forEach(b => b.onclick = () => go({ name: "interview", id: b.dataset.ivOpen, back: { ...from } }));
 }
 

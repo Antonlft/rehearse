@@ -892,6 +892,70 @@ button.way-main:focus-visible { outline: 2px solid var(--navy); outline-offset: 
   .cl-act { grid-column: 2; grid-row: 1 / span 2; }
 }
 
+/* Home > Interviews: countdown card, month calendar and the list */
+.ivt-hero { display: flex; align-items: center; gap: 18px 22px; flex-wrap: wrap; }
+.ivt-main { flex: 1 1 300px; min-width: 0; }
+.ivt-main h2 { font-size: 19px; font-weight: 600; margin: 2px 0 4px; }
+.ivt-main p { margin: 0; }
+.ivt-days { font-size: 14px; }
+.ivt-days b { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--violet); margin-right: 2px; }
+.ivt-ring { flex: none; }
+.ivt-ring-bg { fill: none; stroke: var(--tray); stroke-width: 8; }
+.ivt-ring-fg { fill: none; stroke: var(--good); stroke-width: 8; stroke-linecap: round; }
+.ivt-ring-n { font: 600 17px var(--font); fill: var(--ink); }
+.ivt-ring-l { font: 400 10.5px var(--font); fill: var(--muted); }
+.ivt-track { list-style: none; margin: 12px 0 2px; padding: 0; display: grid; grid-template-columns: repeat(4, auto); gap: 6px; max-width: 440px; font-size: 11.5px; color: var(--muted); }
+.ivt-track li { display: grid; gap: 4px; }
+.ivt-track li.now { color: var(--ink); font-weight: 600; }
+.ivt-bar { display: block; height: 6px; border-radius: 3px; background: var(--tray); overflow: hidden; }
+.ivt-bar i { display: block; height: 100%; background: var(--violet); border-radius: 3px; }
+.ivt-act { display: flex; flex-direction: column; gap: 8px; }
+.ivt-empty .ivt-main h2 { font-size: 17px; }
+.ivt-empty .ivt-main p { margin-top: 4px; max-width: 60ch; }
+.ivt-cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; align-items: start; }
+.ivc-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.ivc-head h2 { font-size: 15px; font-weight: 600; }
+.ivc-nav { display: flex; align-items: center; gap: 6px; }
+.ivc-nav .icon-btn { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 1px solid var(--rule-strong); border-radius: 50%; background: var(--page); color: var(--ink); font: inherit; font-size: 18px; line-height: 1; cursor: pointer; }
+.ivc-nav .icon-btn:hover { border-color: var(--navy); }
+.ivc-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.ivc-wd { margin-bottom: 4px; font-size: 11px; color: var(--muted); text-align: center; }
+.ivc-day { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 40px; border-radius: 7px; border: 1px solid transparent; background: none; color: var(--ink); font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; padding: 0; }
+.ivc-day.past { color: var(--muted); }
+.ivc-day.window { background: var(--violet-bg); }
+.ivc-day.today { border-color: var(--ink); font-weight: 600; }
+.ivc-day.iv { background: var(--violet); border-color: var(--violet); color: var(--page); font-weight: 600; }
+.ivc-day.iv.past { opacity: .55; }
+button.ivc-day { cursor: pointer; }
+button.ivc-day.free:hover { border-color: var(--rule-strong); background: var(--select); }
+button.ivc-day.iv:hover { filter: brightness(1.1); }
+button.ivc-day:focus-visible { outline: 2px solid var(--navy); outline-offset: 1px; }
+.ivc-dot { position: absolute; bottom: 4px; width: 5px; height: 5px; border-radius: 50%; background: var(--good); }
+.ivc-day.iv .ivc-dot { background: var(--page); }
+.ivc-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 12px 0 0; font-size: 11.5px; color: var(--muted); }
+.ivc-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.ivc-key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.ivc-key.iv { background: var(--violet); }
+.ivc-key.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--good); }
+.ivc-key.window { background: var(--violet-bg); border: 1px solid var(--violet-line); }
+.ivt-list-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+.ivt-list h2 { font-size: 15px; font-weight: 600; }
+.ivt-past { margin: 20px 0 10px; }
+.ivt-note { font-size: 12px; margin-top: 14px; }
+@media (max-width: 760px) {
+  .ivt-cols { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .ivt-hero { gap: 14px; }
+  .ivt-ring { width: 72px; height: 72px; }
+  .ivt-main { flex-basis: calc(100% - 100px); }
+  .ivt-act { flex: 1 1 100%; }
+  .ivt-act .btn { padding-block: 10px; }
+}
+@media (max-width: 400px) {
+  .home-tabs .seg button { padding-inline: 4px; font-size: 12px; }
+}
+
 /* Mental maths sprint */
 .sprint-rules { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 14px; line-height: 1.5; max-width: 70ch; }
 .sprint-rules b { font-weight: 600; }
