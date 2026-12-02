@@ -902,6 +902,7 @@ function render() {
   else if (view.name === "results") renderResults();
   else if (view.name === "setup") renderSetup();
   else if (view.name === "report") renderReport();
+  else if (view.name === "category") renderCategory();
   else if (view.name === "lesson") renderLesson();
   else if (view.name === "sprint") renderSprint();
   else if (view.name === "lessons") { homeTab = "lessons"; view = { name: "home" }; renderHome(); } // the Lessons page is now a home tab
@@ -1022,7 +1023,7 @@ function catRow(c) {
   const l = Lessons.all[c.id], hasLesson = l && l.status !== "stub";
   return `
     <div class="cl-row">
-      <div class="cl-main"><h3>${esc(c.name)}</h3><p class="cl-meta">${bank}${hasLesson ? ` · <button class="link" type="button" data-learn="${c.id}">Lesson</button>` : ""}</p></div>
+      <div class="cl-main"><h3><button class="link cat-link" type="button" data-cat-page="${c.id}">${esc(c.name)}</button></h3><p class="cl-meta">${bank}${hasLesson ? ` · <button class="link" type="button" data-learn="${c.id}">Lesson</button>` : ""}</p></div>
       <div class="cl-acc">${acc === null ? `<span class="muted">Not attempted</span>`
         : `<span><b>${acc}%</b> <span class="muted">· ${st.ok}/${st.n} right</span></span><span class="bar" aria-hidden="true"><i style="width:${acc}%"></i></span>`}</div>
       <div class="cl-act">${none && !db.attempts[c.id] ? `<button class="btn" type="button" disabled title="${nc === 0 ? "No new-format questions in this category yet" : "No questions in this category yet: read the lesson for now"}">Practise</button>` : actionButtons(c.id, "Practise", false)}</div>
@@ -1239,7 +1240,6 @@ const practiceSummary = () => `${onlyNew() ? "Up to 10 questions" : "10 question
 const MAP_LEVELS = ["Not started", "Started", "Building", "Solid", "Strong"];
 const RATE_AT = 10; // answers needed before a category is rated
 const LEVEL_WINDOW = 20;
-let pmOpen = null; // the tile whose card is open (this visit only)
 const levelOf = (n, pct) => !n ? 0 : n < RATE_AT ? 1 : pct < 60 ? 2 : pct >= 80 && n >= 20 ? 4 : 3;
 // The level as it stood at a moment: answers logged up to `until` (or before it, with incl false); now by default.
 function catLevel(cat, until = Infinity, incl = true) {
@@ -1434,27 +1434,8 @@ function progressMap() {
   const tile = c => {
     const L = levels[c.id], q = hasQuestions(c.id);
     const sub = !q && !L.n ? "Lesson only" : L.lvl === 1 ? `${L.ok} of ${L.n} right · ${RATE_AT - L.n} more to rate` : L.n ? `${L.pct}% · ${MAP_LEVELS[L.lvl]}` : "Not started";
-    return `<button type="button" class="pm-tile lv-${L.lvl}" data-pm="${c.id}" aria-expanded="${pmOpen === c.id}" aria-controls="pmd-${c.group}">
+    return `<button type="button" class="pm-tile lv-${L.lvl}" data-cat-page="${c.id}">
       <span class="pm-name">${esc(c.name)}</span><span class="pm-sub">${sub}</span></button>`;
-  };
-  const detail = c => {
-    const L = levels[c.id], q = hasQuestions(c.id), l = Lessons.all[c.id], hasLesson = l && l.status !== "stub";
-    const secs = hasLesson ? secTitles(l) : [], read = secs.filter(t => isRead(c.id, t)).length;
-    const k = L.lvl >= 2 && L.lvl < 4 ? rightToNext(L.recent, L.lvl) : null;
-    const next = !q ? "No practice questions in this category yet: read the lesson for now."
-      : L.lvl === 0 ? `Practise a round to get your first level${hasLesson ? ", or read the lesson first" : ""}.`
-      : L.lvl === 1 ? `${RATE_AT - L.n} more answer${RATE_AT - L.n > 1 ? "s" : ""} to get its first level (Building, Solid or Strong, from how many are right).`
-      : L.lvl === 4 ? "Keep it there: a run of wrong answers brings it down, and spaced repetition brings these questions back."
-      : k ? `${k} more right answer${k > 1 ? "s" : ""} in a row to reach ${MAP_LEVELS[L.lvl + 1]}.` : `Keep practising to reach ${MAP_LEVELS[L.lvl + 1]}.`;
-    const facts = [L.n ? `${L.pct}% right in your last ${L.n} answer${L.n > 1 ? "s" : ""}` : q ? "No answers yet" : "",
-      secs.length ? `lesson sections read: ${read} of ${secs.length}` : ""].filter(Boolean).join(" · ");
-    return `<div class="pm-detail-in">
-        <div class="pm-dhead"><h4>${esc(c.name)}</h4><span class="pm-badge lv-${L.lvl}">${MAP_LEVELS[L.lvl]}</span></div>
-        ${facts ? `<p class="muted pm-facts">${facts}</p>` : ""}
-        ${L.n ? `<span class="bar pm-bar"><i style="width:${L.pct}%"></i></span>` : ""}
-        <p class="pm-next">${next}</p>
-        <div class="tile-actions">${q ? actionButtons(c.id, "Practise", true) : ""}${hasLesson ? `<button class="btn" type="button" data-learn="${c.id}">Read the lesson</button>` : ""}</div>
-      </div>`;
   };
   return `
     <section class="pm-strip" aria-label="Your streak, this week and the full test">
@@ -1474,14 +1455,12 @@ function progressMap() {
     <div class="pv-row">${activityGrid(days)}${levelsBar(levels)}</div>
     <section class="card settings-card pm-card">
       <div class="pm-head"><h2>Your map</h2>${db.log.some(isAnswer) ? `<button class="link" type="button" data-report>Weak-spots report ›</button>` : ""}</div>
-      <p class="muted pm-intro">Each category's level comes from your last 20 answers in it. Tap one to see what's next.</p>
+      <p class="muted pm-intro">Each category's level comes from your last 20 answers in it. Tap one to see its page: your trend, what's next and where you slip.</p>
       ${GROUPS.map(g => {
         const cats = CATEGORIES.filter(c => c.group === g.id).sort(byName);
-        const open = cats.find(c => c.id === pmOpen);
         return `<div class="pm-group">
           <h3 class="pm-gname">${esc(g.name)}</h3>
           <div class="pm-row">${cats.map(tile).join("")}</div>
-          <div class="pm-detail" id="pmd-${g.id}"${open ? "" : " hidden"}>${open ? detail(open) : ""}</div>
         </div>`;
       }).join("")}
       <p class="pm-legend">${MAP_LEVELS.map((l, i) => `<span><i class="lv-${i}"></i>${l}${["", " · under 10 answers", " · under 60%", " · 60–79%", " · 80%+ over 20 answers"][i]}</span>`).join("")}</p>
@@ -1562,6 +1541,107 @@ function roundSummary(r, mode, before) {
       <ul class="rs-rows">${rows.join("")}</ul>
       ${first ? `<button class="link" type="button" data-see-map="${first}">See your map</button>` : ""}
     </div>`;
+}
+
+/* Category page: one category's level, last 20 answers, trend, questions seen, difficulty split and frequent slips.
+   Opened from a map tile, the Categories list or a results page; Back returns there. Worked out from the answer log
+   and lessons read (mistakes practice isn't counted, as on the map). Nothing is saved. */
+function wireCatPages(back) {
+  app.querySelectorAll("[data-cat-page]").forEach(b => b.onclick = () => go({ name: "category", cat: b.dataset.catPage, back }));
+}
+// What would lift a category to its next level, in one sentence.
+function levelNext(cat, L) {
+  const q = hasQuestions(cat), l = Lessons.all[cat], hasLesson = l && l.status !== "stub";
+  const k = L.lvl >= 2 && L.lvl < 4 ? rightToNext(L.recent, L.lvl) : null;
+  return !q ? "No practice questions in this category yet: read the lesson for now."
+    : L.lvl === 0 ? `Practise a round to get your first level${hasLesson ? ", or read the lesson first" : ""}.`
+    : L.lvl === 1 ? `${RATE_AT - L.n} more answer${RATE_AT - L.n > 1 ? "s" : ""} to get its first level (Building, Solid or Strong, from how many are right).`
+    : L.lvl === 4 ? "Keep it there: a run of wrong answers brings it down, and spaced repetition brings these questions back."
+    : k ? `${k} more right answer${k > 1 ? "s" : ""} in a row to reach ${MAP_LEVELS[L.lvl + 1]}.` : `Keep practising to reach ${MAP_LEVELS[L.lvl + 1]}.`;
+}
+const CT_ROUNDS = 15; // rounds shown on the trend chart
+const roundKind = m => m === "mixed" ? "Full test" : m === DUE ? "Review" : m === PLAN ? "Interview plan" : "Category practice";
+function renderCategory() {
+  const c = catById(view.cat), back = view.back || { name: "home" };
+  if (!c) { go({ name: "home" }, "replace"); return; }
+  const g = groupById(c.group), L = catLevel(c.id), q = hasQuestions(c.id), l = Lessons.all[c.id], hasLesson = l && l.status !== "stub";
+  const secs = hasLesson ? secTitles(l) : [], read = secs.filter(t => isRead(c.id, t)).length;
+  const all = db.log.filter(e => isAnswer(e) && e.cat === c.id && e.mode !== RETRY), okAll = all.filter(e => e.ok).length;
+  const w = written(c.id), wIds = new Set(w.map(x => x.id)), seen = new Set(all.filter(e => wIds.has(e.qid)).map(e => e.qid)).size;
+  const pct = (a, b) => Math.round(a / b * 100), bar = (p, cls = "") => `<span class="bar${cls}" aria-hidden="true"><i style="width:${p}%"></i></span>`;
+  const short = t => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+
+  // Rounds that included this category, oldest first, with the last-20 score just after each.
+  const byAt = new Map();
+  all.forEach(e => { const r = byAt.get(e.at) || { at: e.at, mode: e.mode, n: 0, ok: 0 }; r.n++; if (e.ok) r.ok++; byAt.set(e.at, r); });
+  const rounds = [...byAt.values()].sort((a, b) => a.at - b.at).slice(-CT_ROUNDS).map(r => ({ ...r, after: catLevel(c.id, r.at, true) }));
+  const trend = rounds.length < 2 ? `<p class="muted">After two rounds with this category, your trend shows here.</p>` : (() => {
+    const x = i => 3 + i * 82 / (rounds.length - 1), y = r => r.after.pct; // the right edge is kept for the Solid/Strong labels
+    return `<div class="ct-chart">
+        <div class="ct-plot">
+          <span class="ct-guide" style="bottom:80%"><i>80%<span> Strong</span></i></span>
+          <span class="ct-guide" style="bottom:60%"><i>60%<span> Solid</span></i></span>
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${rounds.map((r, i) => `${x(i).toFixed(2)},${(100 - y(r)).toFixed(2)}`).join(" ")}" vector-effect="non-scaling-stroke"/></svg>
+          ${rounds.map((r, i) => `<i class="ct-pt" style="left:${x(i)}%;bottom:${y(r)}%" data-tip="${esc(`${new Date(r.at).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "long" })}\n${roundKind(r.mode)}: ${r.ok} of ${r.n} right here\nLast ${r.after.n}: ${r.after.pct}% right`)}"></i>`).join("")}
+        </div>
+        <div class="ct-x"><span>${short(rounds[0].at)}</span><span>${rounds.length} rounds</span><span>${short(rounds[rounds.length - 1].at)}</span></div>
+      </div>`;
+  })();
+
+  // Difficulty: written questions carry a level (calculations get new numbers each round, so they're left out).
+  const lvOf = new Map([...w, ...(Bank.formats[c.id] || [])].map(x => [x.id, x.lv]));
+  const diff = [1, 2, 3].map(k => { const es = all.filter(e => lvOf.get(e.qid) === k); return { k, n: es.length, ok: es.filter(e => e.ok).length }; });
+  const traps = Object.entries(all.reduce((m, e) => { if (!e.ok && e.trap) m[e.trap] = (m[e.trap] || 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const trapText = k => { const t = TRAPS[k] || k; return t[0].toUpperCase() + t.slice(1); };
+
+  meta.innerHTML = `<button class="link" id="backLink" type="button">Back</button>`;
+  app.innerHTML = `
+    <header class="lesson-head cat-head grp-${g.family}">
+      <p class="lh-kicker">${esc(g.name)}<span class="pm-badge lv-${L.lvl}">${MAP_LEVELS[L.lvl]}</span></p>
+      <h1>${esc(c.name)}</h1>
+      <p class="lh-desc">${esc(c.desc)}</p>
+      <div class="lh-tools">${q ? actionButtons(c.id, "Practise", true) : ""}${hasLesson ? `<button class="btn" type="button" data-learn="${c.id}">Read the lesson</button>` : ""}</div>
+    </header>
+    <section class="pm-strip ct-stats grp-${g.family}" aria-label="This category at a glance">
+      <div class="pm-stat"><span class="pm-label">Level</span><b>${MAP_LEVELS[L.lvl]}</b>
+        <span class="pm-label">${L.lvl === 1 ? `${L.ok} of ${L.n} right · ${RATE_AT - L.n} more to rate` : L.n ? `${L.pct}% of your last ${L.n}` : "No answers yet"}</span></div>
+      <div class="pm-stat"><span class="pm-label">Questions seen</span><b>${w.length ? `${seen} of ${w.length}` : "–"}</b>
+        ${w.length ? bar(pct(seen, w.length)) : ""}<span class="pm-label">${w.length ? `written${gens(c.id).length ? ", plus calculations" : ""}` : gens(c.id).length ? "Calculations only" : "No questions yet"}</span></div>
+      <div class="pm-stat"><span class="pm-label">Answers so far</span><b>${all.length}</b>
+        <span class="pm-label">${all.length ? `${okAll} right · ${pct(okAll, all.length)}%` : "Practise to fill this in"}</span></div>
+      <div class="pm-stat"><span class="pm-label">Lesson</span><b>${secs.length ? `${read} of ${secs.length}` : hasLesson ? "One page" : "–"}</b>
+        ${secs.length ? bar(pct(read, secs.length)) : ""}<span class="pm-label">${secs.length ? "sections read" : hasLesson ? "No sections to tick" : "Not written yet"}</span></div>
+    </section>
+    ${!all.length ? `<section class="card ct-card"><p class="ct-empty">${q ? "Practise a round to see your level and trend here." : "No practice questions in this category yet: read the lesson for now."}</p></section>` : `
+    <section class="card ct-card grp-${g.family}">
+      <div class="pv-head"><h2>Your last ${LEVEL_WINDOW} answers</h2><span class="muted">${L.ok} right</span></div>
+      <p class="muted ct-intro">These decide the level, oldest on the left.</p>
+      <div class="ct-dots" role="img" aria-label="${L.ok} right out of your last ${L.n} answers">${L.recent.map(ok => `<i class="${ok ? "ok" : "no"}"></i>`).join("")}${Array.from({ length: LEVEL_WINDOW - L.n }, () => `<i class="todo"></i>`).join("")}</div>
+      <p class="ct-next">${levelNext(c.id, L)}</p>
+    </section>
+    <section class="card ct-card grp-${g.family}">
+      <div class="pv-head"><h2>Over time</h2><span class="muted">Last ${LEVEL_WINDOW} score after each round</span></div>
+      ${trend}
+    </section>
+    <div class="ct-row">
+      <section class="card ct-card grp-${g.family}">
+        <div class="pv-head"><h2>By difficulty</h2><span class="muted">Written questions</span></div>
+        ${diff.some(d => d.n) ? `<ul class="ct-diff">${diff.map(d => `<li><span>${LEVELS[d.k]}</span>${d.n ? `${bar(pct(d.ok, d.n))}<b>${pct(d.ok, d.n)}%</b><span class="muted">${d.ok}/${d.n}</span>` : `<span class="bar ct-none" aria-hidden="true"></span><b class="muted">–</b><span class="muted">0</span>`}</li>`).join("")}</ul>`
+          : `<p class="muted">Only calculations answered so far.</p>`}
+      </section>
+      <section class="card ct-card">
+        <div class="pv-head"><h2>Most frequent slips</h2></div>
+        ${traps.length ? `<ol class="ct-slips">${traps.map(([k, n]) => `<li><span>${esc(trapText(k))}</span><b>${n}×</b></li>`).join("")}</ol>`
+          : `<p class="muted">No tagged slips yet. When a wrong option matches a typical mistake (a flipped ratio, a missed step…), it's counted here.</p>`}
+        <button class="link ct-report" type="button" data-report>Weak-spots report ›</button>
+      </section>
+    </div>`}`;
+  const self = { ...view };
+  document.getElementById("backLink").onclick = () => go(back);
+  app.querySelectorAll("[data-new]").forEach(b => b.onclick = () => newRound(b.dataset.new));
+  app.querySelectorAll("[data-resume]").forEach(b => b.onclick = () => go({ name: "quiz", mode: b.dataset.resume }));
+  app.querySelectorAll("[data-learn]").forEach(b => b.onclick = () => go({ name: "lesson", cat: b.dataset.learn, back: self }));
+  app.querySelectorAll("[data-report]").forEach(b => b.onclick = () => go({ name: "report", back: self }));
 }
 
 // Progress: the map above. Settings open in a side panel (the gear at the top right).
@@ -1695,12 +1775,7 @@ function wireHome() {
     document.querySelector(`[data-home-tab="${homeTab}"]`).focus();
   });
   app.querySelectorAll("[data-settings]").forEach(b => b.onclick = openSettings);
-  app.querySelectorAll("[data-pm]").forEach(b => b.onclick = () => { // a map tile opens (or closes) its card under its group
-    pmOpen = pmOpen === b.dataset.pm ? null : b.dataset.pm;
-    const y = scrollY; renderHome(); scrollTo(0, y);
-    const t = app.querySelector(`[data-pm="${b.dataset.pm}"]`); t.focus({ preventScroll: true });
-    if (pmOpen) { const d = document.getElementById(t.getAttribute("aria-controls")), r = d.getBoundingClientRect(); if (r.bottom > innerHeight) d.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
-  });
+  wireCatPages({ name: "home" });
   app.querySelectorAll("[data-fold]").forEach(d => d.ontoggle = () => { if (d.open) browseOpen.add(d.dataset.fold); else browseOpen.delete(d.dataset.fold); });
   app.querySelectorAll("[data-cal-month]").forEach(b => b.onclick = () => {
     const now = new Date(), cur = calMonth || new Date(now.getFullYear(), now.getMonth(), 1), k = +b.dataset.calMonth;
@@ -4705,7 +4780,7 @@ function renderResults() {
       </div>
       <ul class="cats">
         ${Object.entries(cats).sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n).map(([c, v]) => `
-          <li class="cat"><span>${esc(catById(c).name)}</span><span class="bar"><i style="width:${v.ok / v.n * 100}%"></i></span><b>${v.ok}/${v.n}</b></li>`).join("")}
+          <li class="cat"><span><button class="link cat-link" type="button" data-cat-page="${c}">${esc(catById(c).name)}</button></span><span class="bar"><i style="width:${v.ok / v.n * 100}%"></i></span><b>${v.ok}/${v.n}</b></li>`).join("")}
       </ul>
     </section>
     ${db.log.some(isAnswer) ? insightsBox(true) : ""}
@@ -4729,11 +4804,12 @@ function renderResults() {
   if (planBtn) planBtn.onclick = () => go({ name: "interview", id: view.result.ivId, back: { name: "home" } });
   if (retryBtn) retryBtn.onclick = () => startRetry(r.items.filter((_, i) => status(i) !== "ok"));
   document.getElementById("homeBtn").onclick = () => go({ name: "home" });
-  app.querySelectorAll("[data-see-map]").forEach(b => b.onclick = () => { // the Progress tab with that category's card open
-    homeTab = "progress"; pmOpen = b.dataset.seeMap; go({ name: "home" }, "push");
-    const t = app.querySelector(`[data-pm="${pmOpen}"]`);
+  app.querySelectorAll("[data-see-map]").forEach(b => b.onclick = () => { // the Progress tab, with that category's tile in view
+    homeTab = "progress"; go({ name: "home" }, "push");
+    const t = app.querySelector(`[data-cat-page="${b.dataset.seeMap}"]`);
     if (t) { t.scrollIntoView({ block: "center" }); t.focus({ preventScroll: true }); }
   });
+  wireCatPages({ ...view });
   document.getElementById("backHome").onclick = () => go({ name: "home" });
   app.querySelectorAll("[data-filter]").forEach(b => b.onclick = () => { reviewFilter = b.dataset.filter; renderResults(); });
   app.querySelectorAll("[data-learn]").forEach(b => b.onclick = () =>
