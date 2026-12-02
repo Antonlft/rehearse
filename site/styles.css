@@ -232,6 +232,55 @@ main { padding-block: 30px 48px; }
 .facts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13px; color: var(--muted); }
 .facts b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .test-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+/* Progress map (top of the Progress tab): streak strip, category tiles coloured by level, a card under the tapped group */
+.pm-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+.pm-stat { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 12px 14px; background: var(--tray); border: 1px solid var(--rule); border-radius: var(--radius); }
+.pm-stat b { font-size: 22px; font-weight: 600; line-height: 1.2; }
+.pm-label { font-size: 12.5px; color: var(--muted); }
+.pm-dots { display: flex; gap: 4px; margin-top: 2px; }
+.pm-dots i { flex: 1; max-width: 14px; aspect-ratio: 1; border-radius: 4px; background: var(--rule); }
+.pm-dots i.on { background: var(--good); }
+.pm-bar { margin-top: 4px; }
+.pm-bar i { background: var(--good); }
+.pm-intro { margin: 4px 0 0; font-size: 13.5px; }
+.pm-group { margin-top: 16px; }
+.pm-gname { margin: 0 0 6px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.pm-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+.pm-tile { display: flex; flex-direction: column; justify-content: space-between; gap: 4px; min-height: 64px; padding: 8px 10px; text-align: left; font: inherit; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--page); color: var(--ink); cursor: pointer; }
+.pm-name { font-size: 13px; font-weight: 600; line-height: 1.3; }
+.pm-sub { font-size: 11.5px; color: var(--muted); }
+.pm-tile.lv-1 { background: var(--amber-bg); border-color: var(--amber-line); }
+.pm-tile.lv-1 .pm-sub { color: var(--amber); }
+.pm-tile.lv-2 { background: var(--good-bg); border-color: var(--good-line); }
+.pm-tile.lv-2 .pm-sub { color: var(--good); }
+.pm-tile.lv-3 { background: var(--good); border-color: var(--good); color: var(--status-ink); }
+.pm-tile.lv-3 .pm-sub { color: var(--status-ink); }
+.pm-tile:hover { border-color: var(--navy); }
+.pm-tile:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.pm-tile[aria-expanded="true"] { box-shadow: 0 0 0 2px var(--navy); }
+.pm-detail { margin-top: 8px; padding: 14px 16px; border: 1px solid var(--rule-strong); border-radius: var(--radius); background: var(--page); }
+.pm-dhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.pm-dhead h4 { margin: 0; font-size: 15px; }
+.pm-badge { flex: none; padding: 2px 9px; border: 1px solid var(--rule-strong); border-radius: 999px; font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.pm-badge.lv-1 { background: var(--amber-bg); border-color: var(--amber-line); color: var(--amber); }
+.pm-badge.lv-2 { background: var(--good-bg); border-color: var(--good-line); color: var(--good); }
+.pm-badge.lv-3 { background: var(--good); border-color: var(--good); color: var(--status-ink); }
+.pm-facts { margin: 6px 0 0; font-size: 13px; }
+.pm-next { margin: 10px 0 12px; font-size: 14px; }
+.pm-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 16px 0 0; font-size: 12px; color: var(--muted); }
+.pm-legend i { display: inline-block; width: 10px; height: 10px; margin-right: 5px; vertical-align: -1px; border: 1px solid var(--rule-strong); border-radius: 3px; background: var(--page); }
+.pm-legend i.lv-1 { background: var(--amber-bg); border-color: var(--amber-ring); }
+.pm-legend i.lv-2 { background: var(--good-bg); border-color: var(--good); }
+.pm-legend i.lv-3 { background: var(--good); border-color: var(--good); }
+@media (max-width: 560px) {
+  .pm-strip { gap: 6px; }
+  .pm-stat { padding: 10px; }
+  .pm-stat b { font-size: 18px; }
+  .pm-label { font-size: 11.5px; }
+  .pm-stat > .pm-label:first-child { min-height: 2lh; } /* the numbers line up when a label takes two lines */
+  .pm-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pm-detail { padding: 12px; }
+}
 .stats { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; font-size: 13px; color: var(--muted); }
 .stats b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 34px 0 10px; flex-wrap: wrap; }

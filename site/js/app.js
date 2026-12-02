@@ -1140,11 +1140,108 @@ function renderBrowseTab() {
 // What a category "Practise" button will start, in words (shown on Categories; changed in the settings panel).
 const practiceSummary = () => `${onlyNew() ? "Up to 10 questions" : "10 questions"} · ${db.roundModes.practice === "learning" ? "no time limit" : onlyNew() ? "1 minute each" : "10 minutes"} · ${calcPref("practice", db.roundModes.practice === "learning") ? "calculator on" : "no calculator"}`;
 
-// Progress: your results only. Settings open in a side panel (the gear at the top right).
+/* Progress map, at the top of the Progress tab: a streak strip, then every category as a tile coloured by its level.
+   Saves nothing of its own: it's worked out from the answer log, sprints, paper LBOs and lesson sections read.
+   A category's level comes from its last 20 answers (first tries, not mistakes practice), so it rises as you improve:
+   Not started (no answers), Building (under 10 answers or under 60% right), Solid (60% or more),
+   Strong (80% or more over at least 20 answers). */
+const MAP_LEVELS = ["Not started", "Building", "Solid", "Strong"];
+const LEVEL_WINDOW = 20;
+let pmOpen = null; // the tile whose card is open (this visit only)
+const levelOf = (n, pct) => !n ? 0 : n < 10 || pct < 60 ? 1 : pct >= 80 && n >= 20 ? 3 : 2;
+function catLevel(cat) {
+  const recent = db.log.filter(e => isAnswer(e) && e.cat === cat && e.mode !== RETRY).slice(-LEVEL_WINDOW).map(e => !!e.ok);
+  const n = recent.length, ok = recent.filter(Boolean).length, pct = n ? Math.round(ok / n * 100) : null;
+  return { recent, n, ok, pct, lvl: levelOf(n, pct) };
+}
+// How many right answers in a row would lift a category to the next level (the last 20 keep sliding along).
+function rightToNext(recent, lvl) {
+  const w = recent.slice();
+  for (let k = 1; k <= LEVEL_WINDOW; k++) {
+    w.push(true); if (w.length > LEVEL_WINDOW) w.shift();
+    const n = w.length, pct = Math.round(w.filter(Boolean).length / n * 100);
+    if (levelOf(n, pct) > lvl) return k;
+  }
+  return null;
+}
+// Days with any practice: answers, sprints, paper LBOs or a lesson section opened (by this device's calendar).
+function activityDays() {
+  const days = new Set(), add = t => { if (typeof t === "number") days.add(todayKey(t)); };
+  db.log.forEach(e => isAnswer(e) && add(e.at));
+  db.sprints.forEach(s => add(s.at));
+  db.paperLbos.forEach(p => add(p.at));
+  Object.values(db.lessonRead).forEach(o => Object.values(o || {}).forEach(add));
+  return days;
+}
+// Days in a row up to today; today not done yet doesn't break it until the day is over.
+function dayStreak(days) {
+  const d = new Date();
+  if (!days.has(todayKey(d.getTime()))) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (days.has(todayKey(d.getTime()))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function progressMap() {
+  const days = activityDays(), streak = dayStreak(days);
+  const week = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
+  const weekOn = week.filter(d => days.has(todayKey(d.getTime()))).length;
+  const since = Date.now() - 7 * 864e5, recent = db.log.filter(e => isAnswer(e) && e.at >= since), recentOk = recent.filter(e => e.ok).length;
+  const levels = Object.fromEntries(CATEGORIES.map(c => [c.id, catLevel(c.id)]));
+  const strong = CATEGORIES.filter(c => levels[c.id].lvl === 3).length;
+  const tile = c => {
+    const L = levels[c.id], q = hasQuestions(c.id);
+    const sub = !q && !L.n ? "Lesson only" : L.n < 10 && L.n ? `${L.ok} of ${L.n} right · ${MAP_LEVELS[L.lvl]}` : L.n ? `${L.pct}% · ${MAP_LEVELS[L.lvl]}` : "Not started";
+    return `<button type="button" class="pm-tile lv-${L.lvl}" data-pm="${c.id}" aria-expanded="${pmOpen === c.id}" aria-controls="pmd-${c.group}">
+      <span class="pm-name">${esc(c.name)}</span><span class="pm-sub">${sub}</span></button>`;
+  };
+  const detail = c => {
+    const L = levels[c.id], q = hasQuestions(c.id), l = Lessons.all[c.id], hasLesson = l && l.status !== "stub";
+    const secs = hasLesson ? secTitles(l) : [], read = secs.filter(t => isRead(c.id, t)).length;
+    const k = L.lvl && L.lvl < 3 ? rightToNext(L.recent, L.lvl) : null;
+    const next = !q ? "No practice questions in this category yet: read the lesson for now."
+      : L.lvl === 0 ? `Practise a round to get your first level${hasLesson ? ", or read the lesson first" : ""}.`
+      : L.lvl === 3 ? "Keep it there: a run of wrong answers brings it down, and spaced repetition brings these questions back."
+      : k ? `${k} more right answer${k > 1 ? "s" : ""} in a row to reach ${MAP_LEVELS[L.lvl + 1]}.` : `Keep practising to reach ${MAP_LEVELS[L.lvl + 1]}.`;
+    const facts = [L.n ? `${L.pct}% right in your last ${L.n} answer${L.n > 1 ? "s" : ""}` : q ? "No answers yet" : "",
+      secs.length ? `lesson sections read: ${read} of ${secs.length}` : ""].filter(Boolean).join(" · ");
+    return `<div class="pm-detail-in">
+        <div class="pm-dhead"><h4>${esc(c.name)}</h4><span class="pm-badge lv-${L.lvl}">${MAP_LEVELS[L.lvl]}</span></div>
+        ${facts ? `<p class="muted pm-facts">${facts}</p>` : ""}
+        ${L.n ? `<span class="bar pm-bar"><i style="width:${L.pct}%"></i></span>` : ""}
+        <p class="pm-next">${next}</p>
+        <div class="tile-actions">${q ? actionButtons(c.id, "Practise", true) : ""}${hasLesson ? `<button class="btn" type="button" data-learn="${c.id}">Read the lesson</button>` : ""}</div>
+      </div>`;
+  };
+  return `
+    <section class="pm-strip" aria-label="Your streak and this week">
+      <div class="pm-stat"><span class="pm-label">Day streak</span><b>${streak} day${streak === 1 ? "" : "s"}</b>
+        <span class="pm-dots" role="img" aria-label="Practised on ${weekOn} of the last 7 days">${week.map(d => `<i class="${days.has(todayKey(d.getTime())) ? "on" : ""}" title="${d.toLocaleDateString(undefined, { weekday: "long" })}"></i>`).join("")}</span></div>
+      <div class="pm-stat"><span class="pm-label">Categories strong</span><b>${strong} of ${CATEGORIES.length}</b>
+        <span class="bar pm-bar"><i style="width:${Math.round(strong / CATEGORIES.length * 100)}%"></i></span></div>
+      <div class="pm-stat"><span class="pm-label">Answers, last 7 days</span><b>${recent.length}</b>
+        <span class="pm-label">${recent.length ? `${recentOk} right` : "Practise to fill this in"}</span></div>
+    </section>
+    <section class="card settings-card pm-card">
+      <h2>Your map</h2>
+      <p class="muted pm-intro">Each category's level comes from your last 20 answers in it. Tap one to see what's next.</p>
+      ${GROUPS.map(g => {
+        const cats = CATEGORIES.filter(c => c.group === g.id).sort(byName);
+        const open = cats.find(c => c.id === pmOpen);
+        return `<div class="pm-group">
+          <h3 class="pm-gname">${esc(g.name)}</h3>
+          <div class="pm-row">${cats.map(tile).join("")}</div>
+          <div class="pm-detail" id="pmd-${g.id}"${open ? "" : " hidden"}>${open ? detail(open) : ""}</div>
+        </div>`;
+      }).join("")}
+      <p class="pm-legend">${MAP_LEVELS.map((l, i) => `<span><i class="lv-${i}"></i>${l}${i === 1 ? " · under 60%" : i === 2 ? " · 60–79%" : i === 3 ? " · 80%+ over 20 answers" : ""}</span>`).join("")}</p>
+    </section>`;
+}
+// Progress: the map above, then your results. Settings open in a side panel (the gear at the top right).
 function renderProgressTab() {
   const t = db.totals.mixed, hist = db.history.mixed || [];
   const sp = db.sprints.length, pl = db.paperLbos[db.paperLbos.length - 1];
   return `
+    ${progressMap()}
     <section class="card settings-card">
       <h2>Financial aptitude test</h2>
       ${t ? `<div class="stats first">
@@ -1291,6 +1388,12 @@ function wireHome() {
     document.querySelector(`[data-home-tab="${homeTab}"]`).focus();
   });
   app.querySelectorAll("[data-settings]").forEach(b => b.onclick = openSettings);
+  app.querySelectorAll("[data-pm]").forEach(b => b.onclick = () => { // a map tile opens (or closes) its card under its group
+    pmOpen = pmOpen === b.dataset.pm ? null : b.dataset.pm;
+    const y = scrollY; renderHome(); scrollTo(0, y);
+    const t = app.querySelector(`[data-pm="${b.dataset.pm}"]`); t.focus({ preventScroll: true });
+    if (pmOpen) { const d = document.getElementById(t.getAttribute("aria-controls")), r = d.getBoundingClientRect(); if (r.bottom > innerHeight) d.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+  });
   app.querySelectorAll("[data-fold]").forEach(d => d.ontoggle = () => { if (d.open) browseOpen.add(d.dataset.fold); else browseOpen.delete(d.dataset.fold); });
   app.querySelectorAll("[data-lfold]").forEach(d => d.ontoggle = () => { if (d.open) lessonsOpen.add(d.dataset.lfold); else lessonsOpen.delete(d.dataset.lfold); });
   app.querySelectorAll("[data-glossary]").forEach(b => b.onclick = () => go({ name: "glossary", back: { name: "home" } }));
