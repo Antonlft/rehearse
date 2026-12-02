@@ -832,7 +832,7 @@ function render() {
   else if (view.name === "interviews") renderInterviews();
   else if (view.name === "interview") renderInterview();
   else if (view.name === "interviewEdit") renderInterviewEdit();
-  else if (view.name === "search") renderSearch();
+  else if (view.name === "search") { view = view.back || { name: "home" }; render(); openSearch(); } // search is now a pop-up over the page
   else renderHome();
 }
 
@@ -3867,50 +3867,113 @@ function searchSnippet(text, q) {
   for (const w of words.sort((x, y) => y.length - x.length)) h = h.replace(new RegExp(`(^|[^A-Za-z0-9>])(${reEsc(esc(w))}[A-Za-z0-9]*)`, "gi"), "$1<b>$2</b>");
   return (a > 0 ? "… " : "") + h + (b < text.length ? " …" : "");
 }
-function renderSearch() {
-  const back = view.back || { name: "home" };
-  meta.innerHTML = `<button class="link" id="backLink" type="button">Back</button>`;
-  app.innerHTML = `
-    <div class="page-head">
-      <h1>Search</h1>
-      <p>Lessons, formulas and the glossary. Practice questions aren't searched, so nothing gives an answer away.</p>
-    </div>
-    <div class="gl-search">
-      <label class="style-label" for="siteSearch">Search</label>
-      <input id="siteSearch" class="typed-input" type="search" placeholder="e.g. WACC or free cash flow" autocomplete="off" spellcheck="false">
-      <span class="muted" id="srCount" aria-live="polite"></span>
-    </div>
-    <div id="srList"></div>`;
-  const input = document.getElementById("siteSearch"), list = document.getElementById("srList"), count = document.getElementById("srCount");
-  const GROUPS_SR = [["lesson", "Lessons"], ["formula", "Formulas"], ["glossary", "Glossary"]];
-  const MAX = 25;
-  let hits = [];
-  const draw = () => {
-    const q = input.value.trim();
-    view.q = q;
-    hits = q ? searchSite(q) : [];
-    count.textContent = q ? `${hits.length} result${hits.length === 1 ? "" : "s"}` : "";
-    if (!q) { list.innerHTML = ""; return; }
-    if (!hits.length) { list.innerHTML = `<p class="muted">Nothing matches “${esc(q)}”. Try fewer words, or the full name of an acronym.</p>`; return; }
-    list.innerHTML = GROUPS_SR.map(([type, name]) => {
-      const g = hits.filter(d => d.type === type);
-      if (!g.length) return "";
-      return `<section class="sr-group"><h2 class="gl-letter">${name} <span class="muted">${g.length}</span></h2>
-        ${g.slice(0, MAX).map(d => `<button type="button" class="sr-hit" data-i="${hits.indexOf(d)}">
-          <span class="sr-title">${esc(d.title)}<span class="muted"> · ${esc(d.sub)}</span></span>
-          <span class="sr-snip">${searchSnippet(d.text, q)}</span></button>`).join("")}
-        ${g.length > MAX ? `<p class="muted sr-more">${g.length - MAX} more: add a word to narrow the search.</p>` : ""}
-      </section>`;
-    }).join("");
-    list.querySelectorAll("[data-i]").forEach(b => b.onclick = () => go({ ...hits[+b.dataset.i].to, back: { name: "search", q: input.value.trim(), back } }));
-  };
-  input.oninput = draw;
-  if (view.q) input.value = view.q;
-  draw();
+/* Search: a pop-up in the middle of the screen, over whatever page you're on, opened from Search at the top or "/"
+   (hidden during timed rounds). Finds lessons, formulas and the glossary, never practice questions. Clicking a result
+   goes there; clicking outside, Esc or ✕ closes it and leaves the page as it was. ↑/↓ move through the results and
+   Enter opens one (in the box, Enter opens the first). The last search stays in the box for this visit only. */
+let searchOpen = false, srQuery = "", srFocus = null, srHits = [];
+const SR_EXAMPLES = ["WACC", "Free cash flow", "Accretion", "Net debt"];
+const searchRoot = document.createElement("div");
+searchRoot.id = "searchRoot";
+document.body.appendChild(searchRoot);
+function openSearch() {
+  if (searchOpen) return document.getElementById("siteSearch")?.focus();
+  if (view.name === "quiz" || (view.name === "sprint" && !view.overview && !view.result)) return;
+  if (settingsOpen) closeSettings();
+  glHide();
+  searchOpen = true; srFocus = document.activeElement;
+  searchRoot.innerHTML = `
+    <div class="sr-scrim" id="srScrim"></div>
+    <div class="sr-pop" role="dialog" aria-modal="true" aria-label="Search lessons, formulas and the glossary">
+      <div class="sr-head">
+        <svg class="sr-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+        <input id="siteSearch" class="sr-input" type="search" placeholder="Search lessons, formulas, glossary" aria-label="Search lessons, formulas and the glossary" autocomplete="off" spellcheck="false" enterkeyhint="go">
+        <button class="set-close" id="srClose" type="button" aria-label="Close search" title="Close (Esc)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <p class="sr-count" id="srCount" aria-live="polite"></p>
+      <div class="sr-body" id="srList"></div>
+    </div>`;
+  document.body.classList.add("set-locked"); // the page behind doesn't scroll (shared with the settings panel)
+  if (searchBtn) searchBtn.setAttribute("aria-expanded", "true");
+  document.getElementById("srScrim").onclick = () => closeSearch();
+  document.getElementById("srClose").onclick = () => closeSearch();
+  const input = document.getElementById("siteSearch");
+  input.value = srQuery;
+  input.oninput = drawSearch;
+  drawSearch();
+  requestAnimationFrame(() => searchRoot.classList.add("open")); // fade in
   input.focus();
-  document.getElementById("backLink").onclick = () => go(back);
+  input.select(); // a last search is selected, so typing replaces it
 }
-const openSearch = () => { if (view.name !== "search") go({ name: "search", back: { ...view } }); else document.getElementById("siteSearch")?.focus(); };
+function closeSearch(restoreFocus = true) {
+  if (!searchOpen) return;
+  searchOpen = false; srHits = [];
+  searchRoot.classList.remove("open");
+  searchRoot.innerHTML = "";
+  document.body.classList.remove("set-locked");
+  if (searchBtn) searchBtn.setAttribute("aria-expanded", "false");
+  if (restoreFocus) {
+    if (srFocus && srFocus !== document.body && srFocus.isConnected) srFocus.focus();
+    else if (searchBtn && !searchBtn.hidden) searchBtn.focus();
+  }
+  srFocus = null;
+}
+// Goes to a result; Back on that page returns to the page you searched from.
+function openHit(d) { const back = { ...view }; closeSearch(false); go({ ...d.to, back }); }
+function drawSearch() {
+  const input = document.getElementById("siteSearch"), list = document.getElementById("srList"), count = document.getElementById("srCount");
+  if (!input) return;
+  srQuery = input.value;
+  const q = srQuery.trim();
+  const hits = srHits = q ? searchSite(q) : [];
+  count.textContent = q ? `${hits.length} result${hits.length === 1 ? "" : "s"}` : "";
+  list.scrollTop = 0;
+  if (!q) {
+    list.innerHTML = `<div class="sr-start">
+        <p class="muted">Lessons, formulas and the glossary. Practice questions aren't searched, so nothing gives an answer away.</p>
+        <div class="sr-try"><span class="muted">Try</span>${SR_EXAMPLES.map(w => `<button type="button" class="fs-chip sr-chip" data-try="${esc(w)}">${esc(w)}</button>`).join("")}</div>
+      </div>`;
+    list.querySelectorAll("[data-try]").forEach(b => b.onclick = () => { input.value = b.dataset.try; drawSearch(); input.focus(); });
+    return;
+  }
+  if (!hits.length) { list.innerHTML = `<p class="muted sr-none">Nothing matches “${esc(q)}”. Try fewer words, or the full name of an acronym.</p>`; return; }
+  const MAX = 25;
+  list.innerHTML = [["lesson", "Lessons"], ["formula", "Formulas"], ["glossary", "Glossary"]].map(([type, name]) => {
+    const g = hits.filter(d => d.type === type);
+    if (!g.length) return "";
+    return `<section class="sr-group"><h2 class="gl-letter">${name} <span class="muted">${g.length}</span></h2>
+      ${g.slice(0, MAX).map(d => `<button type="button" class="sr-hit" data-i="${hits.indexOf(d)}">
+        <span class="sr-title">${esc(d.title)}<span class="muted"> · ${esc(d.sub)}</span></span>
+        <span class="sr-snip">${searchSnippet(d.text, q)}</span></button>`).join("")}
+      ${g.length > MAX ? `<p class="muted sr-more">${g.length - MAX} more: add a word to narrow the search.</p>` : ""}
+    </section>`;
+  }).join("");
+  list.querySelectorAll("[data-i]").forEach(b => b.onclick = () => openHit(srHits[+b.dataset.i]));
+}
+// Keys inside the pop-up: ↑/↓ between the box and the results, Enter in the box opens the first result, Tab stays inside.
+document.addEventListener("keydown", e => {
+  if (!searchOpen || modalRoot.innerHTML) return;
+  const input = document.getElementById("siteSearch");
+  if (!input) return;
+  const items = [...searchRoot.querySelectorAll(".sr-hit, .sr-chip")];
+  const at = document.activeElement;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    const i = items.indexOf(at);
+    if (at !== input && i < 0) return;
+    e.preventDefault();
+    const n = at === input ? (e.key === "ArrowDown" ? 0 : -1) : i + (e.key === "ArrowDown" ? 1 : -1);
+    if (n < 0) input.focus();
+    else if (n < items.length) items[n].focus();
+  } else if (e.key === "Enter" && at === input && srHits.length) {
+    e.preventDefault();
+    openHit(srHits[0]);
+  } else if (e.key === "Tab") {
+    const f = [input, document.getElementById("srClose"), ...items].filter(el => el && el.offsetParent !== null);
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && at === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && at === last) { e.preventDefault(); first.focus(); }
+  }
+});
 
 /* Lessons: one page per category (content in site/lessons/<category>.js) */
 const LESSON_STATUS = { stub: "Not written yet", draft: "Draft", reviewed: "Reviewed" };
@@ -4171,7 +4234,11 @@ function closeModal() {
 document.addEventListener("keydown", e => {
   if (e.target.closest?.(".calc")) return; // typing or tapping in the calculator never triggers quiz shortcuts
   if (e.target.matches?.("input[type=text], textarea")) return; // nor does typing a typed answer
-  if (e.key === "Escape") return modalRoot.innerHTML ? closeModal() : closeSettings(); // a confirmation box closes first, then the settings panel
+  if (e.key === "Escape") { // a confirmation box closes first, then the search pop-up or the settings panel
+    if (modalRoot.innerHTML) return closeModal();
+    if (searchOpen) { e.preventDefault(); return closeSearch(); }
+    return closeSettings();
+  }
   if (view.name !== "quiz" || modalRoot.innerHTML || e.metaKey || e.ctrlKey || e.altKey) return;
   const at = db.attempts[view.mode];
   if (!at || !view.live) return;
