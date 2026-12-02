@@ -807,6 +807,9 @@ button.way-main:focus-visible { outline: 2px solid var(--navy); outline-offset: 
 /* Home: section tabs (same pill pattern as the other selectors, a little larger, full width on phones) */
 .home-tabs { display: flex; justify-content: center; margin: -8px 0 24px; } /* the first thing on the home page: no title above it (what Rehearse is lives on the welcome page) */
 .home-tabs .seg { display: flex; width: fit-content; max-width: 100%; }
+/* Home tabs built as lists read best in a narrower column; the grid tabs (Lessons, Interviews, Progress) use the full width */
+.home-practice { max-width: 760px; margin-inline: auto; }
+.home-browse { max-width: 860px; margin-inline: auto; }
 .home-tabs .seg button { padding: 6px 16px; font-size: 13px; line-height: 1.25; }
 .home-tabs .tab-short { display: none; }
 @media (max-width: 520px) {

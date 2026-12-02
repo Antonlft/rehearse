@@ -1045,7 +1045,7 @@ function renderHome() {
         ${HOME_TABS.map(([v, l, short]) => `<button type="button" data-home-tab="${v}" aria-pressed="${homeTab === v}" aria-label="${esc(l)}"><span class="tab-full">${esc(l)}</span><span class="tab-short" aria-hidden="true">${esc(short)}</span></button>`).join("")}
       </div>
     </nav>
-    ${body}`;
+    <div class="home-pane home-${homeTab}">${body}</div>`;
   wireHome();
 }
 
