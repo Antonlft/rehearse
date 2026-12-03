@@ -706,6 +706,23 @@ sup { font-size: 0.72em; line-height: 0; vertical-align: super; }
 .mb-icon { width: 14px; height: 14px; flex: none; }
 .lesson .mblock p { max-width: 52ch; margin: 0; } /* about 70 characters a line, easy to read; formulas keep the full width */
 .lesson .mblock .mb-eq { max-width: none; }
+/* Lesson formulas: formula sheet rows. The name comes first in blue; the right side breaks only between its terms (never
+   inside a bracket or fraction), with continuation lines indented. On a phone the right side starts on its own line. */
+.mb-eq .fs-row { display: block; padding-left: 1.4em; text-indent: -1.4em; }
+.mb-eq .fs-row * { text-indent: 0; }
+.mb-eq .fs-lhs { font-weight: 600; color: var(--navy); text-align: left; }
+.mb-eq .fs-rel { margin: 0 0.3em; color: var(--muted); }
+.mb-eq .fs-lhs, .mb-eq .fs-rel, .mb-eq .fs-rhs { display: inline; padding-left: 0; margin-top: 0; }
+.mb-eq .fs-full { padding-left: 1.4em; }
+/* A term moves to the next line whole; only a term wider than the whole line breaks inside (at its spaces). */
+.mb-eq .nw { display: inline-block; max-width: 100%; }
+@media (max-width: 520px) {
+  .lesson .mblock .mb-eq { font-size: 15px; }
+  .mb-eq .fs-row { padding-left: 0; text-indent: 0; }
+  .mb-eq .fs-lhs, .mb-eq .fs-rel { display: inline; }
+  .mb-eq .fs-rhs { display: block; padding-left: 14px; margin-top: 2px; }
+  .mb-eq .fs-full { padding-left: 0; }
+}
 .mb-text { font-size: 14px; line-height: 1.55; }
 .mb-eq { font-size: 16px; font-weight: 500; line-height: 1.5; display: grid; gap: 8px; }
 .mb-line { display: block; }

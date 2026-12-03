@@ -2867,9 +2867,6 @@ const leadLine = line => {
   const m = LEAD.exec(line);
   return m && m[1].split(/\s+/).length <= 7 ? `<b class="mb-lead">${rich(m[1])}:</b> ${rich(line.slice(m[0].length))}` : rich(line);
 };
-// In formula blocks, a fractional power such as ^(1/n) is shown as a small stacked fraction, like the formula's other fractions.
-const eqLine = line => rich(line).replace(/<sup>([^<\/]+)\/([^<\/]+)<\/sup>/g,
-  '<sup class="sup-frac"><span class="frac"><span class="frac-n">$1</span><span class="frac-d">$2</span></span></sup>');
 // Two more shapes in those blocks: a line that is only a short label ("Steady cash flows:") stands alone in bold, and a
 // line starting "• " is a bullet, e.g. the answer to the label above it.
 const LABEL_ONLY = /^([A-Z][^:=.÷×+−]{0,60}):$/;
@@ -2902,7 +2899,7 @@ function markRead(cat, title, d) {
 function methodHtml(items, cat) {
   const block = b => `<div class="mblock mb-${esc(b.kind)}">
       <span class="mb-label">${mbIcon(b.kind)}${esc(Lessons.BLOCKS[b.kind] || b.kind)}${b.title ? ` · ${esc(b.title)}` : ""}</span>
-      ${b.kind === "formula" ? `<p class="mb-eq">${b.text.split("\n").map(line => `<span class="mb-line">${eqLine(line)}</span>`).join("")}</p>`
+      ${b.kind === "formula" ? `<div class="mb-eq">${b.text.split("\n").map(line => fsRow(line, true)).join("")}</div>`
         : b.numbered ? `<ol class="mb-text mb-ol">${b.text.split("\n").map(line => `<li class="mb-line">${LEAD_KINDS.has(b.kind) ? leadLine(line) : rich(line)}</li>`).join("")}</ol>` // parts in a set order, e.g. a document's sections
         : `<p class="mb-text">${b.text.split("\n").map(line => textLine(b.kind, line)).join("")}</p>`}
       ${b.note ? `<p class="mb-note">${b.note.split("\n").map(line => `<span class="mb-line">${rich(line)}</span>`).join("")}</p>` : ""}
@@ -3081,28 +3078,37 @@ function fsSplit(line) {
 }
 // A right-hand side as pieces that may wrap only between them: a new piece starts at each top-level " + " or " − ".
 // Short pieces (up to 40 characters as shown) never break inside; longer ones may, but never inside their brackets or fractions.
-function fsRhs(s) {
+// gl: mark glossary terms too (lessons; the formula sheet and panel leave them plain).
+// Split before each top-level operator in ops (outside brackets and fractions), keeping the operator with what follows.
+function fsSplitAt(s, ops) {
   const parts = [];
   let depth = 0, start = 0;
   for (let i = 0; i < s.length; i++) {
     const ch = s[i];
     if (ch === "(" || ch === "[" || (ch === "{" && s[i + 1] === "{")) depth++;
     else if (ch === ")" || ch === "]" || (ch === "}" && s[i + 1] === "}")) depth--;
-    else if (!depth && (ch === "+" || ch === "−") && s[i - 1] === " " && s[i + 1] === " " && i > 1) { parts.push(s.slice(start, i - 1)); start = i; }
+    else if (!depth && ops.includes(ch) && s[i - 1] === " " && s[i + 1] === " " && i > 1) { parts.push(s.slice(start, i - 1)); start = i; }
   }
   parts.push(s.slice(start));
-  const eq = t => mathify(esc(t)).replace(/<sup>([^<\/]+)\/([^<\/]+)<\/sup>/g,
+  return parts;
+}
+function fsRhs(s, gl = false) {
+  const parts = fsSplitAt(s, "+−");
+  const eq = t => mathify(gl ? glossify(esc(t)) : esc(t)).replace(/<sup>([^<\/]+)\/([^<\/]+)<\/sup>/g,
     '<sup class="sup-frac"><span class="frac"><span class="frac-n">$1</span><span class="frac-d">$2</span></span></sup>');
   const keep = t => t.replace(/\[[^\]]*\]|\([^()]*(?:\([^()]*\)[^()]*)*\)/g, m => `\u0000${m}\u0001`); // mark top-level bracket groups
   const shown = t => t.replace(/\{\{(.+?) \/\/ (.+?)\}\}/g, (m, a, b) => a.length > b.length ? a : b).length; // a fraction is as wide as its longer line
-  return parts.map(p => shown(p) <= 40 ? `<span class="nw">${eq(p)}</span>`
-    : eq(keep(p)).replace(/\u0000/g, '<span class="nw">').replace(/\u0001/g, "</span>")).join(" ");
+  const kept = p => eq(keep(p)).replace(/\u0000/g, '<span class="nw">').replace(/\u0001/g, "</span>");
+  // In lessons a longer piece is kept whole too when it fits on a line (it drops to its own line); if it doesn't, it
+  // breaks before a top-level × or ÷ first, and never inside its brackets.
+  const long = p => `<span class="nw">${fsSplitAt(p, "×÷").map(q => shown(q) <= 40 ? `<span class="nw">${eq(q)}</span>` : kept(q)).join(" ")}</span>`;
+  return parts.map(p => shown(p) <= 40 ? `<span class="nw">${eq(p)}</span>` : gl ? long(p) : kept(p)).join(" ");
 }
-function fsRow(line) {
-  const sp = fsSplit(line);
-  if (sp) return `<div class="fs-row"><span class="fs-lhs">${mathify(esc(sp[0]))}</span><span class="fs-rel">${sp[1]}</span><span class="fs-rhs">${fsRhs(sp[2])}</span></div>`;
+function fsRow(line, gl = false) {
+  const sp = fsSplit(line), t = x => mathify(gl ? glossify(esc(x)) : esc(x));
+  if (sp) return `<div class="fs-row"><span class="fs-lhs">${t(sp[0])}</span><span class="fs-rel">${sp[1]}</span><span class="fs-rhs">${fsRhs(sp[2], gl)}</span></div>`;
   const m = /^([A-Z][^:]{0,40}):\s+(.*)$/.exec(line); // "Scheme: …" style lines, or a relation such as ≈ already handled above
-  return `<div class="fs-row fs-full">${m ? `<b>${esc(m[1])}:</b> ${mathify(esc(m[2]))}` : fsRhs(line)}</div>`;
+  return `<div class="fs-row fs-full">${m ? `<b>${esc(m[1])}:</b> ${t(m[2])}` : fsRhs(line, gl)}</div>`;
 }
 
 // Search text: lower case, letters and numbers only, single spaces.
@@ -3122,7 +3128,7 @@ function renderFormulas() {
         const find = " " + fsWords([c.name, name, b.text, b.note || ""].join(" ")) + " ";
         items.push(`<div class="fs-item" data-find="${esc(find)}">
           ${name ? `<h4 class="fs-name">${esc(name)}</h4>` : ""}
-          <div class="fs-rows">${b.text.split("\n").map(fsRow).join("")}</div>
+          <div class="fs-rows">${b.text.split("\n").map(l => fsRow(l)).join("")}</div>
           ${b.note ? `<p class="fs-note">${mathify(esc(b.note))}</p>` : ""}
         </div>`);
       }
@@ -4685,7 +4691,7 @@ function openLessonFormulas(cat) {
           ${g.title || groups.length > 1 ? `<div class="fx-ghead"><h3>${esc(g.title || "Introduction")}</h3>${accordion && g.sec >= 0 ? `<button class="link" type="button" data-fx-sec="${g.sec}">Go to section</button>` : ""}</div>` : ""}
           ${g.items.map(b => `<div class="fs-item">
             ${b.title ? `<h4 class="fs-name">${esc(b.title)}</h4>` : ""}
-            <div class="fs-rows">${b.text.split("\n").map(fsRow).join("")}</div>
+            <div class="fs-rows">${b.text.split("\n").map(l => fsRow(l)).join("")}</div>
             ${b.note ? `<p class="fs-note">${mathify(esc(b.note))}</p>` : ""}
           </div>`).join("")}
         </section>`).join("")}
