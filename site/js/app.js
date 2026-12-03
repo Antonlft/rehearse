@@ -917,6 +917,8 @@ function render() {
   else if (view.name === "welcome") renderWelcome();
   else if (view.name === "search") { view = view.back || { name: "home" }; render(); openSearch(); } // search is now a pop-up over the page
   else renderHome();
+  // During a test the footer is hidden and, on a phone, Previous / Next / Mark sit in a bar fixed to the bottom.
+  document.body.classList.toggle("in-quiz", view.name === "quiz");
 }
 
 /* Round setup */
@@ -1892,10 +1894,12 @@ function renderQuiz() {
       </div>` : ""}`}
       ${confNeeded(at, at.cur) && !revealed ? confBar(at, at.cur) : ""}
       ${confNeeded(at, at.cur) && revealed ? `<p class="conf-note">You said: <b>${esc(confLabel(confOf(at, at.cur)))}</b>.${confOf(at, at.cur) === "sure" && !grade(it, ans).ok ? " A confident mistake: worth reviewing first, because it's the one you'd repeat in an interview." : ""}</p>` : ""}
-      <div class="actions">
-        <button class="btn" id="prevBtn" type="button" ${at.cur === 0 ? "disabled" : ""}>Previous</button>
-        <button class="btn primary" id="nextBtn" type="button" ${at.cur === n - 1 ? "disabled" : ""}>Next</button>
-        <button class="btn mark ${at.marked[at.cur] ? "on" : ""}" id="markBtn" type="button" aria-pressed="${at.marked[at.cur]}">${at.marked[at.cur] ? "Marked for review" : "Mark for review"}</button>
+      <div class="actions q-actions">
+        <div class="q-nav">
+          <button class="btn" id="prevBtn" type="button" ${at.cur === 0 ? "disabled" : ""}>Previous</button>
+          <button class="btn primary" id="nextBtn" type="button" ${at.cur === n - 1 ? "disabled" : ""}>Next</button>
+          <button class="btn mark ${at.marked[at.cur] ? "on" : ""}" id="markBtn" type="button" aria-pressed="${at.marked[at.cur]}" aria-label="${at.marked[at.cur] ? "Marked for review" : "Mark for review"}">${at.marked[at.cur] ? "Marked" : "Mark"}<span class="mk-long"> for review</span></button>
+        </div>
         ${at.calc ? `<button class="btn" id="calcBtn" type="button" aria-controls="calcPanel" aria-expanded="${CalcUI.isOpen()}">Calculator</button>` : ""}
         <span class="spacer"></span>
         <button class="btn" id="submitBtn" type="button">Submit test</button>
