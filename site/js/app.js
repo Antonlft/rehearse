@@ -938,11 +938,11 @@ function render() {
 // see them in full. The choice lasts until the page is closed; nothing is saved.
 let setupFullDesc = null;
 function renderSetup() {
-  meta.innerHTML = `<button class="link" id="backHome" type="button">Home</button>`;
+  meta.innerHTML = `<button class="link" id="backHome" type="button">Back</button>`;
   const sel = new Set(selectedCats()), fullDesc = setupFullDesc ?? !db.totals.mixed;
   const descLabel = full => full ? "Shorter descriptions" : "Show full descriptions";
   app.innerHTML = `
-    <div class="title-row"><div><h1>Financial aptitude test</h1><p>Set up your round</p></div></div>
+    <header class="page-head"><p class="lh-kicker">Practice</p><h1>Financial aptitude test</h1><p>Set up your round: the categories, the mode and the calculator.</p></header>
     <section class="card setup${fullDesc ? "" : " short-desc"}" id="setupCard">
       <div class="setup-head">
         <div><h2>Choose your categories</h2><p class="muted">Untick anything that isn't relevant to you. Your choice is remembered for next time.</p></div>
@@ -1006,7 +1006,7 @@ function renderSetup() {
   document.getElementById("noneBtn").onclick = () => { boxes.forEach(b => b.checked = false); sync(); };
   app.querySelectorAll("[data-only]").forEach(l => l.onclick = () => { boxes.forEach(b => b.checked = b.dataset.group === l.dataset.only); sync(); });
   document.getElementById("cancelBtn").onclick = () => go({ name: "home" });
-  document.getElementById("backHome").onclick = () => go({ name: "home" });
+  document.getElementById("backHome").onclick = () => go(view.back || { name: "home" });
   goBtn.onclick = () => {
     const ids = chosen();
     db.excluded = CATEGORIES.map(c => c.id).filter(id => !ids.includes(id));
@@ -2555,7 +2555,7 @@ function renderReport() {
   const anyData = rows.some(([, c]) => c.n);
   const traps = Object.entries(d.traps).sort((a, b) => b[1] - a[1]);
   app.innerHTML = `
-    <div class="title-row"><div><h1>Your weak spots</h1><p>Based on your last ${d.answers} answers · mistakes practice isn't counted in accuracy</p></div></div>
+    <header class="page-head"><p class="lh-kicker">Progress</p><h1>Your weak spots</h1><p>Based on your last ${d.answers} answers · mistakes practice isn't counted in accuracy</p></header>
     ${insightsBox(false)}
     <div class="section-head"><h2>By category</h2><p>Readiness from your last ${Readiness.WINDOW} answers in each category · worst first</p></div>
     ${anyData ? `<div class="table-wrap"><table class="report-table readiness-table">
@@ -2708,9 +2708,9 @@ function renderSprintOverview() {
   const answered = recent.reduce((s, r) => s + r.answered, 0), right = recent.reduce((s, r) => s + r.ok, 0);
   const kinds = Object.keys(Sprint.KINDS).sort((a, b) => (sprintPct(long[a]) ?? 101) - (sprintPct(long[b]) ?? 101));
   const badge = k => { const p = sprintPct(long[k]); return p == null ? ["none", "Not tried yet"] : [p >= 80 ? "good" : p >= 50 ? "mid" : "bad", `${p}%`]; };
-  meta.innerHTML = `<button class="link" id="sprintHome" type="button">Home</button>`;
+  meta.innerHTML = `<button class="link" id="sprintHome" type="button">Back</button>`;
   app.innerHTML = `
-    <div class="title-row"><div><h1>Mental maths sprint</h1><p>Quick sums against the clock, without a calculator</p></div></div>
+    <header class="page-head"><p class="lh-kicker">Interview prep</p><h1>Mental maths sprint</h1><p>Quick sums against the clock, without a calculator.</p></header>
     <section class="card sprint-intro">
       <h2 class="sprint-h first">How it works</h2>
       <ul class="sprint-rules">
@@ -2742,7 +2742,7 @@ function renderSprintOverview() {
       <button class="btn lg" id="sprintBack" type="button">Back</button>
     </div>`;
   document.getElementById("sprintStart").onclick = startSprint;
-  document.getElementById("sprintHome").onclick = document.getElementById("sprintBack").onclick = () => go({ name: "home" });
+  document.getElementById("sprintHome").onclick = document.getElementById("sprintBack").onclick = () => go(view.back || { name: "home" });
   wireSprintChart(runs.slice(-20));
 }
 
@@ -2825,9 +2825,9 @@ function renderSprintResults() {
       <span><span class="sp-q">${esc(m.q)}</span>
       <span class="sp-a">${m.given == null ? "Skipped" : `You: <b class="${m.ok ? "ok" : "no"}">${esc(m.given)}</b>`}${m.ok ? "" : ` · Answer: <b class="ok">${esc(m.answer)}</b>`}</span></span>
     </li>`;
-  meta.innerHTML = `<button class="link" id="sprintHome" type="button">Home</button>`;
+  meta.innerHTML = `<button class="link" id="sprintHome" type="button">Back</button>`;
   app.innerHTML = `
-    <div class="title-row"><div><h1>Mental maths sprint</h1><p>Results</p></div></div>
+    <header class="page-head"><p class="lh-kicker">Interview prep</p><h1>Mental maths sprint</h1><p>Results of this sprint.</p></header>
     <section class="card sprint-result">
       <p class="sprint-big"><b>${r.ok}</b> right${newBest ? ` <span class="pill ok">New personal best</span>` : ""}</p>
       <ul class="facts">
@@ -2854,7 +2854,7 @@ function renderSprintResults() {
       <button class="btn lg" id="sprintBack" type="button">Back</button>
     </div>`;
   document.getElementById("sprintAgain").onclick = startSprint;
-  document.getElementById("sprintHome").onclick = document.getElementById("sprintBack").onclick = () => go({ name: "home" });
+  document.getElementById("sprintHome").onclick = document.getElementById("sprintBack").onclick = () => go({ name: "sprint", overview: true }); // back to the sprint page
   wireSprintChart(db.sprints.slice(-20));
 }
 
@@ -3163,9 +3163,10 @@ function renderFormulas() {
   app.innerHTML = `
     <div class="fs-page${fsNotes ? "" : " fs-bare"}">
       <div class="page-head fs-head">
+        <p class="lh-kicker no-print">Reference</p>
         <h1>Formula sheet</h1>
-        <p>${count} formulas from the lessons, each with what its terms mean. <a class="link no-print" href="formula-sheet.pdf" target="_blank" rel="noopener">Open as PDF</a></p>
-        <div class="tile-actions no-print"><button class="btn primary" id="drillBtn" type="button">Recall drill${(() => { const n = formulaDue().length; return n ? ` · ${n} due` : ""; })()}</button></div>
+        <p>${count} formulas from the lessons, each with what its terms mean.</p>
+        <div class="lh-tools no-print"><button class="btn" id="drillBtn" type="button">${lhIcon(WAY_ICONS.due)}Recall drill${(() => { const n = formulaDue().length; return n ? ` · ${n} due` : ""; })()}</button><a class="btn" href="formula-sheet.pdf" target="_blank" rel="noopener">${lhIcon(`<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19h14"/>`)}Open as PDF</a></div>
       </div>
       <div class="fs-tools no-print">
         <input type="search" class="fs-search" id="fsSearch" placeholder="Find a formula: WACC, beta, TERP…" aria-label="Find a formula" value="${esc(fsQuery)}">
@@ -3236,6 +3237,7 @@ function renderPaper() {
   const day = t => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   app.innerHTML = `
     <div class="page-head">
+      <p class="lh-kicker">Interview prep</p>
       <h1>Paper LBO</h1>
       <p>A whole leveraged buyout (LBO) on one screen, against the clock, as in a private equity interview. Work it out on paper without a calculator, then type your answers in and check them all at once. Rounding is fine: amounts within about 1% count.</p>
     </div>
@@ -3319,7 +3321,7 @@ function renderPaperRun() {
 function renderPaperResult() {
   const it = paper.item, { ms, right } = paper.done, n = it.steps.length, limit = it.minutes * 60000;
   const iv = view.ivId && ivById(view.ivId);
-  meta.innerHTML = `<button class="link" id="backLink" type="button">Done</button>`;
+  meta.innerHTML = `<button class="link" id="backLink" type="button">Back</button>`;
   const prev = db.paperLbos.filter(r => r.v === paper.id).slice(0, -1).slice(-1)[0];
   const step = (s, k) => {
     const v = paper.vals[k] ?? "", g = Typed.grade(s, v, Typed.caseContext(it, k)), ans = paperShow(s.answer, s.unit, s.dp);
@@ -3334,6 +3336,7 @@ function renderPaperResult() {
   };
   app.innerHTML = `
     <div class="page-head">
+      <p class="lh-kicker">Paper LBO · Results</p>
       <h1>${esc(it.name)}: ${right} of ${n} right</h1>
       <p>Time: <b>${paperTime(ms)}</b>${ms > limit ? `, ${paperTime(ms - limit)} over the ${it.minutes} minutes` : ` of ${it.minutes} minutes`}.${prev ? ` Last time: ${prev.right} of ${prev.n} in ${paperTime(prev.ms)}.` : ""}</p>
     </div>
@@ -3619,7 +3622,7 @@ function renderVocal() {
   const takes = (v.takes || []).map((t, k) => `<li><span class="muted">${new Date(t.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · ${paperTime(t.ms)}</span><audio controls preload="metadata" src="${v.takeUrls[k]}"></audio><button class="link danger-link" type="button" data-ol-del="${t.key}">Delete</button>${t.text ? `<details class="ol-take-text"><summary>Transcript</summary><p>${esc(t.text)}</p></details>` : ""}</li>`).join("");
   app.innerHTML = `
     <div class="page-head ol-head">
-      <p class="label">${esc(olGroupName(p.group))}${qi >= 0 ? ` · ${qi + 1} of ${queue.length}` : ""}${p.status === "draft" ? ` · <span class="ol-draft">Draft</span>` : ""}</p>
+      <p class="lh-kicker">${esc(olGroupName(p.group))}${qi >= 0 ? ` · ${qi + 1} of ${queue.length}` : ""}${p.status === "draft" ? ` · <span class="ol-draft">Draft</span>` : ""}</p>
       <h1>${esc(p.q)}</h1>
       <p>Answer out loud as you would in the interview, in about ${aim}. Then check yourself against the key points.</p>
     </div>
@@ -3679,6 +3682,7 @@ function renderVocalList() {
   meta.innerHTML = `<button class="link" id="backLink" type="button">Back</button>`;
   app.innerHTML = `
     <div class="page-head">
+      <p class="lh-kicker">Interview prep</p>
       <h1>Out loud</h1>
       <p>Interviews are spoken. Answer each question aloud, as you would on the day, record yourself if you like, then tick the key points you covered. Questions where you miss points come back sooner.</p>
     </div>
@@ -3818,6 +3822,7 @@ function renderDrill() {
   }
   app.innerHTML = `
     <div class="page-head">
+      <p class="lh-kicker">Reference</p>
       <h1>Formula recall</h1>
       <p>Recall each formula from memory before you check it. Ones you don't have come back tomorrow; ones you do come back after a few days, then less and less often.</p>
     </div>
@@ -4072,7 +4077,7 @@ function renderInterviewsTab() {
 function renderInterview() {
   const iv = db.interviews.find(x => x.id === view.id), back = view.back || { name: "home" };
   meta.innerHTML = `<button class="link" id="backLink" type="button">Back</button>`;
-  if (!iv) { app.innerHTML = `<div class="page-head"><h1>Interview not found</h1><p>It may have been deleted.</p></div>`; document.getElementById("backLink").onclick = () => go(back); return; }
+  if (!iv) { app.innerHTML = `<div class="page-head"><p class="lh-kicker">Interviews</p><h1>Interview not found</h1><p>It may have been deleted.</p></div>`; document.getElementById("backLink").onclick = () => go(back); return; }
   const d = ivDaysLeft(iv), ph = ivPhase(iv), r = ivReadiness(iv);
   const phaseIdx = IV_PHASES.findIndex(p => p[0] === ph);
   const order = { work: 0, none: 1, nearly: 2, ready: 3 };
@@ -4083,7 +4088,7 @@ function renderInterview() {
     : IV_PHASES[phaseIdx][2];
   app.innerHTML = `
     <div class="page-head iv-head">
-      <p class="label">${esc(ivRole(iv.role)[1])} · ${esc(ivStage(iv.stage)[1])}</p>
+      <p class="lh-kicker">${esc(ivRole(iv.role)[1])} · ${esc(ivStage(iv.stage)[1])}</p>
       <h1>${esc(ivName(iv))}</h1>
       <p>${esc(ivDateText(iv))} · ${esc(ivFormat(iv.format))} · <b>${ivWhen(d)}</b></p>
     </div>
@@ -4128,7 +4133,7 @@ function renderInterviewEdit() {
   const roleGroups = [...new Set(IV_ROLES.map(r => r[2]))].map(g => `<optgroup label="${esc(g)}">${opts(IV_ROLES.filter(r => r[2] === g), f.role)}</optgroup>`).join("");
   meta.innerHTML = `<button class="link" id="backLink" type="button">Cancel</button>`;
   app.innerHTML = `
-    <div class="page-head"><h1>${existing ? "Edit interview" : "Add an interview"}</h1><p>Saved only in this browser, like your progress, and included in backups.</p></div>
+    <div class="page-head"><p class="lh-kicker">Interviews</p><h1>${existing ? "Edit interview" : "Add an interview"}</h1><p>Saved only in this browser, like your progress, and included in backups.</p></div>
     <form class="card iv-form" id="ivForm" novalidate>
       <div class="iv-field"><label for="ivFirm">Firm</label><input class="typed-input iv-wide" id="ivFirm" maxlength="80" autocomplete="off" placeholder="Name of the bank or fund" value="${esc(f.firm)}"></div>
       <div class="iv-grid">
@@ -4368,8 +4373,9 @@ function renderGlossary() {
   meta.innerHTML = `<button class="link" id="backLink" type="button">Back</button>`;
   app.innerHTML = `
     <div class="page-head">
+      <p class="lh-kicker">Reference</p>
       <h1>Glossary</h1>
-      <p>Every acronym and short term used in the lessons and questions. In lessons and answer explanations, terms with a dotted underline show their definition when you point at or tap them.</p>
+      <p>${GL.length} acronyms and short terms used in the lessons and questions. In lessons and answer explanations, terms with a dotted underline show their definition when you point at or tap them.</p>
     </div>
     <div class="gl-search">
       <label class="style-label" for="glSearch">Search</label>
@@ -4381,7 +4387,7 @@ function renderGlossary() {
   const draw = () => {
     const q = input.value.trim().toLowerCase();
     const hits = entries.filter(g => !q || `${g.term} ${g.full} ${g.def}`.toLowerCase().includes(q));
-    count.textContent = `${hits.length} term${hits.length === 1 ? "" : "s"}`;
+    count.textContent = q ? `${hits.length} term${hits.length === 1 ? "" : "s"} found` : ""; // the total is in the header
     let letter = "";
     list.innerHTML = hits.length ? hits.map(g => {
       const L = g.term[0].toUpperCase(), head = L !== letter ? `<h2 class="gl-letter">${esc(L)}</h2>` : "";
@@ -4575,6 +4581,8 @@ document.addEventListener("keydown", e => {
 const LESSON_STATUS = { stub: "Not written yet", draft: "Draft", reviewed: "Reviewed" };
 // Only an unwritten lesson shows its status; draft and reviewed lessons show no tag (the status stays in the data).
 const lessonStatusPill = l => l.status === "stub" ? `<span class="pill lesson-status stub">${esc(LESSON_STATUS.stub)}</span>` : "";
+// A small icon for the buttons in a page header (lessons, the formula sheet).
+const lhIcon = d => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 function renderLesson() {
   const c = catById(view.cat), l = Lessons.all[view.cat] || { status: "stub" }, back = view.back || { name: "home" };
   const missing = `<p class="muted">This lesson hasn't been written yet.</p>`;
@@ -4592,7 +4600,6 @@ function renderLesson() {
   glOnce = new Set(); // mark each glossary term once on this page
   // Header: the group (in its colour), the title, what the lesson covers, sections read so far, then the lesson's tools.
   const g = groupById(c.group), nFx = lessonFormulas(view.cat).reduce((t, b) => t + b.items.length, 0);
-  const lhIcon = d => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   app.innerHTML = `
     <header class="lesson-head grp-${g.family}">
       <p class="lh-kicker">${esc(g.name)}${lessonStatusPill(l)}</p>

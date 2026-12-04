@@ -233,9 +233,12 @@ main { padding-block: 30px 48px; }
 .bar i { display: block; height: 100%; background: var(--navy); }
 
 /* Home */
-.page-head { margin-bottom: 20px; }
-.page-head h1 { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
-.page-head p { color: var(--muted); max-width: 64ch; }
+/* Page header: the same look as a lesson's header (.lesson-head): a small coloured label (.lh-kicker), a serif title,
+   a short description and, if any, the page's buttons in a row (.lh-tools). Used by every page you browse to; pages
+   where a test is running keep the compact .title-row next to their timer. */
+.page-head { margin: 4px 0 20px; }
+.page-head h1 { margin-top: 4px; font-family: var(--font-logo); font-size: 30px; line-height: 1.15; font-weight: 500; letter-spacing: -.01em; }
+.page-head > p:not(.lh-kicker) { margin-top: 6px; max-width: 64ch; font-size: 15px; color: var(--muted); }
 /* Home page: heading and intro centred, the intro kept to a readable width in the middle. */
 .page-head.centered { text-align: center; }
 .page-head.centered p { margin-inline: auto; }
@@ -1212,7 +1215,7 @@ button.ivc-day:focus-visible { outline: 2px solid var(--navy); outline-offset: 1
 .lesson-status { align-self: flex-start; white-space: nowrap; }
 /* Lesson header: group, title, what it covers, sections read, then the lesson's tools as buttons. */
 .lesson-head { margin: 4px 0 20px; }
-.lh-kicker { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--grp); }
+.lh-kicker { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--grp, var(--navy)); }
 .lh-kicker .lesson-status { letter-spacing: 0.04em; }
 .lesson-head h1 { margin-top: 4px; font-family: var(--font-logo); font-size: 30px; line-height: 1.15; font-weight: 500; letter-spacing: -.01em; }
 .lh-desc { margin-top: 6px; max-width: 64ch; font-size: 15px; color: var(--muted); }
@@ -1222,11 +1225,12 @@ button.ivc-day:focus-visible { outline: 2px solid var(--navy); outline-offset: 1
 .lh-prog .bar i { background: var(--grp); }
 .lh-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .lh-tools .btn { display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; }
-.lh-tools .btn svg { color: var(--grp); flex: none; }
+.lh-tools .btn svg { color: var(--grp, var(--navy)); flex: none; }
+a.btn { text-decoration: none; color: var(--ink); }
 @media (max-width: 520px) {
   .lesson-head { margin-bottom: 16px; }
-  .lesson-head h1 { font-size: 25px; }
-  .lh-desc { font-size: 14px; }
+  .lesson-head h1, .page-head h1 { font-size: 25px; }
+  .lh-desc, .page-head > p:not(.lh-kicker) { font-size: 14px; }
   .lh-tools { gap: 6px; }
   .lh-tools .btn { padding: 7px 10px; font-size: 12.5px; gap: 6px; }
 }
@@ -1326,7 +1330,6 @@ button.ivc-day:focus-visible { outline: 2px solid var(--navy); outline-offset: 1
 }
 .fs-eq { margin: 0; font-size: 14px; line-height: 1.45; display: grid; gap: 6px; }
 .fs-line { display: block; }
-.fs-head .tile-actions { margin-top: 10px; }
 /* Formula recall drill */
 .drill-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 14px; }
 .drill-select { font: inherit; font-size: 14px; color: var(--ink); background: var(--page); border: 1px solid var(--rule-strong); border-radius: var(--radius); padding: 7px 10px; max-width: 100%; }
@@ -1462,7 +1465,6 @@ button.ivc-day:focus-visible { outline: 2px solid var(--navy); outline-offset: 1
 .iv-row-main, .iv-row-side { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
 .iv-row-main .muted, .iv-row-side .muted { font-size: 12.5px; }
 .iv-row-side { text-align: right; white-space: nowrap; }
-.iv-head .label { margin-bottom: 4px; }
 .iv-phase p { margin: 0; max-width: 64ch; }
 .iv-steps { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 0; margin: 0 0 12px; }
 .iv-steps li { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px 6px; border-top: 4px solid var(--rule); font-size: 13px; font-weight: 600; }
@@ -1526,7 +1528,6 @@ button.ivc-day:focus-visible { outline: 2px solid var(--navy); outline-offset: 1
 
 /* Out loud */
 .ol-head h1 { font-size: 22px; line-height: 1.3; }
-.ol-head .label { margin-bottom: 6px; }
 .ol-draft { color: var(--muted); font-style: italic; }
 .ol-box { display: grid; gap: 14px; }
 .ol-note, .ol-sub { margin: 0; font-size: 13px; }
