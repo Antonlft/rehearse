@@ -1428,6 +1428,61 @@ function msList(days, levels) {
   ];
 }
 const msEarned = () => new Set(msList(activityDays(), Object.fromEntries(CATEGORIES.map(c => [c.id, catLevel(c.id)]))).filter(m => m[2]).map(m => m[0]));
+/* Interview prep trends: the mental maths sprint and the paper LBO, from the records the site already keeps (the
+   last 30 of each). A small line chart in the category page's style: one dot per attempt, oldest on the left, with a
+   pop-up for each dot. Shown as two cards on the Progress tab, and the paper LBO chart on the Paper LBO page too. */
+const PREP_N = 15; // attempts shown on a trend chart
+const shortDay = t => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+const longDay = t => new Date(t).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "long" });
+// pts: [{ at, y (0–100, height), tip, cls }]; guides: [[height, label html]]; what: the x-axis middle label.
+function trendPlot(pts, guides, what) {
+  const x = i => 3 + i * 82 / (pts.length - 1); // the right edge is kept for the guide labels
+  return `<div class="ct-chart">
+      <div class="ct-plot">
+        ${guides.map(([at, label]) => `<span class="ct-guide" style="bottom:${at}%"><i>${label}</i></span>`).join("")}
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts.map((p, i) => `${x(i).toFixed(2)},${(100 - p.y).toFixed(2)}`).join(" ")}" vector-effect="non-scaling-stroke"/></svg>
+        ${pts.map((p, i) => `<i class="ct-pt${p.cls ? ` ${p.cls}` : ""}" style="left:${x(i)}%;bottom:${p.y}%" data-tip="${esc(p.tip)}"></i>`).join("")}
+      </div>
+      <div class="ct-x"><span>${shortDay(pts[0].at)}</span><span>${pts.length} ${what}</span><span>${shortDay(pts[pts.length - 1].at)}</span></div>
+    </div>`;
+}
+const prepStats = cells => `<div class="prep-stats">${cells.map(([label, value, sub]) => `<div><span class="pm-label">${label}</span><b>${value}</b>${sub ? `<span class="pm-label">${sub}</span>` : ""}</div>`).join("")}</div>`;
+function sprintTrend() {
+  const runs = db.sprints.slice(-PREP_N), best = sprintBest();
+  if (runs.length < 2) return `<p class="muted prep-wait">After two sprints, your trend shows here.</p>`;
+  const max = Math.max(10, Math.ceil(Math.max(...runs.map(r => r.ok)) / 5) * 5);
+  return trendPlot(runs.map(r => ({ at: r.at, y: r.ok / max * 100,
+    tip: `${longDay(r.at)}\n${r.ok} right of ${r.answered} answered${r.answered ? `\n${Math.round(r.ok / r.answered * 100)}% accuracy` : ""}${r.ok === best ? "\nYour best" : ""}` })),
+    [[best / max * 100, `Best ${best}`]], "sprints");
+}
+function paperTrend() {
+  const runs = db.paperLbos.slice(-PREP_N);
+  if (runs.length < 2) return `<p class="muted prep-wait">After two paper LBOs, your trend shows here.</p>`;
+  const over = r => { const p = paperById(r.v); return !!p && r.ms > p.minutes * 60000; };
+  return trendPlot(runs.map(r => { const p = paperById(r.v);
+    return { at: r.at, y: r.right / r.n * 100, cls: over(r) ? "over" : "",
+      tip: `${longDay(r.at)}\n${p ? p.name : r.v}: ${r.right} of ${r.n} right\n${paperTime(r.ms)}${over(r) ? `, over the ${p.minutes} minutes` : p ? ` of ${p.minutes} minutes` : ""}` }; }),
+    [[50, "50%"]], "paper LBOs")
+    + (runs.some(over) ? `<p class="sp-legend prep-legend"><span class="sp-item"><span class="prep-key over"></span>Over the time limit</span></p>` : "");
+}
+function prepRow() {
+  const sp = db.sprints, pl = db.paperLbos, lastS = sp[sp.length - 1], lastP = pl[pl.length - 1];
+  const inTime = pl.filter(r => { const p = paperById(r.v); return p && r.ms <= p.minutes * 60000; }).length;
+  const sprint = sp.length ? `${prepStats([["Best", sprintBest(), "sums right"], ["Last", lastS.ok, shortDay(lastS.at)], ["Sprints", sp.length, sp.length === 30 ? "last 30 kept" : "done"]])}${sprintTrend()}`
+    : `<p class="muted prep-wait">Not tried yet. Two minutes of quick sums without a calculator, as interviewers ask them.</p>`;
+  const paperCard = pl.length ? `${prepStats([["Last", `${lastP.right} of ${lastP.n}`, paperTime(lastP.ms)], ["Cases tried", `${new Set(pl.map(r => r.v)).size} of ${Bank.papers.length}`, ""], ["In time", `${inTime} of ${pl.length}`, "attempts"]])}${paperTrend()}`
+    : `<p class="muted prep-wait">Not tried yet. A whole buyout on paper, against the clock, as in a private equity interview.</p>`;
+  return `<div class="ct-row prep-row">
+      <section class="card pv-card prep-card">
+        <div class="pv-head"><h2>Mental maths sprint</h2><button class="link" type="button" data-sprint-overview>${sp.length ? "Open" : "Try it"} ›</button></div>
+        ${sprint}
+      </section>
+      <section class="card pv-card prep-card">
+        <div class="pv-head"><h2>Paper LBO</h2><button class="link" type="button" data-paper-open>${pl.length ? "Open" : "Try it"} ›</button></div>
+        ${paperCard}
+      </section>
+    </div>`;
+}
 function milestones(days, levels) {
   const list = msList(days, levels), got = list.filter(m => m[2]).length;
   const icon = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -1478,6 +1533,7 @@ function progressMap() {
       }).join("")}
       <p class="pm-legend">${MAP_LEVELS.map((l, i) => `<span><i class="lv-${i}"></i>${l}${["", " · under 10 answers", " · under 60%", " · 60–79%", " · 80%+ over 20 answers"][i]}</span>`).join("")}</p>
     </section>
+    ${prepRow()}
     ${milestones(days, levels)}`;
 }
 // How a finished round moved its categories on the map, from just before it to just after (its answers are logged with
@@ -3254,6 +3310,10 @@ function renderPaper() {
         <li>Say each step out loud as you write it, as you would to an interviewer.</li>
       </ul>
     </section>
+    ${runs.length >= 2 ? `<section class="card iv-sec prep-card">
+      <div class="pv-head"><h2>Your progress</h2><span class="muted">Share of steps right</span></div>
+      ${paperTrend()}
+    </section>` : ""}
     ${runs.length ? `<section class="card iv-sec">
       <h2>Your last paper LBOs</h2>
       <table class="report-table paper-hist"><thead><tr><th>Date</th><th>Case</th><th>Right</th><th>Time</th></tr></thead><tbody>

@@ -347,6 +347,16 @@ main { padding-block: 30px 48px; }
 .ct-slips li span::before { counter-increment: slip; content: counter(slip) ". "; color: var(--muted); }
 .ct-slips b { flex: none; font-weight: 600; }
 .ct-report { margin-top: 12px; font-size: 13px; }
+/* Interview prep cards (Progress tab) and the paper LBO trend: three small figures, then the trend chart. */
+.prep-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 2px 0 4px; }
+.prep-stats > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.prep-stats b { font-size: 20px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.prep-card .ct-plot { height: 130px; }
+.prep-wait { margin: 6px 0 0; font-size: 13.5px; }
+.ct-pt.over { border-color: var(--amber); }
+.ct-pt.over.tip-on { background: var(--amber); }
+.prep-legend { justify-content: flex-start; margin: 10px 0 0; }
+.prep-key { display: inline-block; width: 10px; height: 10px; border-radius: 50%; border: 2.5px solid var(--amber); box-sizing: border-box; }
 @media (max-width: 640px) {
   .ct-row { grid-template-columns: 1fr; }
 }
