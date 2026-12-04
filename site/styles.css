@@ -116,6 +116,7 @@ body { margin: 0; color: var(--ink); font-family: var(--font); font-size: 14px; 
 button { font: inherit; color: inherit; }
 h1, h2, h3, p { margin: 0; }
 :focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.tap-focus:not(input):not(textarea):not(select):not([contenteditable]):focus-visible { outline: none !important; } /* focus moved by the page right after a tap: no ring (see app.js) */
 .muted { color: var(--muted); }
 
 .gutter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }

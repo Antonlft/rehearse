@@ -891,6 +891,17 @@ document.addEventListener("visibilitychange", () => {
   if (at && at.pausedAt != null) { resumeRound(at); startVisit(at); persist(); }
 });
 window.addEventListener("pagehide", pageAway);
+/* Focus after a tap. Many controls redraw their part of the page and then put focus back on the new copy of the button,
+   so keyboard and screen-reader users keep their place. Some browsers (Safari especially) then draw the focus ring as if
+   the keyboard had been used, and it stays until the next tap. Focus that lands just after a tap or click is marked
+   (tap-focus) and shows no ring; any key press removes the mark, so Tab and Enter show the ring as before. Text boxes
+   keep their ring, so you can see where you're typing. */
+let lastPointer = 0;
+addEventListener("pointerdown", () => { lastPointer = Date.now(); }, true);
+addEventListener("keydown", () => { lastPointer = 0; document.activeElement?.classList?.remove("tap-focus"); }, true);
+addEventListener("focusin", e => { if (Date.now() - lastPointer < 1000) e.target.classList?.add("tap-focus"); }, true);
+addEventListener("focusout", e => { e.target.classList?.remove("tap-focus"); }, true);
+
 function render() {
   pvHide();
   // A timed round or a running sprint (not the sprint's intro or results page) hides search and settings.
