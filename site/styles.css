@@ -1533,6 +1533,9 @@ a.btn { text-decoration: none; color: var(--ink); }
 .paper-form .typed-hint { margin: 0; }
 .paper-tips ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
 .paper-hist td:nth-child(n+3), .paper-hist th:nth-child(n+3) { text-align: right; white-space: nowrap; }
+/* The case name wraps, and phones get tighter cells, so the table fits the card instead of pushing the page sideways. */
+.paper-hist td:nth-child(2) { white-space: normal; }
+@media (max-width: 520px) { .paper-hist th, .paper-hist td { padding: 8px 6px; } }
 @media (max-width: 560px) { .paper-sheet > div { grid-template-columns: 1fr; gap: 2px; } }
 .page-head h1[tabindex="-1"]:focus { outline: none; }
 
