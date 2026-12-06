@@ -202,7 +202,10 @@ db.outLoudSchedule ||= {};
 //      wpm (words a minute, when long enough to tell) and fill (filler phrases heard).
 db.outLoudNotes ||= {};
 db.outLoudTranscript = db.outLoudTranscript === true;
-const SCHEMA_VERSION = 26;
+//  27: added db.dailyGoal: the daily goal (0 = off, or 10, 20 or 40 a day), 20 to start. What counts towards it is worked
+//      out from what's already saved (see goalDays), so nothing else is stored.
+db.dailyGoal = [0, 10, 20, 40].includes(db.dailyGoal) ? db.dailyGoal : 20;
+const SCHEMA_VERSION = 27;
 db.schemaVersion = Math.max(db.schemaVersion || 1, SCHEMA_VERSION);
 let saveWarned = false;
 const persist = () => {
@@ -1075,6 +1078,7 @@ function renderPracticeTab() {
       <p>${esc(reminder)} Your progress is saved only in this browser.</p>
       <div class="nudge-actions"><button class="link" type="button" data-backup>Download backup</button><button class="link" type="button" data-snooze>Not now</button></div>
     </div>` : ""}
+    ${goalLine()}
     <h2 class="home-label">Up next</h2>
     ${iv ? interviewCard() : testCard()}
     <h2 class="home-label">Ways to practise</h2>
@@ -1333,6 +1337,43 @@ function longestStreak(days) {
   return best;
 }
 // What you did on each day: answers (and how many right), lesson sections opened, sprints and paper LBOs.
+/* Daily goal: a target you choose in Settings (Off, 10, 20 or 40 a day). A question answered counts 1, a mental maths
+   sprint 5, a paper LBO 10, an Out loud answer checked 3 and a lesson section read 2. Counted from what's already saved;
+   a day runs midnight to midnight, like the streak. Shown as a ring on Practice and Progress. */
+const GOAL_CHOICES = [0, 10, 20, 40];
+const GOAL_PTS = { answers: 1, sprints: 5, papers: 10, loud: 3, read: 2 };
+const GOAL_RULE = "A question answered counts 1, a mental maths sprint 5, a paper LBO 10, an Out loud answer checked 3 and a lesson section read 2.";
+function goalDays() {
+  const out = {}, add = (t, k) => { if (typeof t !== "number") return; const d = (out[todayKey(t)] ||= { pts: 0, answers: 0, sprints: 0, papers: 0, loud: 0, read: 0 }); d[k]++; d.pts += GOAL_PTS[k]; };
+  db.log.forEach(e => isAnswer(e) && add(e.at, "answers"));
+  db.sprints.forEach(r => add(r.at, "sprints"));
+  db.paperLbos.forEach(r => add(r.at, "papers"));
+  db.outLoudLog.forEach(r => add(r.at, "loud"));
+  Object.values(db.lessonRead).forEach(o => Object.values(o || {}).forEach(t => add(t, "read")));
+  return out;
+}
+const goalToday = () => goalDays()[todayKey()] || { pts: 0 };
+// What made up a day's count, e.g. "8 answers + 1 sprint".
+function goalWhat(d) {
+  const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const parts = [d.answers && pl(d.answers, "answer", "answers"), d.sprints && pl(d.sprints, "sprint", "sprints"), d.papers && pl(d.papers, "paper LBO", "paper LBOs"),
+    d.loud && pl(d.loud, "Out loud answer", "Out loud answers"), d.read && pl(d.read, "lesson section", "lesson sections")].filter(Boolean);
+  return parts.length ? parts.join(" + ") : "Nothing yet";
+}
+function goalRing(pts, goal, size) {
+  const R = 15, C = 2 * Math.PI * R, f = Math.min(1, pts / goal);
+  return `<svg class="goal-ring${pts >= goal ? " done" : ""}" viewBox="0 0 36 36" width="${size}" height="${size}" aria-hidden="true"><circle cx="18" cy="18" r="${R}" class="goal-bg"/>${f ? `<circle cx="18" cy="18" r="${R}" class="goal-fg" stroke-dasharray="${(C * f).toFixed(2)} ${C.toFixed(2)}" transform="rotate(-90 18 18)"/>` : ""}${pts >= goal ? `<path d="m12.5 18.5 3.5 3.5 7-7.5" class="goal-tick"/>` : ""}</svg>`;
+}
+const goalTip = (t, g) => `Today: ${t.pts} of ${g}\n${goalWhat(t)}\n${GOAL_RULE}`;
+// The slim line above "Up next" on Practice.
+function goalLine() {
+  const g = db.dailyGoal; if (!g) return "";
+  const t = goalToday(), done = t.pts >= g;
+  return `<div class="goal-line${done ? " done" : ""}">
+      <span class="goal-main" data-tip="${esc(goalTip(t, g))}">${goalRing(t.pts, g, 28)}<span>${done ? `<b>Daily goal reached</b> · ${t.pts} of ${g} today` : `<b>${t.pts} of ${g} today</b> · ${g - t.pts} to go`}</span></span>
+      <button class="link" type="button" data-settings>Change</button>
+    </div>`;
+}
 function dayInfo() {
   const info = {}, get = t => (info[todayKey(t)] ||= { n: 0, ok: 0, read: 0, sprints: 0, papers: 0 });
   db.log.forEach(e => { if (isAnswer(e) && typeof e.at === "number") { const d = get(e.at); d.n++; if (e.ok) d.ok++; } });
@@ -1352,7 +1393,7 @@ function dayTip(date, d) {
   return [head, ...lines.filter(Boolean)].join("\n");
 }
 function activityGrid(days) {
-  const info = dayInfo();
+  const info = dayInfo(), gd = db.dailyGoal ? goalDays() : {}, met = k => !!db.dailyGoal && !!gd[k] && gd[k].pts >= db.dailyGoal;
   const shade = n => n >= 50 ? 4 : n >= 25 ? 3 : n >= 10 ? 2 : 1;
   const today = new Date(); today.setHours(12, 0, 0, 0);
   const start = new Date(today); start.setDate(start.getDate() - ((today.getDay() + 6) % 7) - (PV_WEEKS - 1) * 7); // a Monday
@@ -1364,7 +1405,7 @@ function activityGrid(days) {
     if (d > today) { cells.push(`<i class="pv-cell future"></i>`); continue; }
     const lvl = n ? shade(n) : days.has(k) ? 1 : 0;
     if (lvl) on++;
-    cells.push(`<i class="pv-cell s${lvl}" data-tip="${esc(dayTip(d, days.has(k) || n ? info[k] : null))}"></i>`);
+    cells.push(`<i class="pv-cell s${lvl}${met(k) ? " goal" : ""}" data-tip="${esc(dayTip(d, days.has(k) || n ? info[k] : null) + (met(k) ? "\nGoal met" : ""))}"></i>`);
   }
   const months = []; // a month label over the first week that starts in it
   for (let w = 0; w < PV_WEEKS; w++) {
@@ -1380,7 +1421,7 @@ function activityGrid(days) {
         <div class="pv-wd" aria-hidden="true"><span>M</span><span></span><span>W</span><span></span><span>F</span><span></span><span></span></div>
         <div class="pv-grid">${cells.join("")}</div>
       </div>
-      <p class="pv-scale" aria-hidden="true">Less <i class="pv-cell s0"></i><i class="pv-cell s1"></i><i class="pv-cell s2"></i><i class="pv-cell s3"></i><i class="pv-cell s4"></i> More</p>
+      <p class="pv-scale" aria-hidden="true">Less <i class="pv-cell s0"></i><i class="pv-cell s1"></i><i class="pv-cell s2"></i><i class="pv-cell s3"></i><i class="pv-cell s4"></i> More${db.dailyGoal ? `<span class="pv-goalkey"><i class="pv-cell s2 goal"></i> Goal met</span>` : ""}</p>
     </section>`;
 }
 function levelsBar(levels) {
@@ -1506,7 +1547,10 @@ function progressMap() {
       <span class="pm-name">${esc(c.name)}</span><span class="pm-sub">${sub}</span></button>`;
   };
   return `
-    <section class="pm-strip" aria-label="Your streak, this week and the full test">
+    <section class="pm-strip${db.dailyGoal ? " has-goal" : ""}" aria-label="Today, your streak, this week and the full test">
+      ${(() => { const g = db.dailyGoal; if (!g) return ""; const t = goalToday(), done = t.pts >= g;
+        return `<div class="pm-stat pm-goal${done ? " done" : ""}" data-tip="${esc(goalTip(t, g))}"><span class="pm-label">Today</span>
+          <span class="pm-goal-row">${goalRing(t.pts, g, 36)}<b>${t.pts} of ${g}</b></span><span class="pm-label">${done ? "Goal reached" : `${g - t.pts} to go`}</span></div>`; })()}
       <div class="pm-stat"><span class="pm-label">Day streak</span><b>${streak} day${streak === 1 ? "" : "s"}</b>
         <span class="pm-dots" role="img" aria-label="Practised on ${weekOn} of the last 7 days">${(() => { const info = dayInfo(); return week.map(d => { const k = todayKey(d.getTime()); return `<i class="${days.has(k) ? "on" : ""}" data-tip="${esc(dayTip(d, days.has(k) ? info[k] : null))}"></i>`; }).join(""); })()}</span></div>
       <div class="pm-stat"><span class="pm-label">Categories strong</span><b>${strong} of ${CATEGORIES.length}</b>
@@ -1549,7 +1593,7 @@ function levelChanges(r, mode) {
    was scored (roundBefore), so they show only right after finishing. Nothing is saved. */
 function roundBefore(mode) {
   const days = activityDays(), h = db.history[mode] || [], t = db.totals[mode];
-  return { ms: [...msEarned()], streak: dayStreak(days), today: days.has(todayKey()), best: t && t.rounds ? t.best : null, last: h.length ? h[h.length - 1].pct : null };
+  return { ms: [...msEarned()], streak: dayStreak(days), today: days.has(todayKey()), best: t && t.rounds ? t.best : null, last: h.length ? h[h.length - 1].pct : null, goal: goalToday().pts };
 }
 function scoreRing(r) {
   const R = 40, c = 2 * Math.PI * R, len = c * r.pct / 100, tone = r.pct >= 70 ? "good" : r.pct >= 50 ? "amber" : "bad";
@@ -1580,6 +1624,8 @@ function roundSummary(r, mode, before) {
   fresh.forEach(c => row("good", RS_ICONS.map, `<b>On your map</b> · ${nm(c)}: ${RATE_AT - catLevel(c.cat, r.at, true).n} more answers to get its first level`));
   if (before) {
     const now = activityDays(), streak = dayStreak(now);
+    const g = db.dailyGoal, pts = goalToday().pts;
+    if (g && before.goal != null && before.goal < g && pts >= g) row("good", MS_ICONS.target, `<b>Daily goal reached</b> · ${pts} of ${g} today`);
     if (!before.today && now.has(todayKey())) row("warm", MS_ICONS.flame, streak > 1 ? `<b>Day streak: ${streak} days</b> · your first practice today` : `<b>Day streak started</b> · come back tomorrow to keep it going`);
     if (mode === "mixed" || catById(mode)) {
       if (before.best != null && r.pct > before.best) row("good", MS_ICONS.trophy, `<b>New best: ${r.pct}%</b> · was ${before.best}%`);
@@ -1723,7 +1769,7 @@ function renderProgressTab() {
    on the page underneath as it was. Changes save straight away; if one affects the home page (the Practice review row,
    the Categories summary), the home page redraws when the panel closes. */
 let settingsOpen = false, settingsBefore = "", settingsFocus = null;
-const settingsSnapshot = () => JSON.stringify([db.newFormats, db.formatsOnly, db.roundModes, db.calcPrefs, db.askConfidence, db.srsEnabled, db.srsExcluded, db.lastBackupAt]);
+const settingsSnapshot = () => JSON.stringify([db.dailyGoal, db.newFormats, db.formatsOnly, db.roundModes, db.calcPrefs, db.askConfidence, db.srsEnabled, db.srsExcluded, db.lastBackupAt]);
 const settingsRoot = document.createElement("div");
 settingsRoot.id = "settingsRoot";
 document.body.appendChild(settingsRoot);
@@ -1803,6 +1849,18 @@ function renderSettings() {
         <p class="style-note">Sure, Think so or Guess on each question (not walk-throughs or case studies). Your weak spots then show the answers you were sure of but got wrong. Applies from your next round.</p>
       </section>
     </section>
+    <section class="card settings-card">
+      <h2>Daily goal</h2>
+      <section class="style-bar" aria-labelledby="goalLabel">
+        <div class="style-row">
+          <span class="style-label" id="goalLabel">A day</span>
+          <div class="seg" role="group" aria-labelledby="goalLabel">
+            ${GOAL_CHOICES.map(v => `<button type="button" data-goal="${v}" aria-pressed="${db.dailyGoal === v}">${v ? v : "Off"}</button>`).join("")}
+          </div>
+        </div>
+        <p class="style-note">${GOAL_RULE} ${db.dailyGoal ? "Shown as a ring on Practice and Progress." : "Off: no ring is shown."}</p>
+      </section>
+    </section>
     ${srsPanel()}
     <section class="card settings-card">
       <h2>Your data</h2>
@@ -1814,6 +1872,9 @@ function renderSettings() {
       </div>
     </section>`;
   body.scrollTop = y;
+  body.querySelectorAll("[data-goal]").forEach(b => b.onclick = () => {
+    db.dailyGoal = +b.dataset.goal; persist(); renderSettings(); document.querySelector(`#setBody [data-goal="${b.dataset.goal}"]`).focus();
+  });
   body.querySelectorAll("[data-style]").forEach(b => b.onclick = () => {
     const st = b.dataset.style;
     db.newFormats = st !== "classic"; db.formatsOnly = st === "new"; // additive: newFormats keeps its meaning
