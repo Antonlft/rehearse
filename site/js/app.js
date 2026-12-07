@@ -2682,26 +2682,25 @@ function insightsBox(withLink) {
 function renderReport() {
   const d = diagnose(), back = view.back || { name: "home" };
   meta.innerHTML = `<button class="link" id="backLink" type="button">Back</button>`;
-  // Every category, weakest map level first, then lowest recent accuracy; the older columns cover the last 400 answers.
+  // Every topic, weakest map level first, then lowest last-20 accuracy. Four columns, so Watch out fits on a phone;
+  // a topic's other figures are on its own page.
   const lv = levelsByCat(), rank = id => LEVEL_RANK[lv[id].lvl];
-  const rows = CATEGORIES.map(c => [c.id, d.cats[c.id] || { n: 0, ok: 0, tpN: 0, tpOk: 0, misread: 0 }])
-    .sort((a, b) => rank(a[0]) - rank(b[0]) || (lv[a[0]].pct ?? 101) - (lv[b[0]].pct ?? 101) || b[1].n - a[1].n);
-  const anyData = rows.some(([, c]) => c.n);
+  const rows = CATEGORIES.map(c => c.id)
+    .sort((a, b) => rank(a) - rank(b) || (lv[a].pct ?? 101) - (lv[b].pct ?? 101) || lv[b].n - lv[a].n);
+  const anyData = rows.some(id => lv[id].n);
   const traps = Object.entries(d.traps).sort((a, b) => b[1] - a[1]);
   app.innerHTML = `
     <header class="page-head"><p class="lh-kicker">Progress</p><h1>Your weak spots</h1><p>Based on your last ${d.answers} answers · mistakes practice isn't counted in accuracy</p></header>
     ${insightsBox(false)}
     <div class="section-head"><h2>By topic</h2><p>Map level from your last ${LEVEL_WINDOW} answers in each topic · weakest first</p></div>
     ${anyData ? `<div class="table-wrap"><table class="report-table levels-table">
-      <thead><tr><th scope="col">Topic</th><th scope="col">Level</th><th scope="col">Last ${LEVEL_WINDOW}</th><th scope="col">Watch out</th><th scope="col">Answers</th><th scope="col">Right</th><th scope="col">Under time pressure</th><th scope="col">Misread</th></tr></thead>
-      <tbody>${rows.map(([id, c]) => { const L = lv[id]; return `<tr><th scope="row">${esc(catById(id)?.name || id)}</th>
+      <thead><tr><th scope="col">Topic</th><th scope="col">Level</th><th scope="col">Last ${LEVEL_WINDOW}</th><th scope="col">Watch out</th></tr></thead>
+      <tbody>${rows.map(id => { const L = lv[id]; return `<tr><th scope="row">${esc(catById(id)?.name || id)}</th>
         <td>${levelBadge(L.lvl)}</td>
         <td class="lv-detail">${L.n ? esc(levelDetail(L)) : `<span class="muted">–</span>`}</td>
-        <td class="lv-watch">${L.watch.length ? esc(L.watch.join(" · ")) : `<span class="muted">–</span>`}</td>
-        <td>${c.n || `<span class="muted">–</span>`}</td><td>${c.n ? `${pctOf(c.ok, c.n)}%` : `<span class="muted">–</span>`}</td>
-        <td>${c.tpN ? `${pctOf(c.tpOk, c.tpN)}% <span class="muted">of ${c.tpN}</span>` : `<span class="muted">–</span>`}</td><td>${c.misread || `<span class="muted">–</span>`}</td></tr>`; }).join("")}</tbody>
+        <td class="lv-watch">${L.watch.length ? esc(L.watch.join(" · ")) : `<span class="muted">–</span>`}</td></tr>`; }).join("")}</tbody>
     </table></div>
-    <p class="muted report-note">Levels, as on the map: Started under ${RATE_AT} answers · Building under 60% right · Solid 60–79% · Strong 80%+ over ${LEVEL_WINDOW} answers. Watch out flags 2 or more confident mistakes ("Sure" but wrong) and 5 or more questions due for review. Answers and Right cover your last ${REPORT_WINDOW} answers overall.</p>` : `<div class="card"><p class="muted">Play a round to see your results by topic.</p></div>`}
+    <p class="muted report-note">Levels, as on the map: Started under ${RATE_AT} answers · Building under 60% right · Solid 60–79% · Strong 80%+ over ${LEVEL_WINDOW} answers. Watch out flags 2 or more confident mistakes ("Sure" but wrong) and 5 or more questions due for review.</p>` : `<div class="card"><p class="muted">Play a round to see your results by topic.</p></div>`}
     <div class="section-head"><h2>Mistake types</h2><p>${d.tagged ? `${d.tagged} tagged mistakes` : ""}</p></div>
     ${traps.length ? `<div class="table-wrap"><table class="report-table">
       <thead><tr><th scope="col">Mistake</th><th scope="col">Times</th></tr></thead>

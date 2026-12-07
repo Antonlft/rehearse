@@ -512,6 +512,12 @@ main { padding-block: 30px 48px; }
 .levels-table .lv-watch { white-space: normal; min-width: 150px; color: var(--muted); }
 .levels-table .lv-detail { white-space: normal; min-width: 130px; }
 .levels-table .pm-badge, .iv-table .pm-badge { display: inline-block; white-space: nowrap; }
+/* Phones: the four columns share the width (no sideways scroll), each cell wrapping onto more lines. */
+@media (max-width: 560px) {
+  .report-table.levels-table th, .report-table.levels-table td { padding: 8px 6px; vertical-align: top; white-space: normal; }
+  .report-table.levels-table tbody th, .levels-table .lv-detail, .levels-table .lv-watch { min-width: 0; }
+  .levels-table .pm-badge { white-space: nowrap; }
+}
 .levels-line { margin: 10px 0 0; font-size: 13px; }
 .ans { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13.5px; }
 .ans li { display: flex; gap: 10px; padding: 8px 11px; border: 1px solid transparent; border-radius: 5px; }
