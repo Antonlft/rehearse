@@ -582,17 +582,6 @@ main { padding-block: 30px 48px; }
 @media (prefers-reduced-motion: reduce) { .switch input, .switch input::after { transition: none; } }
 
 /* Timed test vs Learning mode */
-.mode-choice { border: 0; margin: 20px 0 0; padding: 18px 0 0; border-top: 1px solid var(--rule); }
-.mode-choice legend { padding: 0; margin-bottom: 8px; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-.mode-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-@media (max-width: 620px) { .mode-grid { grid-template-columns: minmax(0, 1fr); } }
-.mode-card { display: flex; gap: 11px; align-items: flex-start; padding: 11px 13px; border: 1px solid var(--rule); border-radius: 5px; cursor: pointer; }
-.mode-card:hover { border-color: var(--rule-strong); }
-.mode-card:has(input:checked) { border-color: var(--navy); background: var(--select); }
-.mode-card input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--navy); cursor: pointer; }
-.mode-card span { display: grid; gap: 1px; }
-.mode-card b { font-size: 13.5px; font-weight: 600; }
-.mode-card small { font-size: 12px; color: var(--muted); line-height: 1.4; }
 .section-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .seg { display: inline-flex; border: 1px solid var(--rule-strong); border-radius: 999px; padding: 2px; }
 .seg button { border: 0; background: none; padding: 3px 12px; border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--muted); cursor: pointer; }
@@ -666,10 +655,6 @@ body.in-quiz .foot { display: none; }
   body.in-quiz.calc-open main { padding-bottom: calc(var(--qbar) + env(safe-area-inset-bottom, 0px) + 420px); }
   body.in-quiz .calc { bottom: calc(var(--qbar) + env(safe-area-inset-bottom, 0px)); padding-bottom: 12px; box-shadow: 0 -8px 24px var(--shadow); }
 }
-.calc-allow { display: flex; gap: 11px; align-items: flex-start; margin-top: 14px; font-size: 13.5px; cursor: pointer; }
-.calc-allow input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--navy); cursor: pointer; }
-.calc-allow span { display: grid; gap: 1px; }
-.calc-allow small { font-size: 12px; color: var(--muted); }
 .switch.small { font-size: 12px; gap: 6px; }
 .switch.small input { width: 30px; height: 17px; }
 .switch.small input::after { width: 13px; height: 13px; }

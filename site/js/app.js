@@ -113,19 +113,19 @@ db.srsExcluded ||= []; // category ids where spaced repetition is off
 const srsOn = cat => db.srsEnabled && !db.srsExcluded.includes(cat);
 //   6: added db.roundModes; rounds in progress, results and answer log entries from Learning rounds carry learning: true
 // Timed test (default, the original behaviour) or Learning (no time limit, answer shown after each question).
-// Remembered separately for the main test and for one-category practice. Mistakes practice is always timed.
+// Was remembered separately for the full test and topic practice; since schema 28 one choice (db.roundMode) covers both.
 db.roundModes ||= {};
 db.roundModes.test ||= "timed";
 db.roundModes.practice ||= "timed";
 const LEARNING_MS = 100 * 365 * 864e5; // Learning rounds keep a deadline, just 100 years away (Infinity can't be saved as JSON)
-const learningFor = mode => mode === RETRY || mode === DUE ? false : db.roundModes[mode === "mixed" ? "test" : "practice"] === "learning";
+const learningFor = mode => mode === RETRY || mode === DUE ? false : db.roundMode === "learning"; // db.roundMode: schema 28, below
 //   7: added db.calcPrefs; rounds in progress, results and answer log entries carry calc: true when the calculator was allowed
-// Is the calculator allowed? Default: off in the timed main test (like a real interview), on everywhere else.
-// Overrides are remembered per entry point and mode, e.g. { "test-timed": true }; only overrides are stored.
+// Was: the calculator per entry point and mode (off in the timed full test, on elsewhere), e.g. { "test-timed": true }.
+// Since schema 28 one switch (db.calcOn) covers every round; calcPref only gives db.calcOn its starting value.
 db.calcPrefs ||= {};
 const calcKey = (entry, learning) => `${entry}-${learning ? "learning" : "timed"}`;
 const calcPref = (entry, learning) => db.calcPrefs[calcKey(entry, learning)] ?? (calcKey(entry, learning) !== "test-timed");
-const calcFor = mode => mode === RETRY || mode === DUE ? calcPref("practice", false) : calcPref(mode === "mixed" ? "test" : "practice", learningFor(mode));
+const calcFor = () => db.calcOn; // one calculator setting for every round (schema 28, below)
 //   8: added db.newFormats; typed-answer questions keep their typed text in attempts' answers[] and a checked[] list in
 //      Learning mode; their answer log entries gain given (the number read) and cause ("calculation-slip" | "concept-gap")
 // Question types (Settings): newFormats false = multiple choice only; true = all types. All types on a first visit
@@ -206,7 +206,13 @@ db.outLoudTranscript = db.outLoudTranscript === true;
 //  27: added db.dailyGoal: the daily goal (0 = off, or 10, 20 or 40 a day), 20 to start. What counts towards it is worked
 //      out from what's already saved (see goalDays), so nothing else is stored.
 db.dailyGoal = [0, 10, 20, 40].includes(db.dailyGoal) ? db.dailyGoal : 20;
-const SCHEMA_VERSION = 27;
+//  28: added db.roundMode ("timed" | "learning") and db.calcOn (true | false): one Timed/Learning choice and one
+//      calculator switch, in Settings, for the full test and topic practice (review and mistakes practice stay timed;
+//      every round uses the one calculator switch). Both start from the full test's choices (db.roundModes.test and
+//      its calculator in db.calcPrefs), which are kept, unused: a first visit is Timed with no calculator.
+db.roundMode = db.roundMode === "learning" || db.roundMode === "timed" ? db.roundMode : db.roundModes.test === "learning" ? "learning" : "timed";
+db.calcOn ??= calcPref("test", db.roundMode === "learning");
+const SCHEMA_VERSION = 28;
 db.schemaVersion = Math.max(db.schemaVersion || 1, SCHEMA_VERSION);
 let saveWarned = false;
 const persist = () => {
@@ -898,13 +904,13 @@ function render() {
 // Setup screen: category descriptions are cut to one line once you've played a main-test round (they spell out every
 // acronym, which adds a lot of scrolling for a returning user); "Show full descriptions" expands them. First-timers
 // see them in full. The choice lasts until the page is closed; nothing is saved.
-let setupFullDesc = null;
+let setupFullDesc = null, setupSync = null;
 function renderSetup() {
   meta.innerHTML = `<button class="link" id="backHome" type="button">Back</button>`;
   const sel = new Set(selectedCats()), fullDesc = setupFullDesc ?? !db.totals.mixed;
   const descLabel = full => full ? "Shorter descriptions" : "Show full descriptions";
   app.innerHTML = `
-    <header class="page-head"><p class="lh-kicker">Practice</p><h1>Full test</h1><p>Set up your round: the topics, the mode and the calculator.</p></header>
+    <header class="page-head"><p class="lh-kicker">Practice</p><h1>Full test</h1><p>Choose the topics for your round.</p></header>
     <section class="card setup${fullDesc ? "" : " short-desc"}" id="setupCard">
       <div class="setup-head">
         <div><h2>Choose your topics</h2><p class="muted">Untick anything that isn't relevant to you. Your choice is remembered for next time.</p></div>
@@ -921,20 +927,8 @@ function renderSetup() {
               </label>`).join("")}
           </div>
         </div>`).join("")}
-      <fieldset class="mode-choice">
-        <legend>How do you want to practise?</legend>
-        <div class="mode-grid">
-          ${[["timed", "Timed test", "1 minute per question. Answers and explanations at the end."],
-             ["learning", "Learning", "No time limit. See the answer and explanation after each question."]].map(([v, t, d]) => `
-            <label class="mode-card" for="mode-${v}">
-              <input type="radio" name="roundMode" id="mode-${v}" value="${v}" ${db.roundModes.test === v ? "checked" : ""}>
-              <span><b>${t}</b><small>${d}</small></span>
-            </label>`).join("")}
-        </div>
-      </fieldset>
-      <label class="calc-allow" for="calcAllow"><input type="checkbox" id="calcAllow" ${calcPref("test", db.roundModes.test === "learning") ? "checked" : ""}><span>Allow the calculator in this round <small>Off by default in the timed test, on in Learning mode</small></span></label>
       <div class="setup-foot">
-        <p id="setupSummary" aria-live="polite"></p>
+        <p class="setup-sum"><span id="setupSummary" aria-live="polite"></span> · <button class="link" type="button" data-settings>Change in Settings</button></p>
         <div class="actions"><button class="btn" id="cancelBtn" type="button">Cancel</button><button class="btn primary lg" id="goBtn" type="button">Start round</button></div>
       </div>
     </section>`;
@@ -944,19 +938,14 @@ function renderSetup() {
   const sync = () => {
     const ids = chosen();
     const n = Math.min(modeInfo("mixed").n, ids.reduce((s, id) => s + capacity(id), 0));
-    const time = db.roundModes.test === "learning" ? "no time limit" : `${n} minutes`;
-    const calc = calcPref("test", db.roundModes.test === "learning") ? "calculator on" : "no calculator";
+    const time = db.roundMode === "learning" ? "no time limit" : `${n} minutes`;
+    const calc = db.calcOn ? "calculator on" : "no calculator";
     summary.textContent = ids.length ? `${n} questions · ${time} · ${calc} · ${selectionLabel(ids)}` : "Select at least one topic to start.";
     goBtn.disabled = !ids.length;
   };
   boxes.forEach(b => b.onchange = sync);
-  const calcAllow = document.getElementById("calcAllow");
-  app.querySelectorAll('input[name="roundMode"]').forEach(r => r.onchange = () => {
-    db.roundModes.test = r.value; persist();
-    calcAllow.checked = calcPref("test", r.value === "learning"); // each mode has its own calculator setting
-    sync();
-  });
-  calcAllow.onchange = () => { db.calcPrefs[calcKey("test", db.roundModes.test === "learning")] = calcAllow.checked; persist(); sync(); };
+  setupSync = sync; // Settings can change the mode or the calculator: the summary updates when the panel closes
+  app.querySelectorAll("[data-settings]").forEach(b => b.onclick = openSettings);
   document.getElementById("descBtn").onclick = e => {
     const full = document.getElementById("setupCard").classList.toggle("short-desc") === false;
     setupFullDesc = full;
@@ -1038,13 +1027,13 @@ function testCard() {
           <p class="label">${scope}</p>
           <h2>Full test</h2>
           <ul class="facts">
-            <li><b>20</b> questions</li><li>${db.roundModes.test === "learning" ? "Learning mode, no time limit" : "<b>20</b> minutes"}</li>
+            <li><b>20</b> questions</li><li>${db.roundMode === "learning" ? "Learning mode, no time limit" : "<b>20</b> minutes"}</li><li>${db.calcOn ? "Calculator on" : "No calculator"}</li>
           </ul>
           <p class="test-seen">${seen
             ? `<span><b>${seen}</b> of ${tw} written questions seen</span><span class="bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(seen / tw * 100))}%"></i></span>`
             : `${tw} written questions, plus calculations that change every round`}</p>
         </div>
-        <div class="test-actions">${actionButtons("mixed", "Start round", true)}<button class="btn" type="button" data-setup>Choose topics &amp; mode</button></div>
+        <div class="test-actions">${actionButtons("mixed", "Start round", true)}<button class="btn" type="button" data-setup>Choose topics</button></div>
       </div>
     </section>`;
 }
@@ -1162,7 +1151,7 @@ function renderTopicsTab() {
 }
 
 // What a topic page's "Practise" button will start, in words (changed in the settings panel).
-const practiceSummary = () => `10 questions · ${db.roundModes.practice === "learning" ? "no time limit" : "10 minutes"} · ${calcPref("practice", db.roundModes.practice === "learning") ? "calculator on" : "no calculator"}`;
+const practiceSummary = () => `10 questions · ${db.roundMode === "learning" ? "no time limit" : "10 minutes"} · ${db.calcOn ? "calculator on" : "no calculator"}`;
 
 /* Progress map, at the top of the Progress tab: a streak strip, then every category as a tile coloured by its level.
    Saves nothing of its own: it's worked out from the answer log, sprints, paper LBOs and lesson sections read.
@@ -1694,7 +1683,7 @@ function renderProgressTab() {
    on the page underneath as it was. Changes save straight away; if one affects the home page (the Practice review row,
    a topic page's Practise line), that page redraws when the panel closes. */
 let settingsOpen = false, settingsBefore = "", settingsFocus = null;
-const settingsSnapshot = () => JSON.stringify([db.dailyGoal, db.newFormats, db.roundModes, db.calcPrefs, db.askConfidence, db.srsEnabled, db.srsExcluded, db.lastBackupAt]);
+const settingsSnapshot = () => JSON.stringify([db.dailyGoal, db.newFormats, db.roundMode, db.calcOn, db.askConfidence, db.srsEnabled, db.srsExcluded, db.lastBackupAt]);
 const settingsRoot = document.createElement("div");
 settingsRoot.id = "settingsRoot";
 document.body.appendChild(settingsRoot);
@@ -1729,7 +1718,8 @@ function closeSettings(how = "user") {
   settingsRoot.innerHTML = "";
   document.body.classList.remove("set-locked");
   if (settingsBtn) settingsBtn.setAttribute("aria-expanded", "false");
-  if (settingsSnapshot() !== settingsBefore && (view.name === "home" || view.name === "category")) { const y = scrollY; render(); scrollTo(0, y); }
+  if (settingsSnapshot() !== settingsBefore && view.name === "setup" && setupSync) setupSync();
+  else if (settingsSnapshot() !== settingsBefore && (view.name === "home" || view.name === "category")) { const y = scrollY; render(); scrollTo(0, y); }
   if (settingsFocus && settingsFocus !== document.body && settingsFocus.isConnected) settingsFocus.focus(); else if (settingsBtn && !settingsBtn.hidden) settingsBtn.focus();
   settingsFocus = null;
 }
@@ -1761,13 +1751,13 @@ function renderSettings() {
       </section>
       <section class="style-bar" aria-labelledby="practiceLabel">
         <div class="style-row">
-          <span class="style-label" id="practiceLabel">Topic practice</span>
+          <span class="style-label" id="practiceLabel">Rounds</span>
           <div class="seg" role="group" aria-labelledby="practiceLabel">
-            ${[["timed", "Timed"], ["learning", "Learning"]].map(([v, l]) => `<button type="button" data-practice-mode="${v}" aria-pressed="${db.roundModes.practice === v}">${l}</button>`).join("")}
+            ${[["timed", "Timed"], ["learning", "Learning"]].map(([v, l]) => `<button type="button" data-practice-mode="${v}" aria-pressed="${db.roundMode === v}">${l}</button>`).join("")}
           </div>
-          <label class="switch small"><input type="checkbox" role="switch" id="practiceCalc" ${calcPref("practice", db.roundModes.practice === "learning") ? "checked" : ""}><span>Calculator</span></label>
+          <label class="switch small"><input type="checkbox" role="switch" id="practiceCalc" ${db.calcOn ? "checked" : ""}><span>Calculator</span></label>
         </div>
-        <p class="style-note">${practiceSummary()}. Applies when you practise one topic; the full test has its own settings on its setup screen.</p>
+        <p class="style-note">${db.roundMode === "learning" ? "Learning: no time limit, and the answer and explanation after each question." : "Timed: 1 minute per question, answers and explanations at the end."} ${db.calcOn ? "Calculator on." : "No calculator, as in most interviews."} For the full test and topic practice; review and mistakes practice are always timed.</p>
       </section>
       <section class="style-bar">
         <label class="switch small"><input type="checkbox" role="switch" id="askConf" ${db.askConfidence ? "checked" : ""}><span>Ask how sure I am before showing the answer</span></label>
@@ -1807,13 +1797,13 @@ function renderSettings() {
   });
   const practiceCalc = document.getElementById("practiceCalc");
   practiceCalc.onchange = () => {
-    db.calcPrefs[calcKey("practice", db.roundModes.practice === "learning")] = practiceCalc.checked;
+    db.calcOn = practiceCalc.checked;
     persist(); renderSettings(); document.getElementById("practiceCalc").focus();
   };
   const askConf = document.getElementById("askConf");
   askConf.onchange = () => { db.askConfidence = askConf.checked; persist(); renderSettings(); document.getElementById("askConf").focus(); };
   body.querySelectorAll("[data-practice-mode]").forEach(b => b.onclick = () => {
-    db.roundModes.practice = b.dataset.practiceMode; persist(); renderSettings();
+    db.roundMode = b.dataset.practiceMode; persist(); renderSettings();
     document.querySelector(`#setBody [data-practice-mode="${b.dataset.practiceMode}"]`).focus();
   });
   wireSrsPanel();
@@ -1844,7 +1834,7 @@ function wireHome() {
   app.querySelectorAll("[data-vocal-open]").forEach(b => b.onclick = () => go({ name: "vocal", back: { name: "home" } }));
   app.querySelectorAll("[data-paper-open]").forEach(b => b.onclick = () => go({ name: "paper", back: { name: "home" } }));
   wireIv({ name: "home" });
-  // "Start round" starts the full test with your last choices; "Choose topics & mode" (data-setup) opens its setup page.
+  // "Start round" starts the full test with your last choices; "Choose topics" (data-setup) opens its setup page.
   app.querySelectorAll("[data-new]").forEach(b => b.onclick = () => newRound(b.dataset.new));
   app.querySelectorAll("[data-setup]").forEach(b => b.onclick = () => go({ name: "setup" }));
   app.querySelectorAll("[data-sprint-overview]").forEach(b => b.onclick = () => go({ name: "sprint", overview: true }));
@@ -4296,7 +4286,7 @@ function startPlan(ivId) {
     items.push(draw(cat, used));
   }
   const phase = (IV_PHASES.find(x => x[0] === p.ph) || [, "Interview day"])[1];
-  beginAttempt(PLAN, shuffle(items), `${ivName(iv)} · ${phase} · ${p.nReview} review${p.nReview === 1 ? "" : "s"}, ${items.length - p.nReview} new` + (p.learning ? " · Learning mode" : ""), p.learning, calcPref("practice", p.learning));
+  beginAttempt(PLAN, shuffle(items), `${ivName(iv)} · ${phase} · ${p.nReview} review${p.nReview === 1 ? "" : "s"}, ${items.length - p.nReview} new` + (p.learning ? " · Learning mode" : ""), p.learning, calcFor());
   db.attempts[PLAN].ivId = iv.id;
   persist();
 }
