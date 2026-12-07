@@ -920,7 +920,7 @@ function render() {
   else if (view.name === "category") renderCategory();
   else if (view.name === "lesson") renderLesson();
   else if (view.name === "sprint") renderSprint();
-  else if (view.name === "lessons") { homeTab = "lessons"; view = { name: "home" }; renderHome(); } // the Lessons page is now a home tab
+  else if (view.name === "lessons") { homeTab = "topics"; view = { name: "home" }; renderHome(); } // the old Lessons page: lessons are listed on the Topics tab
   else if (view.name === "glossary") renderGlossary();
   else if (view.name === "formulas") renderFormulas();
   else if (view.name === "drill") renderDrill();
@@ -1031,33 +1031,17 @@ function actionButtons(mode, label, primary) {
 }
 
 // One topic's row: its map level and the same detail as its map tile (last 20 answers, mistakes practice left out).
-function catRow(c, L = catLevel(c.id)) {
-  const w = written(c.id).length, g = gens(c.id).length;
-  const nc = onlyNew() ? newCount(c.id) : null;
-  const bank = nc !== null ? (nc ? `${nc} new-format question${nc > 1 ? "s" : ""}` : "No new-format questions yet")
-    : w && g ? `${w} written + calculations` : w ? `${w} written` : g ? "Calculations only" : "No questions yet";
-  const none = nc === 0 || !hasQuestions(c.id); // nothing to practise yet (a new category can start with its lesson only)
-  const detail = levelDetail(L);
-  const l = Lessons.all[c.id], hasLesson = l && l.status !== "stub";
-  return `
-    <div class="cl-row">
-      <div class="cl-main"><h3><button class="link cat-link" type="button" data-cat-page="${c.id}">${esc(c.name)}</button></h3><p class="cl-meta">${bank}${hasLesson ? ` · <button class="link" type="button" data-learn="${c.id}">Lesson</button>` : ""}</p></div>
-      <div class="cl-acc">${levelBadge(L.lvl)}${detail ? `<span class="muted">${detail}</span>` : ""}</div>
-      <div class="cl-act">${none && !db.attempts[c.id] ? `<button class="btn" type="button" disabled title="${nc === 0 ? "No new-format questions in this topic yet" : "No questions in this topic yet: read the lesson for now"}">Practise</button>` : actionButtons(c.id, "Practise", false)}</div>
-    </div>`;
-}
-
-/* Home: a title, a tab bar and one of four sections. The open tab is transient (not saved): a reload always lands
-   on Practice, while coming back from a screen opened inside the site returns to the tab you left. The old Lessons
-   page ({ name: "lessons" }, still used by Back links) now opens the Lessons tab. */
+/* Home: a tab bar and one of four sections. The open tab is transient (not saved): a reload always lands on Practice,
+   while coming back from a screen opened inside the site returns to the tab you left. The old Lessons page
+   ({ name: "lessons" }, still used by Back links) opens the Topics tab, which now lists the lessons too. */
 let homeTab = "practice";
 // [value, full label, short label]: phones (520px and narrower) show the short label, so all four tabs fit on one line.
-const HOME_TABS = [["practice", "Practice", "Practice"], ["lessons", "Lessons", "Lessons"], ["browse", "Topics", "Topics"], ["interviews", "Interviews", "Interviews"], ["progress", "Progress", "Progress"]];
+const HOME_TABS = [["practice", "Practice", "Practice"], ["topics", "Topics", "Topics"], ["interviews", "Interviews", "Interviews"], ["progress", "Progress", "Progress"]];
 
 function renderHome() {
   pvHide();
   meta.innerHTML = `<span>Progress is saved in this browser</span>`;
-  const body = homeTab === "browse" ? renderBrowseTab() : homeTab === "progress" ? renderProgressTab() : homeTab === "lessons" ? renderLessonsTab() : homeTab === "interviews" ? renderInterviewsTab() : renderPracticeTab();
+  const body = homeTab === "topics" ? renderTopicsTab() : homeTab === "progress" ? renderProgressTab() : homeTab === "interviews" ? renderInterviewsTab() : renderPracticeTab();
   app.innerHTML = `
     <h1 class="sr-only">Rehearse: interview practice</h1>
     <nav class="home-tabs" aria-label="Home sections">
@@ -1183,72 +1167,43 @@ function interviewWay() {
     attr: db.interviews.length ? "data-iv-list" : "data-iv-new", label: db.interviews.length ? "Your interviews" : "Add an interview" });
 }
 
-// Lessons: the library. Glossary and formula sheet first, then group chips (All, or one group) and every lesson as a
-// card with how many of its sections you've read. The chosen chip lasts for this visit only; nothing is saved.
-const LIB_SHORT = { core: "Accounting & valuation", deals: "Deals", mkt: "Debt & markets", puzzles: "Maths & teasers", hl: "Hospitality & living" };
-let lessonsFilter = "all";
+/* Topics: every topic once. Glossary and formula sheet first, then the 20 topics under their group headings (A–Z
+   within a group). A row shows the topic's level and how much of its lesson you've read, and opens the topic page,
+   which has Practise and Read the lesson. Nothing is saved. */
 const libIcon = d => `<span class="lib-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${d}</svg></span>`;
-function renderLessonsTab() {
-  const prog = c => { const st = secTitles(Lessons.all[c.id]); return { n: st.length, r: st.filter(t => isRead(c.id, t)).length }; };
-  if (lessonsFilter !== "all" && !GROUPS.some(g => g.id === lessonsFilter)) lessonsFilter = "all";
-  const shown = GROUPS.filter(g => lessonsFilter === "all" || g.id === lessonsFilter);
-  const chip = (id, label) => `<button type="button" class="fs-chip lib-chip" data-lib-filter="${id}" aria-pressed="${lessonsFilter === id}">${esc(label)}</button>`;
-  const card = (c, g) => {
-    const l = Lessons.all[c.id] || { status: "stub" }, news = lessonNews(l), p = prog(c), pct = p.n ? Math.round(p.r / p.n * 100) : 0;
-    const progress = !p.n ? `<span class="muted">One page</span>`
-      : p.r === p.n ? `<span class="lib-done">All ${p.n} sections read</span><span class="bar" aria-hidden="true"><i style="width:100%"></i></span>`
-      : `<span>${p.r ? `<b>${p.r}</b> of ${p.n} sections read` : `${p.n} sections`}</span><span class="bar" aria-hidden="true"><i style="width:${pct}%"></i></span>`;
-    return `<button type="button" class="lib-card grp-${g.family}" data-lesson="${c.id}">
-        <span class="lib-name">${esc(c.name)}${news.length ? newPill(news.join(" and ").replace(/^./, s => s.toUpperCase())) : ""}${lessonStatusPill(l)}</span>
-        <span class="lib-desc">${esc(c.desc)}</span>
-        <span class="lib-prog">${progress}</span>
-      </button>`;
-  };
+// Sort options considered for later: weakest first (by map level, now shown on each row) or by difficulty (needs a
+// rule for a topic's difficulty first, since levels 1–3 exist per written question only). Today: group, then A–Z.
+const byName = (a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" });
+function lessonLine(c) {
+  const l = Lessons.all[c.id] || { status: "stub" }, st = secTitles(l), n = st.length, r = st.filter(t => isRead(c.id, t)).length;
+  if (l.status === "stub") return `<span class="tp-lesson muted">No lesson yet</span>`;
+  if (!n) return `<span class="tp-lesson">Lesson · one page</span>`;
+  return `<span class="tp-lesson">${r === n ? `<span class="lib-done">Lesson · all ${n} sections read</span>` : `Lesson · ${r ? `<b>${r}</b> of ${n} sections read` : `${n} sections`}`}<span class="bar" aria-hidden="true"><i style="width:${Math.round(r / n * 100)}%"></i></span></span>`;
+}
+function topicRow(c, L) {
+  const l = Lessons.all[c.id] || {}, news = lessonNews(l), detail = levelDetail(L);
+  return `<button type="button" class="tp-row" data-cat-page="${c.id}">
+      <span class="tp-main"><span class="tp-name">${esc(c.name)}${news.length ? newPill(news.join(" and ").replace(/^./, s => s.toUpperCase())) : ""}</span>${lessonLine(c)}</span>
+      <span class="tp-level">${levelBadge(L.lvl)}${detail ? `<span class="muted">${esc(detail)}</span>` : ""}</span>
+      <span class="tp-go" aria-hidden="true">›</span>
+    </button>`;
+}
+function renderTopicsTab() {
+  const lv = levelsByCat();
   return `
     <div class="lib-tools">
       <button type="button" class="lib-tool" data-glossary>${libIcon(`<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/><path d="M8.5 7.5h7M8.5 11h5"/>`)}<span><b>Glossary</b><small>${GL.length} terms, from accretion to yield</small></span><span class="lib-go" aria-hidden="true">›</span></button>
       <button type="button" class="lib-tool" data-formulas>${libIcon(WAY_ICONS.formula)}<span><b>Formula sheet</b><small>Every formula on one page, printable</small></span><span class="lib-go" aria-hidden="true">›</span></button>
     </div>
-    <div class="lib-chips" role="group" aria-label="Show lessons from">${chip("all", "All")}${GROUPS.map(g => chip(g.id, LIB_SHORT[g.id] || g.name)).join("")}</div>
-    ${shown.map(g => {
-      const cats = CATEGORIES.filter(c => c.group === g.id).sort(byName);
-      const tot = cats.reduce((t, c) => { const p = prog(c); return { n: t.n + p.n, r: t.r + p.r }; }, { n: 0, r: 0 });
-      return `<section class="lib-group grp-${g.family}">
-        <div class="lib-ghead"><h2>${esc(g.name)}</h2><span>${cats.length} lesson${cats.length > 1 ? "s" : ""}${tot.n ? ` · ${tot.r ? `${tot.r} of ${tot.n} sections read` : "none read yet"}` : ""}</span></div>
-        <div class="lib-grid">${cats.map(c => card(c, g)).join("")}</div>
+    ${GROUPS.map(g => {
+      const cats = CATEGORIES.filter(c => c.group === g.id).sort(byName), tried = cats.filter(c => lv[c.id].n).length;
+      return `<section class="tp-group grp-${g.family}">
+        <div class="lib-ghead"><h2>${esc(g.name)}</h2><span>${cats.length} topic${cats.length > 1 ? "s" : ""}${tried ? ` · ${tried} practised` : ""}</span></div>
+        <div class="tp-rows">${cats.map(c => topicRow(c, lv[c.id])).join("")}</div>
       </section>`; }).join("")}`;
 }
 
-// Browse categories: the category table, each group sorted A–Z by name.
-// Sort options considered (only A–Z is built; a future sort switch could add the others):
-//  - Alphabetical (A–Z): shipped. The simplest and most predictable to scan.
-//  - Weakest first: by the user's own accuracy (db.catStats ok ÷ n, ascending). Needs a deliberate rule for
-//    categories never attempted (first, as most in need of attention, or last) before it's built.
-//  - By difficulty: not defined at category level yet. `lv` (1–3) exists per written question, not per category,
-//    so this first needs an aggregation rule (e.g. the average lv of a category's written questions, or its share of
-//    lv-3 questions). Decide that rule rather than invent one when this is revisited.
-const byName = (a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" });
-// Browse: each group folds; the ones you open stay open until the page is reloaded.
-const browseOpen = new Set();
-function renderBrowseTab() {
-  const lv = Object.fromEntries(CATEGORIES.map(c => [c.id, catLevel(c.id)]));
-  return `
-    <div class="section-head cl-head">
-      <h2>Practise one topic</h2>
-      <p class="practice-summary">${practiceSummary()} · <button class="link" type="button" data-settings>Change in Settings</button></p>
-    </div>
-    <div class="cl">
-      ${GROUPS.map(g => {
-        const cats = CATEGORIES.filter(c => c.group === g.id).sort(byName), tried = cats.filter(c => lv[c.id].n).length;
-        return `<details class="cl-fold grp-${g.family}" data-fold="${g.id}"${browseOpen.has(g.id) ? " open" : ""}>
-          <summary class="cl-ghead"><span class="cl-gmain"><span class="cl-gname">${esc(g.name)}</span><span class="cl-glist">${cats.map(c => esc(c.name)).join(" · ")}</span></span>
-            <span class="cl-gcount">${cats.length} topics${tried ? ` · ${tried} practised` : ""}</span></summary>
-          <div class="cl-rows">${cats.map(c => catRow(c, lv[c.id])).join("")}</div>
-        </details>`; }).join("")}
-    </div>`;
-}
-
-// What a category "Practise" button will start, in words (shown on Categories; changed in the settings panel).
+// What a topic page's "Practise" button will start, in words (changed in the settings panel).
 const practiceSummary = () => `${onlyNew() ? "Up to 10 questions" : "10 questions"} · ${db.roundModes.practice === "learning" ? "no time limit" : onlyNew() ? "1 minute each" : "10 minutes"} · ${calcPref("practice", db.roundModes.practice === "learning") ? "calculator on" : "no calculator"}`;
 
 /* Progress map, at the top of the Progress tab: a streak strip, then every category as a tile coloured by its level.
@@ -1669,7 +1624,7 @@ function roundSummary(r, mode, before) {
 }
 
 /* Category page: one category's level, last 20 answers, trend, questions seen, difficulty split and frequent slips.
-   Opened from a map tile, the Categories list or a results page; Back returns there. Worked out from the answer log
+   Opened from a map tile, the Topics tab or a results page; Back returns there. Worked out from the answer log
    and lessons read (mistakes practice isn't counted, as on the map). Nothing is saved. */
 function wireCatPages(back) {
   app.querySelectorAll("[data-cat-page]").forEach(b => b.onclick = () => go({ name: "category", cat: b.dataset.catPage, back }));
@@ -1726,6 +1681,7 @@ function renderCategory() {
       <h1>${esc(c.name)}</h1>
       <p class="lh-desc">${esc(c.desc)}</p>
       <div class="lh-tools">${q ? actionButtons(c.id, "Practise", true) : ""}${hasLesson ? `<button class="btn" type="button" data-learn="${c.id}">Read the lesson</button>` : ""}</div>
+      ${q ? `<p class="practice-summary">Practise: ${practiceSummary()} · <button class="link" type="button" data-settings>Change in Settings</button></p>` : ""}
     </header>
     <section class="pm-strip ct-stats grp-${g.family}" aria-label="This topic at a glance">
       <div class="pm-stat"><span class="pm-label">Level</span><b>${MAP_LEVELS[L.lvl]}</b>
@@ -1767,6 +1723,7 @@ function renderCategory() {
   app.querySelectorAll("[data-resume]").forEach(b => b.onclick = () => go({ name: "quiz", mode: b.dataset.resume }));
   app.querySelectorAll("[data-learn]").forEach(b => b.onclick = () => go({ name: "lesson", cat: b.dataset.learn, back: self }));
   app.querySelectorAll("[data-report]").forEach(b => b.onclick = () => go({ name: "report", back: self }));
+  app.querySelectorAll("[data-settings]").forEach(b => b.onclick = openSettings);
 }
 
 // Progress: the map above. Settings open in a side panel (the gear at the top right).
@@ -1775,9 +1732,9 @@ function renderProgressTab() {
 }
 
 /* Settings: a side panel over the current page, opened from the gear at the top right (hidden during timed rounds),
-   from "Change in Settings" on Categories and from the footer. Clicking outside it, Esc or ✕ closes it and leaves you
+   from "Change in Settings" on a topic page and from the footer. Clicking outside it, Esc or ✕ closes it and leaves you
    on the page underneath as it was. Changes save straight away; if one affects the home page (the Practice review row,
-   the Categories summary), the home page redraws when the panel closes. */
+   a topic page's Practise line), that page redraws when the panel closes. */
 let settingsOpen = false, settingsBefore = "", settingsFocus = null;
 const settingsSnapshot = () => JSON.stringify([db.dailyGoal, db.newFormats, db.formatsOnly, db.roundModes, db.calcPrefs, db.askConfidence, db.srsEnabled, db.srsExcluded, db.lastBackupAt]);
 const settingsRoot = document.createElement("div");
@@ -1814,7 +1771,7 @@ function closeSettings(how = "user") {
   settingsRoot.innerHTML = "";
   document.body.classList.remove("set-locked");
   if (settingsBtn) settingsBtn.setAttribute("aria-expanded", "false");
-  if (settingsSnapshot() !== settingsBefore && view.name === "home") { const y = scrollY; render(); scrollTo(0, y); }
+  if (settingsSnapshot() !== settingsBefore && (view.name === "home" || view.name === "category")) { const y = scrollY; render(); scrollTo(0, y); }
   if (settingsFocus && settingsFocus !== document.body && settingsFocus.isConnected) settingsFocus.focus(); else if (settingsBtn && !settingsBtn.hidden) settingsBtn.focus();
   settingsFocus = null;
 }
@@ -1916,17 +1873,12 @@ function wireHome() {
   });
   app.querySelectorAll("[data-settings]").forEach(b => b.onclick = openSettings);
   wireCatPages({ name: "home" });
-  app.querySelectorAll("[data-fold]").forEach(d => d.ontoggle = () => { if (d.open) browseOpen.add(d.dataset.fold); else browseOpen.delete(d.dataset.fold); });
   app.querySelectorAll("[data-cal-month]").forEach(b => b.onclick = () => {
     const now = new Date(), cur = calMonth || new Date(now.getFullYear(), now.getMonth(), 1), k = +b.dataset.calMonth;
     calMonth = k ? new Date(cur.getFullYear(), cur.getMonth() + k, 1) : null;
     renderHome(); app.querySelector(`[data-cal-month="${k}"]`)?.focus();
   });
   app.querySelectorAll("[data-cal-add]").forEach(b => b.onclick = () => go({ name: "interviewEdit", date: b.dataset.calAdd, back: { name: "home" } }));
-  app.querySelectorAll("[data-lib-filter]").forEach(b => b.onclick = () => {
-    lessonsFilter = b.dataset.libFilter; renderHome();
-    app.querySelector(`[data-lib-filter="${lessonsFilter}"]`)?.focus();
-  });
   app.querySelectorAll("[data-glossary]").forEach(b => b.onclick = () => go({ name: "glossary", back: { name: "home" } }));
   app.querySelectorAll("[data-formulas]").forEach(b => b.onclick = () => go({ name: "formulas", back: { name: "home" } }));
   app.querySelectorAll("[data-lesson]").forEach(b => b.onclick = () => go({ name: "lesson", cat: b.dataset.lesson, back: { name: "home" } }));
@@ -3207,7 +3159,7 @@ function mountWarmup(el, cat, ids, started) {
 }
 
 /* Lessons page: every lesson as a card, grouped like the home page. */
-/* Formula sheet: every Formula block from every lesson on one page, grouped like the Lessons tab, built from the lessons so
+/* Formula sheet: every Formula block from every lesson on one page, grouped like the Topics tab, built from the lessons so
    it never needs updating by hand. Laid out for scanning, after comparing other sheets and the research on reading formulas:
    - one column of rows, each "=" lined up, with what's being calculated on the left in the accent colour;
    - long right-hand sides wrap only before a top-level + or − (never inside brackets or a fraction), and carry on under
