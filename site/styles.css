@@ -558,6 +558,7 @@ main { padding-block: 30px 48px; }
 .srs-head h2 { font-size: 15px; font-weight: 600; margin-bottom: 3px; }
 .srs-head p { font-size: 13px; max-width: 60ch; }
 .srs-head b { color: var(--ink); }
+.srs-head .srs-what { color: var(--ink); margin-bottom: 4px; }
 .srs-cats { margin-top: 12px; }
 .srs-cats[hidden] { display: none; } /* .check-grid sets display: grid, which would otherwise override hidden */
 @media (min-width: 900px) { #app.wide .srs-cats { grid-template-columns: repeat(3, minmax(0, 1fr)); } } /* the wider home page fits 3 columns */
@@ -649,7 +650,6 @@ body.in-quiz .foot { display: none; }
   body.in-quiz { --qbar: 62px; } /* the bar's height, above the home-bar inset */
   body.in-quiz .q-nav { position: fixed; z-index: 16; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; padding: 8px max(16px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); background: var(--page); border-top: 1px solid var(--rule); box-shadow: 0 -6px 20px var(--shadow); }
   body.in-quiz .q-nav .btn { flex: 1 1 0; min-width: 0; padding-block: 11px; font-size: 14px; }
-  body.in-quiz .mk-long { display: none; }
   body.in-quiz main { padding-bottom: calc(var(--qbar) + env(safe-area-inset-bottom, 0px) + 16px); }
   body.in-quiz.calc-open main { padding-bottom: calc(var(--qbar) + env(safe-area-inset-bottom, 0px) + 420px); }
   body.in-quiz .calc { bottom: calc(var(--qbar) + env(safe-area-inset-bottom, 0px)); padding-bottom: 12px; box-shadow: 0 -8px 24px var(--shadow); }

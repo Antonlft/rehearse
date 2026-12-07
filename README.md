@@ -85,7 +85,7 @@ New-format written questions are added with `Bank.addFormat(categoryId, [...])` 
 
 ## Lessons (Learn pages)
 
-Each category has a lesson in `site/lessons/<category>.js`, reachable from "Learn" on the home page and from "Review the method" on every wrong or unanswered question in the results (Back returns to that question). The template:
+Each category has a lesson in `site/lessons/<category>.js`, reachable from "Learn" on the home page and from "Read this in the lesson" on every wrong or unanswered question in the results (Back returns to that question). The template:
 
 ```js
 Lessons.add("val", {

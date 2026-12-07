@@ -1152,7 +1152,7 @@ function dueWay() {
   const due = dueQuestions().length, at = db.attempts[DUE];
   if (at) return wayRow({ icon: "due", name: "Review", line: "Review in progress", badge: `${answeredOf(at)}/${at.items.length}`, tone: "go",
     attr: `data-resume="${DUE}"`, label: "Resume review", extra: `<button class="link way-extra" type="button" data-discard="${DUE}">Discard</button>` });
-  if (!db.srsEnabled) return wayRow({ icon: "due", name: "Review", line: "Spaced repetition is off: turn it on in Settings", attr: "data-settings", label: "Open Settings to turn on spaced repetition" });
+  if (!db.srsEnabled) return wayRow({ icon: "due", name: "Review", line: "Review is off: turn it on in Settings", attr: "data-settings", label: "Open Settings to turn on Review" });
   if (!Object.keys(db.schedule).length) return wayRow({ icon: "due", name: "Review", line: "Questions you answer come back here: wrong ones the next day, right ones later", badge: "Nothing due" });
   if (!due) return wayRow({ icon: "due", name: "Review", line: "Nothing due in your selected topics right now", badge: "Up to date" });
   return wayRow({ icon: "due", name: "Review", line: due > DUE_MAX ? `Questions due again: the ${DUE_MAX} most overdue first` : "Questions due again, most overdue first",
@@ -1673,7 +1673,7 @@ function levelNext(cat, L) {
   return !q ? "No practice questions in this topic yet: read the lesson for now."
     : L.lvl === 0 ? `Practise a round to get your first level${hasLesson ? ", or read the lesson first" : ""}.`
     : L.lvl === 1 ? `${RATE_AT - L.n} more answer${RATE_AT - L.n > 1 ? "s" : ""} to get its first level (Building, Solid or Strong, from how many are right).`
-    : L.lvl === 4 ? "Keep it there: a run of wrong answers brings it down, and spaced repetition brings these questions back."
+    : L.lvl === 4 ? "Keep it there: a run of wrong answers brings it down, and Review brings these questions back."
     : k ? `${k} more right answer${k > 1 ? "s" : ""} in a row to reach ${MAP_LEVELS[L.lvl + 1]}.` : `Keep practising to reach ${MAP_LEVELS[L.lvl + 1]}.`;
 }
 const CT_ROUNDS = 15; // rounds shown on the trend chart
@@ -1944,7 +1944,7 @@ function wireHome() {
   });
 }
 
-/* Spaced repetition card (settings panel) */
+/* Review card (settings panel): spaced repetition, called Review on the site */
 let srsCatsOpen = false;
 const dueCount = cat => reviewPool(cat).filter(q => isDue(q)).length + dueGens(cat).length;
 function srsPanel() {
@@ -1957,7 +1957,7 @@ function srsPanel() {
       : `${due ? `<b>${due}</b> question${due > 1 ? "s" : ""} due for review` : "Nothing due right now"}${off ? ` · off for ${off} topic${off > 1 ? "s" : ""}` : ""}. Due questions come first in your rounds: wrong answers and lucky guesses come back the next day, right ones after 2, 4, 8… days (sooner if you weren't sure).`;
   return `<section class="card srs" id="srs">
       <div class="srs-head">
-        <div><h2>Spaced repetition</h2><p class="muted">${status}</p></div>
+        <div><h2>Review</h2><p class="srs-what">Questions come back before you forget them.</p><p class="muted">${status}</p></div>
         <label class="switch"><input type="checkbox" role="switch" id="srsToggle" ${db.srsEnabled ? "checked" : ""}><span>${db.srsEnabled ? "On" : "Off"}</span></label>
       </div>
       <button class="link" type="button" id="srsCatsBtn" aria-expanded="${srsCatsOpen}" aria-controls="srsCats">${srsCatsOpen ? "Hide topics" : "Choose topics"}</button>
@@ -2028,16 +2028,16 @@ function renderQuiz() {
         <div class="q-nav">
           <button class="btn" id="prevBtn" type="button" ${at.cur === 0 ? "disabled" : ""}>Previous</button>
           <button class="btn primary" id="nextBtn" type="button" ${at.cur === n - 1 ? "disabled" : ""}>Next</button>
-          <button class="btn mark ${at.marked[at.cur] ? "on" : ""}" id="markBtn" type="button" aria-pressed="${at.marked[at.cur]}" aria-label="${at.marked[at.cur] ? "Marked for review" : "Mark for review"}">${at.marked[at.cur] ? "Marked" : "Mark"}<span class="mk-long"> for review</span></button>
+          <button class="btn mark ${at.marked[at.cur] ? "on" : ""}" id="markBtn" type="button" aria-pressed="${at.marked[at.cur]}" aria-label="${at.marked[at.cur] ? "Flagged: tap to remove the flag" : "Flag this question to come back to it"}">${at.marked[at.cur] ? "Flagged" : "Flag"}</button>
         </div>
         ${at.calc ? `<button class="btn" id="calcBtn" type="button" aria-controls="calcPanel" aria-expanded="${CalcUI.isOpen()}">Calculator</button>` : ""}
         <span class="spacer"></span>
         <button class="btn" id="submitBtn" type="button">Submit answers</button>
       </div>
-      <p class="shortcuts">Keyboard: ${isTwoPart(it) ? `<kbd>1</kbd>–<kbd>${partLists(it)[0].length}</kbd> ${it.type === "spot" ? "line" : "answer"} · <kbd>A</kbd>–<kbd>${"ABCD"[partLists(it)[1].length - 1]}</kbd> ${it.type === "spot" ? "fix" : "reason"}` :`<kbd>1</kbd>–<kbd>4</kbd> answer`}${confNeeded(at, at.cur) ? ` · <kbd>S</kbd> <kbd>T</kbd> <kbd>G</kbd> how sure` : ""} · <kbd>←</kbd> <kbd>→</kbd> previous / next · <kbd>M</kbd> mark for review</p>
+      <p class="shortcuts">Keyboard: ${isTwoPart(it) ? `<kbd>1</kbd>–<kbd>${partLists(it)[0].length}</kbd> ${it.type === "spot" ? "line" : "answer"} · <kbd>A</kbd>–<kbd>${"ABCD"[partLists(it)[1].length - 1]}</kbd> ${it.type === "spot" ? "fix" : "reason"}` :`<kbd>1</kbd>–<kbd>4</kbd> answer`}${confNeeded(at, at.cur) ? ` · <kbd>S</kbd> <kbd>T</kbd> <kbd>G</kbd> how sure` : ""} · <kbd>←</kbd> <kbd>→</kbd> previous / next · <kbd>F</kbd> flag</p>
     </section>
     <section class="tray" aria-label="Question navigator">
-      <p>Go to a question · filled = answered · amber ring = marked for review · outline = current</p>
+      <p>Go to a question · filled = answered · amber ring = flagged · outline = current</p>
       <div class="qgrid">
         ${at.items.map((_, i) => {
           const cls = ["q", !isBlank(at.answers[i]) && "answered", at.marked[i] && "flag", i === at.cur && "current"].filter(Boolean).join(" ");
@@ -2483,7 +2483,7 @@ function askSubmit() {
   const blank = at.answers.filter(a => isBlank(a)).length, flagged = at.marked.filter(Boolean).length;
   const bits = [];
   if (blank) bits.push(`${blank} unanswered question${blank > 1 ? "s" : ""}`);
-  if (flagged) bits.push(`${flagged} marked for review`);
+  if (flagged) bits.push(`${flagged} flagged`);
   confirmModal("Submit your answers?", bits.length ? `You have ${bits.join(" and ")}. Unanswered questions score zero.` : "All questions are answered. You can't change answers after submitting.", "Submit answers", () => submit(false));
 }
 
@@ -4789,7 +4789,7 @@ function renderLesson() {
   if (warmEl) mountWarmup(warmEl, view.cat, warmIds, started);
   wireStepper(document.getElementById("stepper"));
   wireSections(view.cat);
-  // Arriving from "Review the method" for a question that is this lesson's quick check: open its section and show it.
+  // Arriving from "Read this in the lesson" for a question that is this lesson's quick check: open its section and show it.
   if (view.openSec != null) {
     const d = app.querySelectorAll("details.mb-sec")[view.openSec];
     delete view.openSec;
@@ -4928,7 +4928,7 @@ function renderResults() {
         <button class="btn lg" id="homeBtn" type="button">Home</button>
       </div>
       <div class="rnav">
-        <p>Jump to a question · <span class="key"><i class="q ok"></i>correct</span> <span class="key"><i class="q no"></i>wrong</span> <span class="key"><i class="q skip"></i>unanswered</span> <span class="key"><i class="q flag"></i>marked</span></p>
+        <p>Jump to a question · <span class="key"><i class="q ok"></i>correct</span> <span class="key"><i class="q no"></i>wrong</span> <span class="key"><i class="q skip"></i>unanswered</span> <span class="key"><i class="q flag"></i>flagged</span></p>
         <div class="qgrid">
           ${r.items.map((_, i) => `<button type="button" class="q ${status(i)}${r.marked[i] ? " flag" : ""}" data-jump="${i}" aria-label="Question ${i + 1}, ${{ ok: "correct", no: "wrong", skip: "unanswered" }[status(i)]}">${i + 1}</button>`).join("")}
         </div>
@@ -4940,7 +4940,7 @@ function renderResults() {
     </section>
     ${db.log.some(isAnswer) ? insightsBox(true) : ""}
     <div class="filters" role="group" aria-label="Filter answers">
-      ${[["all", `All ${r.total}`], ["wrong", `Wrong or skipped ${wrongN + skipN}`], ["marked", `Marked ${markN}`]].map(([k, l]) => `<button type="button" class="filter" data-filter="${k}" aria-pressed="${reviewFilter === k}">${l}</button>`).join("")}
+      ${[["all", `All ${r.total}`], ["wrong", `Wrong or skipped ${wrongN + skipN}`], ["marked", `Flagged ${markN}`]].map(([k, l]) => `<button type="button" class="filter" data-filter="${k}" aria-pressed="${reviewFilter === k}">${l}</button>`).join("")}
     </div>
     <div class="review">
       ${shown.length ? shown.map(i => reviewItem(r.items[i], i, r.answers[i], r.marked[i], logged.has(i) ? misread(i) : null, r.conf ? r.conf[i] : null)).join("") :`<div class="card"><p class="muted">Nothing to show for this filter.</p></div>`}
@@ -4995,7 +4995,7 @@ function renderResults() {
 // misread: true/false when the "I read it wrong" button applies (logged wrong answer), null otherwise.
 function reviewItem(it, i, ans, marked, misread, conf = null) {
   const learnLink = () => { const s = checkSection(it.cat, it.id);
-    return `<p class="review-learn"><button class="link" type="button" data-learn="${it.cat}" data-from="${i}"${s ? ` data-sec="${s.n}"` : ""}>Review the method: ${esc(catById(it.cat).name)}${s ? ` · ${esc(s.title)}` : ""}</button></p>`; };
+    return `<p class="review-learn"><button class="link" type="button" data-learn="${it.cat}" data-from="${i}"${s ? ` data-sec="${s.n}"` : ""}>Read this in the lesson: ${esc(catById(it.cat).name)}${s ? ` · ${esc(s.title)}` : ""}</button></p>`; };
   const g = grade(it, ans);
   const st = isBlank(ans) ? ["skip", "Unanswered"] : it.type === "walk" ? [g.ok ? "ok" : "no", walkLabel(ans)] : g.ok ? ["ok", "Correct"] : it.type === "reason" && g.answerOk ? ["no", "Wrong reason"] : it.type === "spot" && g.lineOk ? ["no", "Wrong fix"] : ["no", "Incorrect"];
   const misreadBtn = st[0] === "no" && misread !== null && it.type !== "walk"
@@ -5093,7 +5093,7 @@ document.addEventListener("keydown", e => {
   if (/^[1-6]$/.test(e.key)) choose(+e.key - 1); // 5–6 only for spot-the-error lines
   else if (e.key === "ArrowRight") move(at.cur + 1);
   else if (e.key === "ArrowLeft") move(at.cur - 1);
-  else if (e.key.toLowerCase() === "m") toggleMark();
+  else if (e.key.toLowerCase() === "f" || e.key.toLowerCase() === "m") toggleMark(); // F (Flag); M kept from the old "Mark"
   else if (/^[a-d]$/i.test(e.key) && isTwoPart(at.items[at.cur])) reasonPick(1, "abcd".indexOf(e.key.toLowerCase()));
   else { const k = { s: "sure", t: "think", g: "guess" }[e.key.toLowerCase()]; if (k) setConf(k); }
 });
