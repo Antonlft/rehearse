@@ -1597,7 +1597,7 @@ function roundBefore(mode) {
   return { ms: [...msEarned()], streak: dayStreak(days), today: days.has(todayKey()), best: t && t.rounds ? t.best : null, last: h.length ? h[h.length - 1].pct : null, goal: goalToday().pts };
 }
 function scoreRing(r) {
-  const R = 40, c = 2 * Math.PI * R, len = c * r.pct / 100, tone = r.pct >= 70 ? "good" : r.pct >= 50 ? "amber" : "bad";
+  const R = 40, c = 2 * Math.PI * R, len = c * r.pct / 100, tone = r.pct >= 60 ? "good" : "amber"; // the map's colours: Building (amber) under 60%
   return `<svg class="rs-ring ${tone}" viewBox="0 0 100 100" width="104" height="104" role="img" aria-label="${r.correct} of ${r.total} right, ${r.pct}%">
       <circle cx="50" cy="50" r="${R}" class="rs-ring-bg"/>
       ${r.pct > 0 ? `<circle cx="50" cy="50" r="${R}" class="rs-ring-fg" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c - len).toFixed(1)}" data-c="${c.toFixed(1)}" transform="rotate(-90 50 50)"/>` : ""}
@@ -4902,7 +4902,6 @@ function renderResults() {
   const wrongN = r.items.filter((_, i) => status(i) === "no").length;
   const skipN = r.items.filter((_, i) => status(i) === "skip").length;
   const markN = r.marked.filter(Boolean).length;
-  const verdict = r.pct >= 85 ? "Strong result" : r.pct >= 70 ? "Solid pass" : r.pct >= 50 ? "Borderline: worth another round" : "Needs more rehearsal";
   const shown = r.items.map((it, i) => i).filter(i => reviewFilter === "wrong" ? status(i) !== "ok" : reviewFilter === "marked" ? r.marked[i] : true);
   // "I read it wrong" is offered on wrong answers whose log entry can be pointed at (rounds submitted since this feature).
   const notes = causeNotes();
@@ -4916,7 +4915,6 @@ function renderResults() {
       <div class="score-head">
         ${scoreRing(r)}
         <div>
-          <p class="verdict">${verdict}</p>
           <p class="muted">${r.learning ? `Learning mode · time spent ${fmt(r.usedMs)}${r.laterRight ? ` · ${r.laterRight} right on a later try` : ""}` : `${r.timedOut ? "Time ran out · " : ""}Time used ${fmt(r.usedMs)} of ${fmt(r.total * 60000)}`} · ${wrongN} wrong · ${skipN} unanswered</p>
         </div>
       </div>
