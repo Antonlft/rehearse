@@ -956,7 +956,7 @@ function renderSetup() {
         <div class="check-group">
           <div class="check-group-head grp-${g.family}"><h3>${esc(g.name)}</h3><button class="link" type="button" data-only="${g.id}">Only this group</button></div>
           <div class="check-grid">
-            ${CATEGORIES.filter(c => c.group === g.id).map(c => `
+            ${catsOf(g.id).map(c => `
               <label class="check" for="cat-${c.id}">
                 <input type="checkbox" id="cat-${c.id}" value="${c.id}" data-group="${c.group}" ${sel.has(c.id) ? "checked" : ""}>
                 <span><b>${esc(c.name)}</b><small title="${esc(c.desc)}">${esc(c.desc)}</small></span>
@@ -1174,6 +1174,8 @@ const libIcon = d => `<span class="lib-tool-icon" aria-hidden="true"><svg viewBo
 // Sort options considered for later: weakest first (by map level, now shown on each row) or by difficulty (needs a
 // rule for a topic's difficulty first, since levels 1–3 exist per written question only). Today: group, then A–Z.
 const byName = (a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" });
+// One topic order everywhere a list shows topics: by group (GROUPS), then A–Z within the group.
+const catsOf = gid => CATEGORIES.filter(c => c.group === gid).sort(byName);
 function lessonLine(c) {
   const l = Lessons.all[c.id] || { status: "stub" }, st = secTitles(l), n = st.length, r = st.filter(t => isRead(c.id, t)).length;
   if (l.status === "stub") return `<span class="tp-lesson muted">No lesson yet</span>`;
@@ -1196,7 +1198,7 @@ function renderTopicsTab() {
       <button type="button" class="lib-tool" data-formulas>${libIcon(WAY_ICONS.formula)}<span><b>Formula sheet</b><small>Every formula on one page, printable</small></span><span class="lib-go" aria-hidden="true">›</span></button>
     </div>
     ${GROUPS.map(g => {
-      const cats = CATEGORIES.filter(c => c.group === g.id).sort(byName), tried = cats.filter(c => lv[c.id].n).length;
+      const cats = catsOf(g.id), tried = cats.filter(c => lv[c.id].n).length;
       return `<section class="tp-group grp-${g.family}">
         <div class="lib-ghead"><h2>${esc(g.name)}</h2><span>${cats.length} topic${cats.length > 1 ? "s" : ""}${tried ? ` · ${tried} practised` : ""}</span></div>
         <div class="tp-rows">${cats.map(c => topicRow(c, lv[c.id])).join("")}</div>
@@ -1530,7 +1532,7 @@ function progressMap() {
       <div class="pm-head"><h2>Your map</h2>${db.log.some(isAnswer) ? `<button class="link" type="button" data-report>Weak-spots report ›</button>` : ""}</div>
       <p class="muted pm-intro">Each topic's level comes from your last 20 answers in it. Tap one to see its page: your trend, what's next and where you slip.</p>
       ${GROUPS.map(g => {
-        const cats = CATEGORIES.filter(c => c.group === g.id).sort(byName);
+        const cats = catsOf(g.id);
         return `<div class="pm-group">
           <h3 class="pm-gname">${esc(g.name)}</h3>
           <div class="pm-row">${cats.map(tile).join("")}</div>
@@ -1923,7 +1925,7 @@ function srsPanel() {
       </div>
       <button class="link" type="button" id="srsCatsBtn" aria-expanded="${srsCatsOpen}" aria-controls="srsCats">${srsCatsOpen ? "Hide topics" : "Choose topics"}</button>
       <div class="check-grid srs-cats" id="srsCats" ${srsCatsOpen ? "" : "hidden"}>
-        ${CATEGORIES.filter(c => written(c.id).length).map(c => { const n = dueCount(c.id); return `
+        ${GROUPS.flatMap(g => catsOf(g.id)).filter(c => written(c.id).length).map(c => { const n = dueCount(c.id); return `
           <label class="check" for="srs-${c.id}">
             <input type="checkbox" id="srs-${c.id}" value="${c.id}" ${db.srsExcluded.includes(c.id) ? "" : "checked"}>
             <span><b>${esc(c.name)}</b><small>${n ? `${n} due` : "Nothing due"}</small></span>
@@ -2798,7 +2800,7 @@ function renderSprintOverview() {
   const badge = k => { const p = sprintPct(long[k]); return p == null ? ["none", "Not tried yet"] : [p >= 80 ? "good" : p >= 50 ? "mid" : "bad", `${p}%`]; };
   meta.innerHTML = `<button class="link" id="sprintHome" type="button">Back</button>`;
   app.innerHTML = `
-    <header class="page-head"><p class="lh-kicker">Interview prep</p><h1>Mental maths sprint</h1><p>Quick sums against the clock, without a calculator.</p></header>
+    <header class="page-head"><p class="lh-kicker">Practice</p><h1>Mental maths sprint</h1><p>Quick sums against the clock, without a calculator.</p></header>
     <section class="card sprint-intro">
       <h2 class="sprint-h first">How it works</h2>
       <ul class="sprint-rules">
@@ -2915,7 +2917,7 @@ function renderSprintResults() {
     </li>`;
   meta.innerHTML = `<button class="link" id="sprintHome" type="button">Back</button>`;
   app.innerHTML = `
-    <header class="page-head"><p class="lh-kicker">Interview prep</p><h1>Mental maths sprint</h1><p>Results of this sprint.</p></header>
+    <header class="page-head"><p class="lh-kicker">Practice</p><h1>Mental maths sprint</h1><p>Results of this sprint.</p></header>
     <section class="card sprint-result">
       <p class="sprint-big"><b>${r.ok}</b> right${newBest ? ` <span class="pill ok">New personal best</span>` : ""}</p>
       <ul class="facts">
@@ -3245,7 +3247,7 @@ function renderFormulas() {
   };
   meta.innerHTML = `<button class="link" id="backLink" type="button">Back</button>`;
   const groups = GROUPS.map(g => {
-    const body = CATEGORIES.filter(c => c.group === g.id).sort(byName).map(lessonHtml).join("");
+    const body = catsOf(g.id).map(lessonHtml).join("");
     return body ? `<section class="fs-group-wrap" id="fs-${g.id}"><h2 class="lesson-group fs-group">${esc(g.name)}</h2>${body}</section>` : "";
   }).join("");
   const count = (groups.match(/class="fs-item"/g) || []).length;
@@ -3253,7 +3255,7 @@ function renderFormulas() {
   app.innerHTML = `
     <div class="fs-page${fsNotes ? "" : " fs-bare"}">
       <div class="page-head fs-head">
-        <p class="lh-kicker no-print">Reference</p>
+        <p class="lh-kicker no-print">Topics</p>
         <h1>Formula sheet</h1>
         <p>${count} formulas from the lessons, each with what its terms mean.</p>
         <div class="lh-tools no-print"><button class="btn" id="drillBtn" type="button">${lhIcon(WAY_ICONS.due)}Recall drill${(() => { const n = formulaDue().length; return n ? ` · ${n} due` : ""; })()}</button><a class="btn" href="formula-sheet.pdf" target="_blank" rel="noopener">${lhIcon(`<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19h14"/>`)}Open as PDF</a></div>
@@ -3327,7 +3329,7 @@ function renderPaper() {
   const day = t => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   app.innerHTML = `
     <div class="page-head">
-      <p class="lh-kicker">Interview prep</p>
+      <p class="lh-kicker">Practice</p>
       <h1>Paper LBO</h1>
       <p>A whole leveraged buyout (LBO) on one screen, against the clock, as in a private equity interview. Work it out on paper without a calculator, then type your answers in and check them all at once. Rounding is fine: amounts within about 1% count.</p>
     </div>
@@ -3764,7 +3766,7 @@ function renderVocal() {
 function renderVocalList() {
   const back = view.back || { name: "home" }, all = olPrompts(), iv = view.ivId && ivById(view.ivId);
   const filter = view.filter || (iv ? "iv" : "all");
-  const groups = ["fit", ...CATEGORIES.map(c => c.id)].filter(g => all.some(p => p.group === g));
+  const groups = ["fit", ...GROUPS.flatMap(g => catsOf(g.id).map(c => c.id))].filter(g => all.some(p => p.group === g));
   const list = filter === "all" ? all : filter === "iv" && iv ? olIvPool(iv) : filter === "due" ? olQueue(all).filter(p => !db.outLoudSchedule[p.id] || db.outLoudSchedule[p.id].dueAt <= Date.now()) : all.filter(p => p.group === filter);
   const s = db.outLoudSchedule, now = Date.now();
   const tag = p => !s[p.id] ? "Not tried" : s[p.id].dueAt <= now ? "Due" : null;
@@ -3776,7 +3778,7 @@ function renderVocalList() {
   meta.innerHTML = `<button class="link" id="backLink" type="button">Back</button>`;
   app.innerHTML = `
     <div class="page-head">
-      <p class="lh-kicker">Interview prep</p>
+      <p class="lh-kicker">Practice</p>
       <h1>Out loud</h1>
       <p>Interviews are spoken. Answer each question aloud, as you would on the day, record yourself if you like, then tick the key points you covered. Questions where you miss points come back sooner.</p>
     </div>
@@ -3787,7 +3789,8 @@ function renderVocalList() {
           ${iv ? `<option value="iv"${filter === "iv" ? " selected" : ""}>Topics for ${esc(ivName(iv))}</option>` : ""}
           <option value="all"${filter === "all" ? " selected" : ""}>All questions · ${all.length}</option>
           <option value="due"${filter === "due" ? " selected" : ""}>Due and new</option>
-          ${groups.map(g => `<option value="${g}"${filter === g ? " selected" : ""}>${esc(olGroupName(g))}</option>`).join("")}
+          ${groups.includes("fit") ? `<option value="fit"${filter === "fit" ? " selected" : ""}>${esc(olGroupName("fit"))}</option>` : ""}
+          ${GROUPS.map(gr => { const ids = groups.filter(g => catById(g)?.group === gr.id); return ids.length ? `<optgroup label="${esc(gr.name)}">${ids.map(g => `<option value="${g}"${filter === g ? " selected" : ""}>${esc(olGroupName(g))}</option>`).join("")}</optgroup>` : ""; }).join("")}
         </select>
         ${list.length ? `<button class="btn primary" type="button" id="olGo">Start · ${Math.min(OL_SET, list.length)} question${Math.min(OL_SET, list.length) === 1 ? "" : "s"}</button>` : ""}
       </div>
@@ -3917,16 +3920,16 @@ function renderDrill() {
   }
   app.innerHTML = `
     <div class="page-head">
-      <p class="lh-kicker">Reference</p>
+      <p class="lh-kicker">Practice</p>
       <h1>Formula recall</h1>
       <p>Recall each formula from memory before you check it. Ones you don't have come back tomorrow; ones you do come back after a few days, then less and less often.</p>
     </div>
     <div class="drill-pick">
-      <label class="style-label" for="drillCat">Lessons</label>
+      <label class="style-label" for="drillCat">Topic</label>
       <select id="drillCat" class="drill-select">
         ${d.cat.startsWith("iv:") && ivById(d.cat.slice(3)) ? `<option value="${esc(d.cat)}" selected>Topics for ${esc(ivName(ivById(d.cat.slice(3))))}</option>` : ""}
-        <option value="all"${d.cat === "all" ? " selected" : ""}>All lessons</option>
-        ${cats.map(c => `<option value="${c.id}"${d.cat === c.id ? " selected" : ""}>${esc(c.name)}</option>`).join("")}
+        <option value="all"${d.cat === "all" ? " selected" : ""}>All topics</option>
+        ${GROUPS.map(g => { const cs = catsOf(g.id).filter(c => cats.includes(c)); return cs.length ? `<optgroup label="${esc(g.name)}">${cs.map(c => `<option value="${c.id}"${d.cat === c.id ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</optgroup>` : ""; }).join("")}
       </select>
     </div>
     ${body}`;
@@ -4248,7 +4251,7 @@ function renderInterviewEdit() {
       <div class="iv-field"><label for="ivLink">Link <span class="muted">(optional, for your reference: the site can't read it)</span></label><input class="typed-input iv-wide" type="url" id="ivLink" maxlength="500" placeholder="https://" value="${esc(f.link)}"></div>
       <fieldset class="iv-field iv-topics"><legend>Topics</legend>
         <p class="style-note">Tap a topic to switch between off, <b>Useful</b> and <b>Key</b> (counts double). Set from the role and stage until you change them. <button class="link" type="button" id="ivReset">Reset to the role's topics</button></p>
-        ${GROUPS.map(g => `<p class="iv-group">${esc(g.name)}</p><div class="iv-chips">${CATEGORIES.filter(c => c.group === g.id).map(c => `<button type="button" class="iv-chip" data-iv-cat="${c.id}" data-w="${f.focus[c.id] || 0}" aria-pressed="${(f.focus[c.id] || 0) > 0}">${esc(c.name)}<span class="iv-chip-w"></span></button>`).join("")}</div>`).join("")}
+        ${GROUPS.map(g => `<p class="iv-group">${esc(g.name)}</p><div class="iv-chips">${catsOf(g.id).map(c => `<button type="button" class="iv-chip" data-iv-cat="${c.id}" data-w="${f.focus[c.id] || 0}" aria-pressed="${(f.focus[c.id] || 0) > 0}">${esc(c.name)}<span class="iv-chip-w"></span></button>`).join("")}</div>`).join("")}
       </fieldset>
       ${past || existing && existing.outcome ? `<div class="iv-field"><label for="ivOutcome">How it went</label><textarea class="iv-textarea" id="ivOutcome" rows="3" maxlength="3000" placeholder="What they asked, what went well, what to work on.">${esc(f.outcome)}</textarea></div>` : ""}
       <div class="tile-actions"><button class="btn primary" type="submit">${existing ? "Save changes" : "Create plan"}</button><button class="link" type="button" id="ivCancel">Cancel</button></div>
@@ -4468,7 +4471,7 @@ function renderGlossary() {
   meta.innerHTML = `<button class="link" id="backLink" type="button">Back</button>`;
   app.innerHTML = `
     <div class="page-head">
-      <p class="lh-kicker">Reference</p>
+      <p class="lh-kicker">Topics</p>
       <h1>Glossary</h1>
       <p>${GL.length} acronyms and short terms used in the lessons and questions. In lessons and answer explanations, terms with a dotted underline show their definition when you point at or tap them.</p>
     </div>
