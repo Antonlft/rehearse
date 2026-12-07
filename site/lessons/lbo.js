@@ -6,7 +6,7 @@ Lessons.add("lbo", {
   "summary": [
     "A private equity sponsor buys a company mostly with debt, repays the debt from the company's own cash and sells after three to seven years.",
     "Returns come from earnings before interest, tax, depreciation and amortisation (EBITDA) growth, debt paydown and any change in the multiple.",
-    "Track both the money multiple and the internal rate of return (IRR): the multiple shows how much was made, the IRR how fast.",
+    "Track both the multiple on invested capital (MOIC) and the internal rate of return (IRR): the multiple shows how much was made, the IRR how fast.",
     "A fund invests through a chain of holding companies, earns a fee plus a share of profits, and can move an asset it isn't ready to sell into a continuation fund."
   ],
   "method": [
@@ -40,7 +40,7 @@ Lessons.add("lbo", {
     {"kind": "how", "title": "The waterfall", "text": "Under a whole-fund (European) waterfall, proceeds go first to return the LPs' capital, then to an 8% compounded preferred return, then to a GP catch-up until the GP has 20% of all profit; the rest is split 80/20.\nUnder a deal-by-deal (American) waterfall, carry is paid on each profitable exit, which favours the GP. A clawback then makes the GP repay any carry that, on the fund's final results, it wasn't owed."},
     {"kind": "read", "text": "DPI (distributions to paid-in capital): cash returned to LPs ÷ capital called.\nTVPI (total value to paid-in capital): cash returned plus the value of investments still held, ÷ capital called.\nGross and net IRR: gross is the deals' return; net is what LPs receive after fees, expenses and carry, often several points lower.\nThe J-curve: returns dip in the first years, while fees are paid and deals are still held near cost, then climb as companies are sold."},
     {"kind": "example", "text": "US$100m invested for five years that returns US$200m: capital back 100, preferred return 46.9, catch-up 11.7 to the GP, then 41.3 split 80/20. The GP's carry is US$20m, exactly 20% of the US$100m profit."},
-    {"kind": "watch", "text": "A subscription credit line lets a fund pay for deals first and call LPs' money later. The money is invested for less time, so the IRR rises while the money multiple doesn't. That's why LPs ask for returns with and without the line."},
+    {"kind": "watch", "text": "A subscription credit line lets a fund pay for deals first and call LPs' money later. The money is invested for less time, so the IRR rises while the MOIC doesn't. That's why LPs ask for returns with and without the line."},
     {"check": "lbo-22"},
     {"section": "Structuring the buyout: holding companies and tax", "added": "2026-11-26"},
     {"kind": "idea", "text": "A buyout isn't one company buying another. The fund sets up a chain of new holding companies, so each kind of money sits at its own level and the interest can be set against the target's profits."},
@@ -88,7 +88,6 @@ Lessons.add("lbo", {
     }
   },
   "widgets": [
-    { "type": "fundWaterfall", "values": { "cap": 100, "proc": 200, "n": 5, "pref": 0.08, "carry": 0.2, "cu": 1 } },
-    { "type": "lboBridge", "values": { "e0": 50, "m0": 8, "d0": 250, "e1": 70, "m1": 8, "d1": 150 } }
+    { "type": "fundWaterfall", "values": { "cap": 100, "proc": 200, "n": 5, "pref": 0.08, "carry": 0.2, "cu": 1 } }
   ]
 });
