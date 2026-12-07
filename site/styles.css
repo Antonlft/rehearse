@@ -504,6 +504,7 @@ main { padding-block: 30px 48px; }
 .pill.rd-none { background: var(--tray); color: var(--muted); }
 /* Map levels in the weak-spots report and on interview pages: the map's own badge */
 .levels-table .lv-watch { white-space: normal; min-width: 150px; color: var(--muted); }
+.levels-table .lv-detail { white-space: normal; min-width: 130px; }
 .levels-table .pm-badge, .iv-table .pm-badge { display: inline-block; white-space: nowrap; }
 .levels-line { margin: 10px 0 0; font-size: 13px; }
 .ans { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13.5px; }

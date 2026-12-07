@@ -158,8 +158,8 @@ const L = ctx.Levels;
 const levelOfAnswers = a => { const last = a.slice(-L.WINDOW), n = last.length; return L.of(n, n ? Math.round(last.filter(e => e.ok).length / n * 100) : null); };
 const readyCases = [
   ["No answers: not started", [], 0, 0, ""],
-  ["6 answers: started, 4 to go", mk(5, 1), 0, 1, "4 more answers to rate"],
-  ["9 answers: 1 to go", mk(9, 0), 0, 1, "1 more answer to rate"],
+  ["6 answers: started", mk(5, 1), 0, 1, ""],
+  ["9 answers: still started", mk(9, 0), 0, 1, ""],
   ["12/20 (60%) is solid, 7 due", mk(12, 8), 7, 3, "7 due for review"],
   ["11/20 (55%) is building", mk(11, 9), 0, 2, ""],
   ["17/20 with 1 confident mistake, 2 due: strong", mk(17, 3, 1), 2, 4, ""],

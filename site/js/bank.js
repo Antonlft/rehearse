@@ -286,15 +286,15 @@ window.TRAPS = {
      Not started: no answers.            Started: fewer than RATE_AT answers (too few to rate).
      Building:    under 60% right.       Solid:   60–79% right, or 80%+ over fewer than WINDOW answers.
      Strong:      80%+ right over WINDOW answers.
-   watch(answers, due) lists what deserves a look whatever the level: answers still needed for a first level, 2+
-   confident mistakes ("Sure" but wrong) among the last WINDOW, and 5+ written questions due for review now. */
+   watch(answers, due) lists what deserves a look whatever the level: 2+ confident mistakes ("Sure" but wrong) among
+   the last WINDOW, and 5+ written questions due for review now. (Answers still needed to rate are in the level's own
+   line, levelDetail in app.js.) */
 window.Levels = {
   NAMES: ["Not started", "Started", "Building", "Solid", "Strong"],
   WINDOW: 20, RATE_AT: 10,
   of(n, pct) { return !n ? 0 : n < this.RATE_AT ? 1 : pct < 60 ? 2 : pct >= 80 && n >= this.WINDOW ? 4 : 3; },
   watch(answers, due = 0) {
-    const last = (answers || []).slice(-this.WINDOW), n = last.length, out = [];
-    if (n && n < this.RATE_AT) out.push(`${this.RATE_AT - n} more answer${this.RATE_AT - n === 1 ? "" : "s"} to rate`);
+    const last = (answers || []).slice(-this.WINDOW), out = [];
     const sure = last.filter(e => e.confidence === "sure" && !e.ok).length;
     if (sure >= 2) out.push(`${sure} confident mistakes`);
     if (due >= 5) out.push(`${due} due for review`);

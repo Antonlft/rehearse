@@ -1036,7 +1036,7 @@ function catRow(c, L = catLevel(c.id)) {
   const bank = nc !== null ? (nc ? `${nc} new-format question${nc > 1 ? "s" : ""}` : "No new-format questions yet")
     : w && g ? `${w} written + calculations` : w ? `${w} written` : g ? "Calculations only" : "No questions yet";
   const none = nc === 0 || !hasQuestions(c.id); // nothing to practise yet (a new category can start with its lesson only)
-  const detail = L.lvl === 1 ? `${L.ok} of ${L.n} right · ${RATE_AT - L.n} more to rate` : L.n ? `${L.pct}% of last ${L.n}` : "";
+  const detail = levelDetail(L);
   const l = Lessons.all[c.id], hasLesson = l && l.status !== "stub";
   return `
     <div class="cl-row">
@@ -1260,6 +1260,12 @@ const MAP_LEVELS = Levels.NAMES;
 const RATE_AT = Levels.RATE_AT; // answers needed before a category is rated
 const LEVEL_WINDOW = Levels.WINDOW;
 const levelOf = (n, pct) => Levels.of(n, pct);
+// One way to describe a level, wherever its badge or name sits beside it: "4 of 6 right · 4 more to rate",
+// "95% of last 20", or "89% of last 18 · 2 more for Strong" when only the 20-answer rule holds it at Solid; "" before
+// any answers. Map tiles use the short form in progressMap().
+const heldBack = L => L.lvl === 3 && L.pct >= 80 && L.n < LEVEL_WINDOW;
+const levelDetail = L => !L.n ? "" : L.lvl === 1 ? `${L.ok} of ${L.n} right · ${RATE_AT - L.n} more to rate`
+  : `${L.pct}% of last ${L.n}${heldBack(L) ? ` · ${LEVEL_WINDOW - L.n} more for Strong` : ""}`;
 // The level as it stood at a moment: answers logged up to `until` (or before it, with incl false); now by default.
 function catLevel(cat, until = Infinity, incl = true) {
   const recent = db.log.filter(e => isAnswer(e) && e.cat === cat && e.mode !== RETRY && !(incl ? e.at > until : e.at >= until))
@@ -1544,7 +1550,7 @@ function progressMap() {
   const strong = CATEGORIES.filter(c => levels[c.id].lvl === 4).length;
   const tile = c => {
     const L = levels[c.id], q = hasQuestions(c.id);
-    const sub = !q && !L.n ? "Lesson only" : L.lvl === 1 ? `${L.ok} of ${L.n} right · ${RATE_AT - L.n} more to rate` : L.n ? `${L.pct}% · ${MAP_LEVELS[L.lvl]}` : "Not started";
+    const sub = !q && !L.n ? "Lesson only" : L.lvl === 1 ? levelDetail(L) : !L.n ? "Not started" : heldBack(L) ? `${L.pct}% · ${LEVEL_WINDOW - L.n} more for Strong` : `${L.pct}% · ${MAP_LEVELS[L.lvl]}`;
     return `<button type="button" class="pm-tile lv-${L.lvl}" data-cat-page="${c.id}">
       <span class="pm-name">${esc(c.name)}</span><span class="pm-sub">${sub}</span></button>`;
   };
@@ -1721,7 +1727,7 @@ function renderCategory() {
     </header>
     <section class="pm-strip ct-stats grp-${g.family}" aria-label="This topic at a glance">
       <div class="pm-stat"><span class="pm-label">Level</span><b>${MAP_LEVELS[L.lvl]}</b>
-        <span class="pm-label">${L.lvl === 1 ? `${L.ok} of ${L.n} right · ${RATE_AT - L.n} more to rate` : L.n ? `${L.pct}% of your last ${L.n}` : "No answers yet"}</span></div>
+        <span class="pm-label">${levelDetail(L) || "No answers yet"}</span></div>
       <div class="pm-stat"><span class="pm-label">Questions seen</span><b>${w.length ? `${seen} of ${w.length}` : "–"}</b>
         ${w.length ? bar(pct(seen, w.length)) : ""}<span class="pm-label">${w.length ? `written${gens(c.id).length ? ", plus calculations" : ""}` : gens(c.id).length ? "Calculations only" : "No questions yet"}</span></div>
       <div class="pm-stat"><span class="pm-label">Answers so far</span><b>${all.length}</b>
@@ -2688,7 +2694,7 @@ function renderReport() {
       <thead><tr><th scope="col">Topic</th><th scope="col">Level</th><th scope="col">Last ${LEVEL_WINDOW}</th><th scope="col">Watch out</th><th scope="col">Answers</th><th scope="col">Right</th><th scope="col">Under time pressure</th><th scope="col">Misread</th></tr></thead>
       <tbody>${rows.map(([id, c]) => { const L = lv[id]; return `<tr><th scope="row">${esc(catById(id)?.name || id)}</th>
         <td>${levelBadge(L.lvl)}</td>
-        <td>${!L.n ? `<span class="muted">–</span>` : L.n < RATE_AT ? `${L.ok} <span class="muted">of ${L.n} right</span>` : `${L.pct}% <span class="muted">of ${L.n}</span>`}</td>
+        <td class="lv-detail">${L.n ? esc(levelDetail(L)) : `<span class="muted">–</span>`}</td>
         <td class="lv-watch">${L.watch.length ? esc(L.watch.join(" · ")) : `<span class="muted">–</span>`}</td>
         <td>${c.n || `<span class="muted">–</span>`}</td><td>${c.n ? `${pctOf(c.ok, c.n)}%` : `<span class="muted">–</span>`}</td>
         <td>${c.tpN ? `${pctOf(c.tpOk, c.tpN)}% <span class="muted">of ${c.tpN}</span>` : `<span class="muted">–</span>`}</td><td>${c.misread || `<span class="muted">–</span>`}</td></tr>`; }).join("")}</tbody>
@@ -4236,7 +4242,7 @@ function renderInterview() {
       ${topics.length ? `<div class="table-wrap"><table class="report-table iv-table">
         <thead><tr><th scope="col">Topic</th><th scope="col">Level</th><th scope="col"><span class="sr-only">Practise</span></th></tr></thead>
         <tbody>${topics.map(t => `<tr><th scope="row">${esc(catById(t.cat).name)}${t.w === 2 ? ` <span class="iv-key">Key</span>` : ""}</th>
-          <td>${levelBadge(t.r.lvl)}${t.r.n >= RATE_AT ? `<span class="calib-n">${t.r.pct}% of last ${t.r.n}</span>` : `<span class="calib-n">${t.r.n} of ${RATE_AT} answers</span>`}</td>
+          <td>${levelBadge(t.r.lvl)}<span class="calib-n">${levelDetail(t.r) || "No answers yet"}</span></td>
           <td><button class="link" type="button" data-new="${t.cat}">Practise</button></td></tr>`).join("")}</tbody>
       </table></div>` : `<p class="muted">No topics chosen yet. Use Edit to pick them.</p>`}
     </section>
@@ -5267,7 +5273,7 @@ function renderWelcome() {
           </div>
           <div class="wl-map">
             ${tile("Valuation", 4, "85% · Strong")}${tile("LBO &amp; private equity", 3, "70% · Solid")}
-            ${tile("Hotel economics &amp; KPIs", 2, "55% · Building")}${tile("Restructuring", 1, "4 of 5 right · 6 more to rate")}
+            ${tile("Hotel economics &amp; KPIs", 2, "55% · Building")}${tile("Restructuring", 1, "4 of 5 right · 5 more to rate")}
           </div>
         </div>
       </section>
