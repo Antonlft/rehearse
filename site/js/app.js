@@ -230,6 +230,7 @@ try {
   }
 } catch {}
 let reviewFilter = "all";
+let catsOpen = false; // results page: the folded "By topic" list, kept open across filter clicks
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 /* Glossary terms (site/js/glossary.js) in lessons and explanations are marked so pointing at or tapping them shows
@@ -1626,7 +1627,11 @@ function roundSummary(r, mode, before) {
   const fresh = ch.filter(c => c.from === 0 && c.to === 1), down = ch.filter(c => c.to < c.from);
   up.forEach(c => row("good", RS_ICONS.up, `<b>Level up</b> · ${nm(c)} <span class="rs-lv">${badge(c.from)}<span aria-hidden="true">→</span><span class="sr-only">to</span>${badge(c.to)}</span>`));
   rated.forEach(c => row("good", MS_ICONS.star, `<b>First level</b> · ${nm(c)} <span class="rs-lv">${badge(c.to)}</span>`));
-  fresh.forEach(c => row("good", RS_ICONS.map, `<b>On your map</b> · ${nm(c)}: ${RATE_AT - catLevel(c.cat, r.at, true).n} more answers to get its first level`));
+  if (fresh.length === 1) fresh.forEach(c => row("good", RS_ICONS.map, `<b>On your map</b> · ${nm(c)}: ${RATE_AT - catLevel(c.cat, r.at, true).n} more answers to get its first level`));
+  else if (fresh.length) { // several new topics: one line, not one per topic
+    const names = fresh.slice(0, 3).map(nm).join(", ") + (fresh.length > 3 ? ` and ${fresh.length - 3} more` : "");
+    row("good", RS_ICONS.map, `<b>On your map</b> · ${fresh.length} new topics: ${names}. Each gets its first level at ${RATE_AT} answers.`);
+  }
   if (before) {
     const now = activityDays(), streak = dayStreak(now);
     const g = db.dailyGoal, pts = goalToday().pts;
@@ -4902,8 +4907,22 @@ function checkSection(cat, id) {
 }
 
 /* Results */
+// One main (filled) button: the plan or another review when the round came from there, otherwise mistakes practice
+// when something was missed, else a new round. Home sits top right; it's repeated here only when nothing else is.
+function resultButtons(mode, missed) {
+  const btn = (id, label, main) => `<button class="btn ${main ? "primary " : ""}lg" id="${id}" type="button">${label}</button>`;
+  const again = mode === "mixed" ? "New full test" : "New round", out = [];
+  const dueN = mode === DUE ? Math.min(dueQuestions().length, DUE_MAX) : 0;
+  if (mode === PLAN) { if (view.result.ivId && ivById(view.result.ivId)) out.push(btn("planBtn", "Back to your plan", true)); }
+  else if (mode === DUE) { if (dueN) out.push(btn("againBtn", `Start another review · ${dueN}`, true)); }
+  if (missed) out.push(btn("retryBtn", `Mistakes practice · ${missed}`, !out.length));
+  if (mode !== PLAN && mode !== DUE && mode !== RETRY) out.push(btn("againBtn", again, !out.length));
+  if (!out.length) out.push(btn("homeBtn", "Home", false));
+  return out.join("\n        ");
+}
 function renderResults() {
   const r = view.result, info = modeInfo(view.mode);
+  if (view.before && !view.shown) catsOpen = false; // a fresh results page starts folded
   const status = i => isBlank(r.answers[i]) ? "skip" : grade(r.items[i], r.answers[i]).ok ? "ok" : "no";
   const cats = {};
   r.items.forEach((it, i) => { const c = (cats[it.cat] ||= { n: 0, ok: 0 }); c.n++; if (status(i) === "ok") c.ok++; });
@@ -4927,23 +4946,20 @@ function renderResults() {
         </div>
       </div>
       ${roundSummary(r, view.mode, view.before)}
-      <div class="result-actions">
-        ${view.mode === PLAN ? (view.result.ivId && ivById(view.result.ivId) ? `<button class="btn primary lg" id="planBtn" type="button">Back to your plan</button>` : "")
-          : view.mode === DUE ? (() => { const n = Math.min(dueQuestions().length, DUE_MAX); return n ? `<button class="btn primary lg" id="againBtn" type="button">Start another review · ${n}</button>` : ""; })()
-          : view.mode !== RETRY ? `<button class="btn primary lg" id="againBtn" type="button">${view.mode === "mixed" ? "New full test" : "New round"}</button>` : ""}
-        ${wrongN + skipN ? `<button class="btn ${view.mode === RETRY ? "primary " : ""}lg" id="retryBtn" type="button">Mistakes practice · ${wrongN + skipN}</button>` : ""}
-        <button class="btn lg" id="homeBtn" type="button">Home</button>
-      </div>
+      <div class="result-actions">${resultButtons(view.mode, wrongN + skipN)}</div>
       <div class="rnav">
         <p>Jump to a question · <span class="key"><i class="q ok"></i>correct</span> <span class="key"><i class="q no"></i>wrong</span> <span class="key"><i class="q skip"></i>unanswered</span> <span class="key"><i class="q flag"></i>flagged</span></p>
         <div class="qgrid">
           ${r.items.map((_, i) => `<button type="button" class="q ${status(i)}${r.marked[i] ? " flag" : ""}" data-jump="${i}" aria-label="Question ${i + 1}, ${{ ok: "correct", no: "wrong", skip: "unanswered" }[status(i)]}">${i + 1}</button>`).join("")}
         </div>
       </div>
-      <ul class="cats">
+      ${Object.keys(cats).length > 1 ? `<details class="cats-fold" id="catsFold"${catsOpen ? " open" : ""}>
+        <summary>By topic <span class="muted">${Object.keys(cats).length} topics</span></summary>
+        <ul class="cats">
         ${Object.entries(cats).sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n).map(([c, v]) => `
           <li class="cat"><span><button class="link cat-link" type="button" data-cat-page="${c}">${esc(catById(c).name)}</button></span><span class="bar"><i style="width:${v.ok / v.n * 100}%"></i></span><b>${v.ok}/${v.n}</b></li>`).join("")}
-      </ul>
+        </ul>
+      </details>` : ""}
     </section>
     ${db.log.some(isAnswer) ? insightsBox(true) : ""}
     <div class="filters" role="group" aria-label="Filter answers">
@@ -4965,7 +4981,10 @@ function renderResults() {
   const planBtn = document.getElementById("planBtn");
   if (planBtn) planBtn.onclick = () => go({ name: "interview", id: view.result.ivId, back: { name: "home" } });
   if (retryBtn) retryBtn.onclick = () => startRetry(r.items.filter((_, i) => status(i) !== "ok"));
-  document.getElementById("homeBtn").onclick = () => go({ name: "home" });
+  const fold = document.getElementById("catsFold");
+  if (fold) fold.ontoggle = () => { catsOpen = fold.open; };
+  const homeBtn = document.getElementById("homeBtn");
+  if (homeBtn) homeBtn.onclick = () => go({ name: "home" });
   app.querySelectorAll("[data-see-map]").forEach(b => b.onclick = () => { // the Progress tab, with that category's tile in view
     homeTab = "progress"; go({ name: "home" }, "push");
     const t = app.querySelector(`[data-cat-page="${b.dataset.seeMap}"]`);
