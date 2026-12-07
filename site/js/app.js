@@ -1547,7 +1547,6 @@ function progressMap() {
   const weekOn = week.filter(d => days.has(todayKey(d.getTime()))).length;
   const since = Date.now() - 7 * 864e5, recent = db.log.filter(e => isAnswer(e) && e.at >= since), recentOk = recent.filter(e => e.ok).length;
   const levels = Object.fromEntries(CATEGORIES.map(c => [c.id, catLevel(c.id)]));
-  const strong = CATEGORIES.filter(c => levels[c.id].lvl === 4).length;
   const tile = c => {
     const L = levels[c.id], q = hasQuestions(c.id);
     const sub = !q && !L.n ? "Lesson only" : L.lvl === 1 ? levelDetail(L) : !L.n ? "Not started" : heldBack(L) ? `${L.pct}% · ${LEVEL_WINDOW - L.n} more for Strong` : `${L.pct}% · ${MAP_LEVELS[L.lvl]}`;
@@ -1555,19 +1554,17 @@ function progressMap() {
       <span class="pm-name">${esc(c.name)}</span><span class="pm-sub">${sub}</span></button>`;
   };
   return `
-    <section class="pm-strip${db.dailyGoal ? " has-goal" : ""}" aria-label="Today, your streak, this week and the full test">
+    <section class="pm-strip pv-sum${db.dailyGoal ? " has-goal" : ""}" aria-label="Today, your streak, this week and the full test">
       ${(() => { const g = db.dailyGoal; if (!g) return ""; const t = goalToday(), done = t.pts >= g;
         return `<div class="pm-stat pm-goal${done ? " done" : ""}" data-tip="${esc(goalTip(t, g))}"><span class="pm-label">Today</span>
           <span class="pm-goal-row">${goalRing(t.pts, g, 36)}<b>${t.pts} of ${g}</b></span><span class="pm-label">${done ? "Goal reached" : `${g - t.pts} to go`}</span></div>`; })()}
       <div class="pm-stat"><span class="pm-label">Day streak</span><b>${streak} day${streak === 1 ? "" : "s"}</b>
         <span class="pm-dots" role="img" aria-label="Practised on ${weekOn} of the last 7 days">${(() => { const info = dayInfo(); return week.map(d => { const k = todayKey(d.getTime()); return `<i class="${days.has(k) ? "on" : ""}" data-tip="${esc(dayTip(d, days.has(k) ? info[k] : null))}"></i>`; }).join(""); })()}</span></div>
-      <div class="pm-stat"><span class="pm-label">Topics strong</span><b>${strong} of ${CATEGORIES.length}</b>
-        <span class="bar pm-bar"><i style="width:${Math.round(strong / CATEGORIES.length * 100)}%"></i></span></div>
       <div class="pm-stat"><span class="pm-label">Answers, last 7 days</span><b>${recent.length}</b>
         <span class="pm-label">${recent.length ? `${recentOk} right` : "Practise to fill this in"}</span></div>
       ${(() => { // the full test's record (it had its own card before the map)
         const t = db.totals.mixed, hist = db.history.mixed || [], last = hist[hist.length - 1];
-        return `<div class="pm-stat"><span class="pm-label">Full test${last ? ", last round" : ""}</span><b>${last ? `${last.pct}%` : "–"}</b>
+        return `<div class="pm-stat pm-full"><span class="pm-label">Full test${last ? ", last round" : ""}</span><b>${last ? `${last.pct}%` : "–"}</b>
           <span class="pm-label">${t ? `Best ${t.best}% · ${t.rounds} round${t.rounds > 1 ? "s" : ""}` : "Not taken yet"}</span>
           ${last ? `<button class="link pm-link" type="button" data-review="mixed">Review last round</button>` : ""}</div>`;
       })()}
