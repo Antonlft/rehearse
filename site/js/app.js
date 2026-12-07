@@ -279,8 +279,8 @@ const selectionLabel = ids => ids.length === CATEGORIES.length ? "all topics" : 
 // New-format written questions (e.g. ordering) join a category's pool only when new formats are on.
 const formatQs = cat => db.newFormats ? (Bank.formats[cat] || []) : [];
 // Questions spaced repetition can bring back in a category (the same written pool draw() uses): the classic ones, plus the
-// new-format ones (answer + reason, spot the error, ordering, grids, walk-through cards) when new formats are on
-// (question style Mixed or New formats only).
+// new-format ones (answer + reason, spot the error, ordering, grids, walk-through cards) when Question types
+// is set to All types.
 const reviewPool = cat => [...written(cat), ...formatQs(cat)];
 const isDue = (q, now = Date.now()) => !!db.schedule[q.id] && db.schedule[q.id].dueAt <= now;
 // Calculations by key: when one is due (Infinity if never answered since keys existed), its typed twin, and those due now.
@@ -651,7 +651,7 @@ function startRound(mode) {
   const cats = mode === "mixed" ? selectedCats() : [mode], learning = learningFor(mode);
   const sub = (mode === "mixed" ? `${groupLabel(cats)} · ${selectionLabel(cats)}` : "Topic practice") + (learning ? " · Learning mode" : "");
   const items = buildRound(mode, cats);
-  if (!items.length) return confirmModal("No new-format questions here yet", "This topic has no typed answers, ordering, grids, walk-through cards or case studies yet. Switch the question style to Classic or Mixed to practise it.", "OK", () => {}, null);
+  if (!items.length) return confirmModal("No questions here yet", "There are no questions to practise in this selection yet.", "OK", () => {}, null); // a safety net: rounds are only offered where questions exist
   beginAttempt(mode, items, sub, learning, calcFor(mode));
 }
 
@@ -917,7 +917,7 @@ function renderSetup() {
   const sel = new Set(selectedCats()), fullDesc = setupFullDesc ?? !db.totals.mixed;
   const descLabel = full => full ? "Shorter descriptions" : "Show full descriptions";
   app.innerHTML = `
-    <header class="page-head"><p class="lh-kicker">Practice</p><h1>Full test</h1><p>Choose the topics for your round.</p></header>
+    <header class="page-head"><p class="lh-kicker">Practice</p><h1>Full test</h1></header>
     <section class="card setup${fullDesc ? "" : " short-desc"}" id="setupCard">
       <div class="setup-head">
         <div><h2>Choose your topics</h2><p class="muted">Untick anything that isn't relevant to you. Your choice is remembered for next time.</p></div>
@@ -936,7 +936,7 @@ function renderSetup() {
         </div>`).join("")}
       <div class="setup-foot">
         <p class="setup-sum"><span id="setupSummary" aria-live="polite"></span> · <button class="link" type="button" data-settings>Change in Settings</button></p>
-        <div class="actions"><button class="btn" id="cancelBtn" type="button">Cancel</button><button class="btn primary lg" id="goBtn" type="button">Start round</button></div>
+        <div class="actions"><button class="btn" id="cancelBtn" type="button">Cancel</button><button class="btn primary lg" id="goBtn" type="button">Start full test</button></div>
       </div>
     </section>`;
   const boxes = [...app.querySelectorAll(".check input")];
@@ -1040,7 +1040,7 @@ function testCard() {
             ? `<span><b>${seen}</b> of ${tw} written questions seen</span><span class="bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(seen / tw * 100))}%"></i></span>`
             : `${tw} written questions, plus calculations that change every round`}</p>
         </div>
-        <div class="test-actions">${actionButtons("mixed", "Start round", true)}<button class="btn" type="button" data-setup>Choose topics</button></div>
+        <div class="test-actions">${actionButtons("mixed", "Start full test", true)}<button class="btn" type="button" data-setup>Choose topics</button></div>
       </div>
     </section>`;
 }
@@ -1378,7 +1378,7 @@ function msList(days, levels) {
     ["7-day streak", MS_ICONS.flame, best >= 7, `Best so far: ${best} day${best === 1 ? "" : "s"}`],
     ["30 days practised", MS_ICONS.calendar, days.size >= 30, `${days.size} of 30`],
     ["First Strong topic", MS_ICONS.star, strong >= 1, "80%+ over 20 answers"],
-    ["5 topics Solid", MS_ICONS.grid, solid >= 5, `${solid} of 5`],
+    ["5 topics Solid or Strong", MS_ICONS.grid, solid >= 5, `${solid} of 5`],
     ["A lesson fully read", MS_ICONS.book, lessonDone, "Every section of one lesson"],
     ["Full test 80%+", MS_ICONS.trophy, testBest >= 80, testBest ? `Best so far: ${testBest}%` : "Not taken yet"],
     ["Sprint: 15 right", WAY_ICONS.sprint, sprintTop >= 15, sprintTop ? `Best so far: ${sprintTop}` : "Try a sprint"],
@@ -1841,7 +1841,7 @@ function wireHome() {
   app.querySelectorAll("[data-vocal-open]").forEach(b => b.onclick = () => go({ name: "vocal", back: { name: "home" } }));
   app.querySelectorAll("[data-paper-open]").forEach(b => b.onclick = () => go({ name: "paper", back: { name: "home" } }));
   wireIv({ name: "home" });
-  // "Start round" starts the full test with your last choices; "Choose topics" (data-setup) opens its setup page.
+  // "Start full test" starts it with your last choices; "Choose topics" (data-setup) opens its setup page.
   app.querySelectorAll("[data-new]").forEach(b => b.onclick = () => newRound(b.dataset.new));
   app.querySelectorAll("[data-setup]").forEach(b => b.onclick = () => go({ name: "setup" }));
   app.querySelectorAll("[data-sprint-overview]").forEach(b => b.onclick = () => go({ name: "sprint", overview: true }));
@@ -2525,7 +2525,7 @@ function diagnose() {
   const sureWrong = conf.sure.n - conf.sure.ok;
   if (conf.sure.n >= 5 && sureWrong >= 3) {
     const most = Object.entries(sureWrongBy).sort((a, b) => b[1] - a[1])[0];
-    found.push([sureWrong / conf.sure.n * 80, `You were sure but wrong on ${sureWrong} of your ${conf.sure.n} "Sure" answers${most && most[1] >= 2 ? `, most often in ${name(most[0])}` : ""}. Review those first: a confident mistake is the one you'd repeat in an interview.`]);
+    found.push([sureWrong / conf.sure.n * 80, `You were sure but wrong on ${sureWrong} of your ${conf.sure.n} "Sure" answers${most && most[1] >= 2 ? `, most often in ${name(most[0])}` : ""}. Go over those first: a confident mistake is the one you'd repeat in an interview.`]);
   }
   const unsure = { n: conf.think.n + conf.guess.n, ok: conf.think.ok + conf.guess.ok };
   if (unsure.n >= CALIB_MIN && unsure.ok / unsure.n >= CALIB_UNDER)
@@ -2626,7 +2626,7 @@ function renderReport() {
       const cell = b => b.n ? `${pctOf(b.ok, b.n)}%<span class="calib-n">${b.n} answer${b.n > 1 ? "s" : ""}</span>` : `<span class="muted">–</span>`;
       const order = { over: 0, under: 1, ok: 2, good: 3, few: 4 };
       const list = Object.entries(d.confBy).map(([c, b]) => [c, b, calibration(b)]).filter(r => r[2].key !== "few").sort((a, b) => order[a[2].key] - order[b[2].key]);
-      return list.length ? `<h3 class="report-sub">By topic</h3><p class="muted report-note">How often each rating was right, with how many answers it's based on. Topics with fewer than ${CALIB_MIN} rated answers are left out.</p>
+      return list.length ? `<h3 class="report-sub">How sure, by topic</h3><p class="muted report-note">How often each rating was right, with how many answers it's based on. Topics with fewer than ${CALIB_MIN} rated answers are left out.</p>
     <div class="table-wrap"><table class="report-table calib-table">
       <thead><tr><th scope="col">Topic</th>${CONF.map(([, l]) => `<th scope="col">${l}</th>`).join("")}</tr></thead>
       <tbody>${list.map(([c, b, v]) => `<tr><th scope="row">${esc(catById(c)?.name || c)}<br><span class="pill ${v.tone}">${v.label}</span></th>${CONF.map(([k]) => `<td>${cell(b[k])}</td>`).join("")}</tr>`).join("")}</tbody>
@@ -3677,7 +3677,7 @@ function renderVocalList() {
         <select id="olFilter" class="drill-select">
           ${iv ? `<option value="iv"${filter === "iv" ? " selected" : ""}>Topics for ${esc(ivName(iv))}</option>` : ""}
           <option value="all"${filter === "all" ? " selected" : ""}>All questions · ${all.length}</option>
-          <option value="due"${filter === "due" ? " selected" : ""}>Due and new</option>
+          <option value="due"${filter === "due" ? " selected" : ""}>Due and not tried</option>
           ${groups.includes("fit") ? `<option value="fit"${filter === "fit" ? " selected" : ""}>${esc(olGroupName("fit"))}</option>` : ""}
           ${GROUPS.map(gr => { const ids = groups.filter(g => catById(g)?.group === gr.id); return ids.length ? `<optgroup label="${esc(gr.name)}">${ids.map(g => `<option value="${g}"${filter === g ? " selected" : ""}>${esc(olGroupName(g))}</option>`).join("")}</optgroup>` : ""; }).join("")}
         </select>
@@ -4090,7 +4090,7 @@ function renderInterview() {
       ${topics.length ? `<div class="table-wrap"><table class="report-table iv-table">
         <thead><tr><th scope="col">Topic</th><th scope="col">Level</th><th scope="col"><span class="sr-only">Practise</span></th></tr></thead>
         <tbody>${topics.map(t => `<tr><th scope="row">${esc(catById(t.cat).name)}${t.w === 2 ? ` <span class="iv-key">Key</span>` : ""}</th>
-          <td>${levelBadge(t.r.lvl)}<span class="calib-n">${levelDetail(t.r) || "No answers yet"}</span></td>
+          <td>${levelBadge(t.r.lvl)}${levelDetail(t.r) ? `<span class="calib-n">${levelDetail(t.r)}</span>` : ""}</td>
           <td><button class="link" type="button" data-new="${t.cat}">Practise</button></td></tr>`).join("")}</tbody>
       </table></div>` : `<p class="muted">No topics chosen yet. Use Edit to pick them.</p>`}
     </section>
@@ -5145,7 +5145,7 @@ function renderWelcome() {
         <div class="wl-grid">
           <div class="wl-card">${wlIcon("test")}<h3>Timed tests</h3><p>Written questions in ${CATEGORIES.length} topics, plus calculations that change every round in ${calcCats} of them. Each answer comes with an explanation.</p></div>
           <div class="wl-card">${wlIcon("lesson")}<h3>Short lessons</h3><p>A method and a worked example for every topic, a formula sheet and a glossary of ${GL.length} terms.</p></div>
-          <div class="wl-card">${wlIcon("interview")}<h3>Interview prep</h3><p>A plan built around your interview date, questions to answer out loud, a mental maths sprint and a paper LBO.</p></div>
+          <div class="wl-card">${wlIcon("interview")}<h3>Interviews</h3><p>A plan built around your interview date, questions to answer out loud, a mental maths sprint and a paper LBO.</p></div>
           <div class="wl-card">${wlIcon("map")}<h3>Your progress</h3><p>A map of every topic with levels, a day streak, and questions that come back just before you'd forget them.</p></div>
         </div>
       </section>
