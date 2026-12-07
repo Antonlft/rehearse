@@ -58,6 +58,7 @@ const store = {
   save(d) { try { localStorage.setItem(STORE_KEY, JSON.stringify(d)); return true; } catch { return false; } }
 };
 const db = store.load();
+const firstVisit = !db.schemaVersion; // nothing saved yet in this browser (read before the version is stamped below)
 db.attempts ||= {}; db.history ||= {}; db.totals ||= {}; db.seen ||= {}; db.catStats ||= {}; db.excluded ||= [];
 db.qStats ||= {}; // written question id -> { n: times answered, wrong: times wrong or skipped, last: "ok" | "wrong" }
 // Permanent answer log: one entry per answered question in every submitted round. Only ever appended to, never edited or trimmed.
@@ -127,8 +128,9 @@ const calcPref = (entry, learning) => db.calcPrefs[calcKey(entry, learning)] ?? 
 const calcFor = mode => mode === RETRY || mode === DUE ? calcPref("practice", false) : calcPref(mode === "mixed" ? "test" : "practice", learningFor(mode));
 //   8: added db.newFormats; typed-answer questions keep their typed text in attempts' answers[] and a checked[] list in
 //      Learning mode; their answer log entries gain given (the number read) and cause ("calculation-slip" | "concept-gap")
-// New question formats (typed answers; ordering later) are opt-in, so rounds stay exactly as before unless switched on.
-db.newFormats ??= false; // ??= like srsEnabled: "off" is stored as false
+// Question types (Settings): newFormats false = multiple choice only; true = all types. All types on a first visit
+// (so new visitors meet every format); a returning visitor keeps what was saved. ??= like srsEnabled: "off" is stored as false.
+db.newFormats ??= firstVisit;
 const NUMERIC_SHARE = 0.5; // with new formats on, half the calculation slots in categories that have them are typed
 //   9: ordering questions: a round's answers[] can hold an ordering (step numbers in the order chosen), and
 //      their answer log entries have type: "order" and given (that ordering). No new top-level fields.
@@ -140,9 +142,8 @@ const NUMERIC_SHARE = 0.5; // with new formats on, half the calculation slots in
 //  12: added db.sprints: the last 50 mental maths sprints, each { at, ok, n, answered, ms, kinds: { kind: { n, ok } } }.
 //      Sprints are separate from rounds: they don't touch the answer log, spaced repetition or category accuracy.
 db.sprints ||= [];
-//  13: added db.formatsOnly (default false, ??=): with newFormats on, rounds use only the new formats.
-//      Question style on the home page: Classic = newFormats off; Mixed = on; New formats only = on + formatsOnly.
-db.formatsOnly ??= false;
+//  13: added db.formatsOnly (default false): with newFormats on, rounds used only the new formats. That choice was
+//      retired (one Question types setting: multiple choice only / all types); a saved value is left as it is, unused.
 //  14: multi-step case studies (new formats only): a round's answers[] can hold a list of typed answers, one per step
 //      (null for steps not answered), a round in progress can have caseDone[] (how many steps of each case have been
 //      checked), and their answer log entries have type: "case", given (each step's reading, or null) and stepsRight,
@@ -288,15 +289,10 @@ const CASE_SHARE = 0.5; // with new formats on, chance that a calculation slot i
 const casesOf = cat => Bank.cases[cat] || [];
 // False for a category that so far has only its lesson: no question of any kind to practise yet.
 const hasQuestions = cat => !!(written(cat).length || gens(cat).length || (Bank.formats[cat] || []).length || (Bank.numeric[cat] || []).length || casesOf(cat).length);
-const onlyNew = () => db.newFormats && db.formatsOnly; // "New formats only" question style
-const styleOf = () => !db.newFormats ? "classic" : db.formatsOnly ? "new" : "mixed";
-const STYLES = [
-  ["classic", "Classic", "Multiple choice, including calculation questions."],
-  ["mixed", "Mixed", "Multiple choice plus the new formats: typed answers, ordering, classification grids, walk-through cards and case studies."],
-  ["new", "New formats only", "Only typed answers, ordering, classification grids, walk-through cards and case studies. Rounds are shorter where a topic has few of them."]
+const QTYPES = [
+  [false, "Multiple choice only", "Multiple choice, including calculation questions."],
+  [true, "All types", "Multiple choice plus typed answers, ordering, classification grids, walk-through cards and case studies."]
 ];
-// How many new-format questions a category can supply to one round (walk-through cards and case studies count once).
-const newCount = cat => { const f = Bank.formats[cat] || []; return f.filter(q => q.type !== "walk").length + (f.some(q => q.type === "walk") ? 1 : 0) + (Bank.numeric[cat] || []).length + (casesOf(cat).length ? 1 : 0); };
 
 /* Round building */
 function generated(fn) {
@@ -596,45 +592,7 @@ function allocate(cats, n) {
   return shuffle(cats.flatMap(c => Array(quota[c]).fill(c)));
 }
 
-// "New formats only": formats and typed calculations from the chosen categories, each at most once, spread across
-// categories in turn, due (spaced repetition) questions first, walk-through cards capped at one per 10 questions.
-function buildRoundNew(mode, cats) {
-  const n = modeInfo(mode).n, now = Date.now();
-  let walksLeft = Math.floor(n / WALK_EVERY), casesLeft = Math.floor(n / CASE_EVERY);
-  const lists = Object.fromEntries(cats.map(cat => {
-    const f = Bank.formats[cat] || [];
-    const due = f.filter(q => srsOn(cat) && db.schedule[q.id] && db.schedule[q.id].dueAt <= now);
-    const typed = Bank.numeric[cat] || [], dueTyped = srsOn(cat) ? typed.filter(fn => genDueAt(fn) <= now) : [];
-    const dueFirst = [...due.map(q => ({ q, t: db.schedule[q.id].dueAt })), ...dueTyped.map(fn => ({ fn, t: genDueAt(fn) }))].sort((a, b) => a.t - b.t);
-    const rest = shuffle(f.filter(q => !due.includes(q)));
-    return [cat, [...dueFirst, ...shuffle([...rest.map(q => ({ q })), ...typed.filter(fn => !dueTyped.includes(fn)).map(fn => ({ fn })), ...casesOf(cat).map(cs => ({ cs }))])]];
-  }));
-  const items = [];
-  let progressed = true;
-  while (items.length < n && progressed) {
-    progressed = false;
-    for (const cat of shuffle(cats)) {
-      if (items.length >= n) break;
-      const list = lists[cat];
-      let k = list.findIndex(x => !(x.q && x.q.type === "walk" && walksLeft <= 0) && !(x.cs && casesLeft <= 0));
-      if (k < 0) continue;
-      const [x] = list.splice(k, 1);
-      if (x.q) {
-        if (x.q.type === "walk") walksLeft--;
-        const seenList = (db.seen[cat] ||= []);
-        if (!seenList.includes(x.q.id)) seenList.push(x.q.id);
-        items.push(materialize(x.q, cat));
-      } else if (x.cs) { casesLeft--; items.push(caseItem(x.cs, cat)); }
-      else items.push(typedItem(x.fn, cat));
-      progressed = true;
-    }
-  }
-  if (mode !== "mixed" && items.some(it => it.lv)) items.sort((a, b) => (a.lv || 2) - (b.lv || 2));
-  return items;
-}
-
 function buildRound(mode, cats) {
-  if (onlyNew()) return buildRoundNew(mode, cats);
   const used = new Set();
   used.walkLeft = Math.floor(modeInfo(mode).n / WALK_EVERY);
   used.caseLeft = Math.floor(modeInfo(mode).n / CASE_EVERY);
@@ -681,7 +639,7 @@ function startRound(mode) {
   const sub = (mode === "mixed" ? `${groupLabel(cats)} · ${selectionLabel(cats)}` : "Topic practice") + (learning ? " · Learning mode" : "");
   const items = buildRound(mode, cats);
   if (!items.length) return confirmModal("No new-format questions here yet", "This topic has no typed answers, ordering, grids, walk-through cards or case studies yet. Switch the question style to Classic or Mixed to practise it.", "OK", () => {}, null);
-  beginAttempt(mode, items, sub + (onlyNew() ? " · New formats only" : ""), learning, calcFor(mode));
+  beginAttempt(mode, items, sub, learning, calcFor(mode));
 }
 
 function newRound(mode) {
@@ -975,7 +933,6 @@ function renderSetup() {
         </div>
       </fieldset>
       <label class="calc-allow" for="calcAllow"><input type="checkbox" id="calcAllow" ${calcPref("test", db.roundModes.test === "learning") ? "checked" : ""}><span>Allow the calculator in this round <small>Off by default in the timed test, on in Learning mode</small></span></label>
-      <label class="calc-allow" for="formatsAllow"><input type="checkbox" id="formatsAllow" ${db.newFormats ? "checked" : ""}><span>Include new question formats <small>Typed answers for some calculations, putting process steps in order, and sorting items into groups. Applies to all rounds.</small></span></label>
       <div class="setup-foot">
         <p id="setupSummary" aria-live="polite"></p>
         <div class="actions"><button class="btn" id="cancelBtn" type="button">Cancel</button><button class="btn primary lg" id="goBtn" type="button">Start round</button></div>
@@ -999,7 +956,6 @@ function renderSetup() {
     calcAllow.checked = calcPref("test", r.value === "learning"); // each mode has its own calculator setting
     sync();
   });
-  document.getElementById("formatsAllow").onchange = e => { db.newFormats = e.target.checked; persist(); };
   calcAllow.onchange = () => { db.calcPrefs[calcKey("test", db.roundModes.test === "learning")] = calcAllow.checked; persist(); sync(); };
   document.getElementById("descBtn").onclick = e => {
     const full = document.getElementById("setupCard").classList.toggle("short-desc") === false;
@@ -1082,7 +1038,7 @@ function testCard() {
           <p class="label">${scope}</p>
           <h2>Full test</h2>
           <ul class="facts">
-            <li>${onlyNew() ? "Up to <b>20</b> questions" : "<b>20</b> questions"}</li><li>${db.roundModes.test === "learning" ? "Learning mode, no time limit" : "<b>20</b> minutes"}</li>
+            <li><b>20</b> questions</li><li>${db.roundModes.test === "learning" ? "Learning mode, no time limit" : "<b>20</b> minutes"}</li>
           </ul>
           <p class="test-seen">${seen
             ? `<span><b>${seen}</b> of ${tw} written questions seen</span><span class="bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(seen / tw * 100))}%"></i></span>`
@@ -1206,7 +1162,7 @@ function renderTopicsTab() {
 }
 
 // What a topic page's "Practise" button will start, in words (changed in the settings panel).
-const practiceSummary = () => `${onlyNew() ? "Up to 10 questions" : "10 questions"} · ${db.roundModes.practice === "learning" ? "no time limit" : onlyNew() ? "1 minute each" : "10 minutes"} · ${calcPref("practice", db.roundModes.practice === "learning") ? "calculator on" : "no calculator"}`;
+const practiceSummary = () => `10 questions · ${db.roundModes.practice === "learning" ? "no time limit" : "10 minutes"} · ${calcPref("practice", db.roundModes.practice === "learning") ? "calculator on" : "no calculator"}`;
 
 /* Progress map, at the top of the Progress tab: a streak strip, then every category as a tile coloured by its level.
    Saves nothing of its own: it's worked out from the answer log, sprints, paper LBOs and lesson sections read.
@@ -1738,7 +1694,7 @@ function renderProgressTab() {
    on the page underneath as it was. Changes save straight away; if one affects the home page (the Practice review row,
    a topic page's Practise line), that page redraws when the panel closes. */
 let settingsOpen = false, settingsBefore = "", settingsFocus = null;
-const settingsSnapshot = () => JSON.stringify([db.dailyGoal, db.newFormats, db.formatsOnly, db.roundModes, db.calcPrefs, db.askConfidence, db.srsEnabled, db.srsExcluded, db.lastBackupAt]);
+const settingsSnapshot = () => JSON.stringify([db.dailyGoal, db.newFormats, db.roundModes, db.calcPrefs, db.askConfidence, db.srsEnabled, db.srsExcluded, db.lastBackupAt]);
 const settingsRoot = document.createElement("div");
 settingsRoot.id = "settingsRoot";
 document.body.appendChild(settingsRoot);
@@ -1796,12 +1752,12 @@ function renderSettings() {
       <h2>Questions</h2>
       <section class="style-bar" aria-labelledby="styleLabel">
         <div class="style-row">
-          <span class="style-label" id="styleLabel">Question style</span>
+          <span class="style-label" id="styleLabel">Question types</span>
           <div class="seg" role="group" aria-labelledby="styleLabel">
-            ${STYLES.map(([v, l]) => `<button type="button" data-style="${v}" aria-pressed="${styleOf() === v}">${l}</button>`).join("")}
+            ${QTYPES.map(([v, l]) => `<button type="button" data-qtypes="${v}" aria-pressed="${db.newFormats === v}">${l}</button>`).join("")}
           </div>
         </div>
-        <p class="style-note">${esc(STYLES.find(s => s[0] === styleOf())[2])} Applies to every round.</p>
+        <p class="style-note">${esc(QTYPES.find(t => t[0] === db.newFormats)[2])} Applies to every round.</p>
       </section>
       <section class="style-bar" aria-labelledby="practiceLabel">
         <div class="style-row">
@@ -1844,10 +1800,10 @@ function renderSettings() {
   body.querySelectorAll("[data-goal]").forEach(b => b.onclick = () => {
     db.dailyGoal = +b.dataset.goal; persist(); renderSettings(); document.querySelector(`#setBody [data-goal="${b.dataset.goal}"]`).focus();
   });
-  body.querySelectorAll("[data-style]").forEach(b => b.onclick = () => {
-    const st = b.dataset.style;
-    db.newFormats = st !== "classic"; db.formatsOnly = st === "new"; // additive: newFormats keeps its meaning
-    persist(); renderSettings(); document.querySelector(`#setBody [data-style="${st}"]`).focus();
+  body.querySelectorAll("[data-qtypes]").forEach(b => b.onclick = () => {
+    const v = b.dataset.qtypes;
+    db.newFormats = v === "true";
+    persist(); renderSettings(); document.querySelector(`#setBody [data-qtypes="${v}"]`).focus();
   });
   const practiceCalc = document.getElementById("practiceCalc");
   practiceCalc.onchange = () => {
