@@ -1040,7 +1040,7 @@ const HOME_TABS = [["practice", "Practice", "Practice"], ["topics", "Topics", "T
 
 function renderHome() {
   pvHide();
-  meta.innerHTML = `<span>Progress is saved in this browser</span>`;
+  meta.innerHTML = ""; // where progress is saved is said in the footer and Settings
   const body = homeTab === "topics" ? renderTopicsTab() : homeTab === "progress" ? renderProgressTab() : homeTab === "interviews" ? renderInterviewsTab() : renderPracticeTab();
   app.innerHTML = `
     <h1 class="sr-only">Rehearse: interview practice</h1>
@@ -4105,7 +4105,7 @@ function renderInterviewsTab() {
         <div class="ivt-list-head"><h2>Coming up</h2>${next ? `<button class="btn" type="button" data-iv-new>Add an interview</button>` : ""}</div>
         ${up.length ? `<div class="iv-list">${up.map(row).join("")}</div>` : `<p class="muted">No interviews coming up.</p>`}
         ${past.length ? `<h2 class="ivt-past">Past</h2><div class="iv-list">${past.map(row).join("")}</div>` : ""}
-        <p class="muted ivt-note">Each interview gets its own plan; your answers count for all of them. Saved only in this browser and included in backups.</p>
+        <p class="muted ivt-note">Each interview gets its own plan; your answers count for all of them.</p>
       </section>
     </div>`;
 }
@@ -4412,7 +4412,7 @@ function renderGlossary() {
       <p>${GL.length} acronyms and short terms used in the lessons and questions. In lessons and answer explanations, terms with a dotted underline show their definition when you point at or tap them.</p>
     </div>
     <div class="gl-search">
-      <label class="style-label" for="glSearch">Search</label>
+      <label class="style-label" for="glSearch">Filter terms</label>
       <input id="glSearch" class="typed-input" type="search" placeholder="e.g. RevPAR or margin" autocomplete="off" spellcheck="false">
       <span class="muted" id="glCount" aria-live="polite"></span>
     </div>
