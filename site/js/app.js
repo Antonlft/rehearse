@@ -1029,19 +1029,19 @@ function actionButtons(mode, label, primary) {
   return `<button class="btn ${primary ? "primary" : ""}" type="button" data-new="${mode}">${label}</button>`;
 }
 
-function catRow(c) {
-  const st = db.catStats[c.id], w = written(c.id).length, g = gens(c.id).length;
+// One topic's row: its map level and the same detail as its map tile (last 20 answers, mistakes practice left out).
+function catRow(c, L = catLevel(c.id)) {
+  const w = written(c.id).length, g = gens(c.id).length;
   const nc = onlyNew() ? newCount(c.id) : null;
   const bank = nc !== null ? (nc ? `${nc} new-format question${nc > 1 ? "s" : ""}` : "No new-format questions yet")
     : w && g ? `${w} written + calculations` : w ? `${w} written` : g ? "Calculations only" : "No questions yet";
   const none = nc === 0 || !hasQuestions(c.id); // nothing to practise yet (a new category can start with its lesson only)
-  const acc = st && st.n ? Math.round(st.ok / st.n * 100) : null;
+  const detail = L.lvl === 1 ? `${L.ok} of ${L.n} right · ${RATE_AT - L.n} more to rate` : L.n ? `${L.pct}% of last ${L.n}` : "";
   const l = Lessons.all[c.id], hasLesson = l && l.status !== "stub";
   return `
     <div class="cl-row">
       <div class="cl-main"><h3><button class="link cat-link" type="button" data-cat-page="${c.id}">${esc(c.name)}</button></h3><p class="cl-meta">${bank}${hasLesson ? ` · <button class="link" type="button" data-learn="${c.id}">Lesson</button>` : ""}</p></div>
-      <div class="cl-acc">${acc === null ? `<span class="muted">Not attempted</span>`
-        : `<span><b>${acc}%</b> <span class="muted">· ${st.ok}/${st.n} right</span></span><span class="bar" aria-hidden="true"><i style="width:${acc}%"></i></span>`}</div>
+      <div class="cl-acc">${levelBadge(L.lvl)}${detail ? `<span class="muted">${detail}</span>` : ""}</div>
       <div class="cl-act">${none && !db.attempts[c.id] ? `<button class="btn" type="button" disabled title="${nc === 0 ? "No new-format questions in this category yet" : "No questions in this category yet: read the lesson for now"}">Practise</button>` : actionButtons(c.id, "Practise", false)}</div>
     </div>`;
 }
@@ -1230,6 +1230,7 @@ const byName = (a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base
 // Browse: each group folds; the ones you open stay open until the page is reloaded.
 const browseOpen = new Set();
 function renderBrowseTab() {
+  const lv = Object.fromEntries(CATEGORIES.map(c => [c.id, catLevel(c.id)]));
   return `
     <div class="section-head cl-head">
       <h2>Practise one category</h2>
@@ -1237,11 +1238,11 @@ function renderBrowseTab() {
     </div>
     <div class="cl">
       ${GROUPS.map(g => {
-        const cats = CATEGORIES.filter(c => c.group === g.id).sort(byName), tried = cats.filter(c => db.catStats[c.id] && db.catStats[c.id].n).length;
+        const cats = CATEGORIES.filter(c => c.group === g.id).sort(byName), tried = cats.filter(c => lv[c.id].n).length;
         return `<details class="cl-fold grp-${g.family}" data-fold="${g.id}"${browseOpen.has(g.id) ? " open" : ""}>
           <summary class="cl-ghead"><span class="cl-gmain"><span class="cl-gname">${esc(g.name)}</span><span class="cl-glist">${cats.map(c => esc(c.name)).join(" · ")}</span></span>
             <span class="cl-gcount">${cats.length} categories${tried ? ` · ${tried} practised` : ""}</span></summary>
-          <div class="cl-rows">${cats.map(c => catRow(c)).join("")}</div>
+          <div class="cl-rows">${cats.map(c => catRow(c, lv[c.id])).join("")}</div>
         </details>`; }).join("")}
     </div>`;
 }

@@ -1026,7 +1026,7 @@ button.way-main:focus-visible { outline: 2px solid var(--navy); outline-offset: 
 .cl-main h3 { font-size: 14px; font-weight: 600; }
 .cl-meta { font-size: 12px; color: var(--muted); margin-top: 1px; }
 .cl-meta .link { font-size: 12px; color: inherit; }
-.cl-acc { display: grid; gap: 5px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.cl-acc { display: grid; gap: 4px; justify-items: start; font-size: 12.5px; font-variant-numeric: tabular-nums; }
 .cl-act { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
 @media (max-width: 600px) {
   .cl-gcount { display: none; }
