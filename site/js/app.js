@@ -3020,9 +3020,11 @@ const textLine = (kind, line) => {
 };
 /* "New" badges: a lesson section carries the date it was added ("added") and a lesson the date its category last got
    new questions ("newQuestions"), both YYYY-MM-DD. For 14 days from that date a small "New" pill shows on the section's
-   header and on the lesson's card. Nothing is saved: the badge simply goes away after two weeks. */
+   header and on the lesson's card, but only for someone who had practised before that date (their first logged answer
+   is older): to a first-time visitor everything is new, so they see none. Nothing is saved: the badge simply goes away
+   after two weeks. */
 const NEW_DAYS = 14;
-const isRecent = d => { const t = d ? Date.parse(d + "T00:00:00") : NaN; return !isNaN(t) && Date.now() >= t && Date.now() - t < NEW_DAYS * 864e5; };
+const isRecent = d => { const t = d ? Date.parse(d + "T00:00:00") : NaN; return !isNaN(t) && Date.now() >= t && Date.now() - t < NEW_DAYS * 864e5 && db.log.length > 0 && db.log[0].at < t; };
 const newPill = what => `<span class="pill new-pill" title="${esc(what)}, added in the last ${NEW_DAYS} days">New</span>`;
 const lessonNews = l => [(l.method || []).some(b => b && b.section && isRecent(b.added)) && "new sections", isRecent(l.newQuestions) && "new questions"].filter(Boolean);
 /* Read ticks (schema 19): opening a section of a lesson shown as sections marks it read in db.lessonRead, keyed by the
@@ -3752,7 +3754,7 @@ function renderVocal() {
   const takes = (v.takes || []).map((t, k) => `<li><span class="muted">${new Date(t.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · ${paperTime(t.ms)}</span><audio controls preload="metadata" src="${v.takeUrls[k]}"></audio><button class="link danger-link" type="button" data-ol-del="${t.key}">Delete</button>${t.text ? `<details class="ol-take-text"><summary>Transcript</summary><p>${esc(t.text)}</p></details>` : ""}</li>`).join("");
   app.innerHTML = `
     <div class="page-head ol-head">
-      <p class="lh-kicker">${esc(olGroupName(p.group))}${qi >= 0 ? ` · ${qi + 1} of ${queue.length}` : ""}${p.status === "draft" ? ` · <span class="ol-draft">Draft</span>` : ""}</p>
+      <p class="lh-kicker">${esc(olGroupName(p.group))}${qi >= 0 ? ` · ${qi + 1} of ${queue.length}` : ""}</p>
       <h1>${esc(p.q)}</h1>
       <p>Answer out loud as you would in the interview, in about ${aim}. Then check yourself against the key points.</p>
     </div>
@@ -3803,10 +3805,10 @@ function renderVocalList() {
   const groups = ["fit", ...CATEGORIES.map(c => c.id)].filter(g => all.some(p => p.group === g));
   const list = filter === "all" ? all : filter === "iv" && iv ? olIvPool(iv) : filter === "due" ? olQueue(all).filter(p => !db.outLoudSchedule[p.id] || db.outLoudSchedule[p.id].dueAt <= Date.now()) : all.filter(p => p.group === filter);
   const s = db.outLoudSchedule, now = Date.now();
-  const tag = p => !s[p.id] ? "New" : s[p.id].dueAt <= now ? "Due" : null;
+  const tag = p => !s[p.id] ? "Not tried" : s[p.id].dueAt <= now ? "Due" : null;
   const row = p => { const l = olLast(p.id), t = tag(p); return `<button class="iv-row" type="button" data-ol-open="${p.id}">
-      <span class="iv-row-main"><b>${esc(p.q)}</b><span class="muted">${esc(olGroupName(p.group))}${p.status === "draft" ? " · draft" : ""}${olNote(p.id) ? ` · <span class="ol-has-note">your notes</span>` : ""}</span></span>
-      <span class="iv-row-side">${t ? `<span class="drill-tag drill-${t.toLowerCase()}">${t}</span>` : ""}${l ? `<span class="muted">${l.got} of ${l.n}${s[p.id] && s[p.id].dueAt > now ? ` · ${olWhen(p.id)}` : ""}</span>` : ""}</span>
+      <span class="iv-row-main"><b>${esc(p.q)}</b><span class="muted">${esc(olGroupName(p.group))}${olNote(p.id) ? ` · <span class="ol-has-note">your notes</span>` : ""}</span></span>
+      <span class="iv-row-side">${t ? `<span class="drill-tag drill-${tagClass(t)}">${t}</span>` : ""}${l ? `<span class="muted">${l.got} of ${l.n}${s[p.id] && s[p.id].dueAt > now ? ` · ${olWhen(p.id)}` : ""}</span>` : ""}</span>
     </button>`; };
   const nDue = all.filter(p => s[p.id] && s[p.id].dueAt <= now).length;
   meta.innerHTML = `<button class="link" id="backLink" type="button">Back</button>`;
@@ -3838,6 +3840,7 @@ function renderVocalList() {
   app.querySelectorAll("[data-ol-open]").forEach(b => b.onclick = () => start(b.dataset.olOpen, null));
 }
 
+const tagClass = t => t === "Not tried" ? "new" : t.toLowerCase(); // a card's or prompt's tag → its colour class
 let drill = null; // { cat: "all" | category id, anyway, set: [cards], i, shown, got, missed, done: Set of keys drilled this visit }
 
 // Every formula block in the lessons, in lesson order: { key, cat, catName, name, lines }.
@@ -3924,7 +3927,7 @@ function renderDrill() {
         <div class="tile-actions"><button class="btn" id="anywayBtn" type="button">Drill anyway</button></div>
       </section>`;
   } else if (d.i < d.set.length) {
-    const f = d.set[d.i], st = fs[f.key], tag = !st ? "New" : st.dueAt <= Date.now() ? "Due" : "Early";
+    const f = d.set[d.i], st = fs[f.key], tag = !st ? "Not tried" : st.dueAt <= Date.now() ? "Due" : "Early";
     glOnce = new Set();
     const lines = f.lines.map(line => {
       if (d.shown) return `<span class="fs-line">${rich(line)}</span>`;
@@ -3933,7 +3936,7 @@ function renderDrill() {
     }).join("");
     glOnce = null;
     body = `<section class="card drill-card" aria-live="polite">
-        <div class="drill-top"><span>Card ${d.i + 1} of ${d.set.length}</span><span class="drill-tag drill-${tag.toLowerCase()}">${tag}</span></div>
+        <div class="drill-top"><span>Card ${d.i + 1} of ${d.set.length}</span><span class="drill-tag drill-${tagClass(tag)}">${tag}</span></div>
         <p class="drill-cat">${esc(f.catName)}</p>
         <h2 class="drill-name">${esc(f.name || "Formula")}</h2>
         <p class="fs-eq drill-eq">${lines}</p>
