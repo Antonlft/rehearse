@@ -46,11 +46,11 @@ const DUE = "due", DUE_MAX = 20;
 // "Interview plan": today's session for one interview (startPlan), its own attempts / history / totals entry. Its answers
 // count like any fresh round.
 const PLAN = "plan";
-const modeInfo = mode => mode === "mixed" ? { title: "Financial aptitude test", sub: "Finance & accounting", n: 20 }
+const modeInfo = mode => mode === "mixed" ? { title: "Full test", sub: "Finance & accounting", n: 20 }
   : mode === RETRY ? { title: "Mistakes practice", sub: "Questions you got wrong or skipped", n: 0 }
   : mode === DUE ? { title: "Due for review", sub: "Questions due for review", n: DUE_MAX }
   : mode === PLAN ? { title: "Interview plan", sub: "Today's session", n: 0 }
-  : { title: catById(mode).name, sub: "Category practice", n: 10 };
+  : { title: catById(mode).name, sub: "Topic practice", n: 10 };
 
 const store = {
   load() { try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { return {}; } },
@@ -267,7 +267,7 @@ const selectedCats = () => {
   const ids = CATEGORIES.map(c => c.id).filter(id => !db.excluded.includes(id));
   return ids.length ? ids : CATEGORIES.map(c => c.id);
 };
-const selectionLabel = ids => ids.length === CATEGORIES.length ? "all categories" : `${ids.length} of ${CATEGORIES.length} categories`;
+const selectionLabel = ids => ids.length === CATEGORIES.length ? "all topics" : `${ids.length} of ${CATEGORIES.length} topics`;
 // New-format written questions (e.g. ordering) join a category's pool only when new formats are on.
 const formatQs = cat => db.newFormats ? (Bank.formats[cat] || []) : [];
 // Questions spaced repetition can bring back in a category (the same written pool draw() uses): the classic ones, plus the
@@ -292,7 +292,7 @@ const styleOf = () => !db.newFormats ? "classic" : db.formatsOnly ? "new" : "mix
 const STYLES = [
   ["classic", "Classic", "Multiple choice, including calculation questions."],
   ["mixed", "Mixed", "Multiple choice plus the new formats: typed answers, ordering, classification grids, walk-through cards and case studies."],
-  ["new", "New formats only", "Only typed answers, ordering, classification grids, walk-through cards and case studies. Rounds are shorter where a category has few of them."]
+  ["new", "New formats only", "Only typed answers, ordering, classification grids, walk-through cards and case studies. Rounds are shorter where a topic has few of them."]
 ];
 // How many new-format questions a category can supply to one round (walk-through cards and case studies count once).
 const newCount = cat => { const f = Bank.formats[cat] || []; return f.filter(q => q.type !== "walk").length + (f.some(q => q.type === "walk") ? 1 : 0) + (Bank.numeric[cat] || []).length + (casesOf(cat).length ? 1 : 0); };
@@ -669,7 +669,7 @@ function dueQuestions() {
 // A review round: always timed (1 minute a question, like mistakes practice); calculator as set for category practice.
 function startDue() {
   const due = dueQuestions().slice(0, DUE_MAX);
-  if (!due.length) return confirmModal("Nothing due right now", "No questions are due for review in your selected categories. Answered questions come back here when they're due.", "OK", () => {}, null);
+  if (!due.length) return confirmModal("Nothing due right now", "No questions are due for review in your selected topics. Answered questions come back here when they're due.", "OK", () => {}, null);
   beginAttempt(DUE, due.map(d => d.make()), `${due.length} question${due.length > 1 ? "s" : ""} due for review, most overdue first`, false, calcFor(DUE));
 }
 
@@ -677,9 +677,9 @@ function startRound(mode) {
   if (mode === DUE) return startDue();
   if (mode === PLAN) { const iv = ivUpcoming()[0]; return iv ? startPlan(iv.id) : undefined; }
   const cats = mode === "mixed" ? selectedCats() : [mode], learning = learningFor(mode);
-  const sub = (mode === "mixed" ? `${groupLabel(cats)} · ${selectionLabel(cats)}` : "Category practice") + (learning ? " · Learning mode" : "");
+  const sub = (mode === "mixed" ? `${groupLabel(cats)} · ${selectionLabel(cats)}` : "Topic practice") + (learning ? " · Learning mode" : "");
   const items = buildRound(mode, cats);
-  if (!items.length) return confirmModal("No new-format questions here yet", "This category has no typed answers, ordering, grids, walk-through cards or case studies yet. Switch the question style to Classic or Mixed to practise it.", "OK", () => {}, null);
+  if (!items.length) return confirmModal("No new-format questions here yet", "This topic has no typed answers, ordering, grids, walk-through cards or case studies yet. Switch the question style to Classic or Mixed to practise it.", "OK", () => {}, null);
   beginAttempt(mode, items, sub + (onlyNew() ? " · New formats only" : ""), learning, calcFor(mode));
 }
 
@@ -945,10 +945,10 @@ function renderSetup() {
   const sel = new Set(selectedCats()), fullDesc = setupFullDesc ?? !db.totals.mixed;
   const descLabel = full => full ? "Shorter descriptions" : "Show full descriptions";
   app.innerHTML = `
-    <header class="page-head"><p class="lh-kicker">Practice</p><h1>Financial aptitude test</h1><p>Set up your round: the categories, the mode and the calculator.</p></header>
+    <header class="page-head"><p class="lh-kicker">Practice</p><h1>Full test</h1><p>Set up your round: the topics, the mode and the calculator.</p></header>
     <section class="card setup${fullDesc ? "" : " short-desc"}" id="setupCard">
       <div class="setup-head">
-        <div><h2>Choose your categories</h2><p class="muted">Untick anything that isn't relevant to you. Your choice is remembered for next time.</p></div>
+        <div><h2>Choose your topics</h2><p class="muted">Untick anything that isn't relevant to you. Your choice is remembered for next time.</p></div>
         <div class="setup-links"><button class="link" id="allBtn" type="button">Select all</button><button class="link" id="noneBtn" type="button">Clear all</button><button class="link" id="descBtn" type="button" aria-pressed="${fullDesc}">${descLabel(fullDesc)}</button></div>
       </div>
       ${GROUPS.map(g => `
@@ -988,7 +988,7 @@ function renderSetup() {
     const n = Math.min(modeInfo("mixed").n, ids.reduce((s, id) => s + capacity(id), 0));
     const time = db.roundModes.test === "learning" ? "no time limit" : `${n} minutes`;
     const calc = calcPref("test", db.roundModes.test === "learning") ? "calculator on" : "no calculator";
-    summary.textContent = ids.length ? `${n} questions · ${time} · ${calc} · ${selectionLabel(ids)}` : "Select at least one category to start.";
+    summary.textContent = ids.length ? `${n} questions · ${time} · ${calc} · ${selectionLabel(ids)}` : "Select at least one topic to start.";
     goBtn.disabled = !ids.length;
   };
   boxes.forEach(b => b.onchange = sync);
@@ -1042,7 +1042,7 @@ function catRow(c, L = catLevel(c.id)) {
     <div class="cl-row">
       <div class="cl-main"><h3><button class="link cat-link" type="button" data-cat-page="${c.id}">${esc(c.name)}</button></h3><p class="cl-meta">${bank}${hasLesson ? ` · <button class="link" type="button" data-learn="${c.id}">Lesson</button>` : ""}</p></div>
       <div class="cl-acc">${levelBadge(L.lvl)}${detail ? `<span class="muted">${detail}</span>` : ""}</div>
-      <div class="cl-act">${none && !db.attempts[c.id] ? `<button class="btn" type="button" disabled title="${nc === 0 ? "No new-format questions in this category yet" : "No questions in this category yet: read the lesson for now"}">Practise</button>` : actionButtons(c.id, "Practise", false)}</div>
+      <div class="cl-act">${none && !db.attempts[c.id] ? `<button class="btn" type="button" disabled title="${nc === 0 ? "No new-format questions in this topic yet" : "No questions in this topic yet: read the lesson for now"}">Practise</button>` : actionButtons(c.id, "Practise", false)}</div>
     </div>`;
 }
 
@@ -1051,7 +1051,7 @@ function catRow(c, L = catLevel(c.id)) {
    page ({ name: "lessons" }, still used by Back links) now opens the Lessons tab. */
 let homeTab = "practice";
 // [value, full label, short label]: phones (520px and narrower) show the short label, so all four tabs fit on one line.
-const HOME_TABS = [["practice", "Practice", "Practice"], ["lessons", "Lessons", "Lessons"], ["browse", "Categories", "Topics"], ["interviews", "Interviews", "Interviews"], ["progress", "Progress", "Progress"]];
+const HOME_TABS = [["practice", "Practice", "Practice"], ["lessons", "Lessons", "Lessons"], ["browse", "Topics", "Topics"], ["interviews", "Interviews", "Interviews"], ["progress", "Progress", "Progress"]];
 
 function renderHome() {
   pvHide();
@@ -1090,12 +1090,12 @@ function renderPracticeTab() {
 // The full test as the "Up next" card (when no interview is coming up).
 function testCard() {
   const seen = CATEGORIES.reduce((s, c) => s + (db.seen[c.id] || []).length, 0), tw = totalWritten(), sel = selectedCats();
-  const scope = sel.length === CATEGORIES.length ? `All ${CATEGORIES.length} categories` : `${esc(groupLabel(sel))} · ${sel.length} of ${CATEGORIES.length} categories`;
+  const scope = sel.length === CATEGORIES.length ? `All ${CATEGORIES.length} topics` : `${esc(groupLabel(sel))} · ${sel.length} of ${CATEGORIES.length} topics`;
   return `<section class="card test-card">
       <div class="test-row">
         <div class="test-info">
           <p class="label">${scope}</p>
-          <h2>Financial aptitude test</h2>
+          <h2>Full test</h2>
           <ul class="facts">
             <li>${onlyNew() ? "Up to <b>20</b> questions" : "<b>20</b> questions"}</li><li>${db.roundModes.test === "learning" ? "Learning mode, no time limit" : "<b>20</b> minutes"}</li>
           </ul>
@@ -1103,7 +1103,7 @@ function testCard() {
             ? `<span><b>${seen}</b> of ${tw} written questions seen</span><span class="bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(seen / tw * 100))}%"></i></span>`
             : `${tw} written questions, plus calculations that change every round`}</p>
         </div>
-        <div class="test-actions">${actionButtons("mixed", "Start round", true)}<button class="btn" type="button" data-setup>Choose categories</button></div>
+        <div class="test-actions">${actionButtons("mixed", "Start round", true)}<button class="btn" type="button" data-setup>Choose topics</button></div>
       </div>
     </section>`;
 }
@@ -1154,7 +1154,7 @@ function dueWay() {
     attr: `data-resume="${DUE}"`, label: "Resume review", extra: `<button class="link way-extra" type="button" data-discard="${DUE}">Discard</button>` });
   if (!db.srsEnabled) return wayRow({ icon: "due", name: "Review", line: "Spaced repetition is off: turn it on in Settings", attr: "data-settings", label: "Open Settings to turn on spaced repetition" });
   if (!Object.keys(db.schedule).length) return wayRow({ icon: "due", name: "Review", line: "Questions you answer come back here: wrong ones the next day, right ones later", badge: "Nothing due" });
-  if (!due) return wayRow({ icon: "due", name: "Review", line: "Nothing due in your selected categories right now", badge: "Up to date" });
+  if (!due) return wayRow({ icon: "due", name: "Review", line: "Nothing due in your selected topics right now", badge: "Up to date" });
   return wayRow({ icon: "due", name: "Review", line: due > DUE_MAX ? `Questions due again: the ${DUE_MAX} most overdue first` : "Questions due again, most overdue first",
     badge: `${due} due`, tone: "go", attr: `data-new="${DUE}"`, label: `Start review: ${Math.min(due, DUE_MAX)} question${due > 1 ? "s" : ""}` });
 }
@@ -1233,7 +1233,7 @@ function renderBrowseTab() {
   const lv = Object.fromEntries(CATEGORIES.map(c => [c.id, catLevel(c.id)]));
   return `
     <div class="section-head cl-head">
-      <h2>Practise one category</h2>
+      <h2>Practise one topic</h2>
       <p class="practice-summary">${practiceSummary()} · <button class="link" type="button" data-settings>Change in Settings</button></p>
     </div>
     <div class="cl">
@@ -1241,7 +1241,7 @@ function renderBrowseTab() {
         const cats = CATEGORIES.filter(c => c.group === g.id).sort(byName), tried = cats.filter(c => lv[c.id].n).length;
         return `<details class="cl-fold grp-${g.family}" data-fold="${g.id}"${browseOpen.has(g.id) ? " open" : ""}>
           <summary class="cl-ghead"><span class="cl-gmain"><span class="cl-gname">${esc(g.name)}</span><span class="cl-glist">${cats.map(c => esc(c.name)).join(" · ")}</span></span>
-            <span class="cl-gcount">${cats.length} categories${tried ? ` · ${tried} practised` : ""}</span></summary>
+            <span class="cl-gcount">${cats.length} topics${tried ? ` · ${tried} practised` : ""}</span></summary>
           <div class="cl-rows">${cats.map(c => catRow(c, lv[c.id])).join("")}</div>
         </details>`; }).join("")}
     </div>`;
@@ -1433,7 +1433,7 @@ function levelsBar(levels) {
   const tip = i => { const names = CATEGORIES.filter(c => levels[c.id].lvl === i).map(c => c.name).sort((a, b) => a.localeCompare(b));
     return esc(`${n[i]} ${MAP_LEVELS[i].toLowerCase()}${names.length ? `\n${names.join(", ")}` : ""}`); };
   return `<section class="card pv-card">
-      <div class="pv-head"><h2>Your ${CATEGORIES.length} categories</h2><span class="muted">${n[4] + n[3]} solid or strong</span></div>
+      <div class="pv-head"><h2>Your ${CATEGORIES.length} topics</h2><span class="muted">${n[4] + n[3]} solid or strong</span></div>
       <div class="pv-levels" role="img" aria-label="${order.map(i => `${n[i]} ${MAP_LEVELS[i].toLowerCase()}`).join(", ")}">${order.filter(i => n[i]).map(i => `<i class="lv-${i}" style="flex:${n[i]}" data-tip="${tip(i)}"></i>`).join("")}</div>
       <ul class="pv-lkey">${order.map(i => `<li${n[i] ? ` data-tip="${tip(i)}"` : ""}><i class="lv-${i}"></i><b>${n[i]}</b> ${MAP_LEVELS[i].toLowerCase()}</li>`).join("")}</ul>
     </section>`;
@@ -1461,8 +1461,8 @@ function msList(days, levels) {
     ["500 answers", MS_ICONS.stack, answers >= 500, `${answers} of 500`],
     ["7-day streak", MS_ICONS.flame, best >= 7, `Best so far: ${best} day${best === 1 ? "" : "s"}`],
     ["30 days practised", MS_ICONS.calendar, days.size >= 30, `${days.size} of 30`],
-    ["First Strong category", MS_ICONS.star, strong >= 1, "80%+ over 20 answers"],
-    ["5 categories Solid", MS_ICONS.grid, solid >= 5, `${solid} of 5`],
+    ["First Strong topic", MS_ICONS.star, strong >= 1, "80%+ over 20 answers"],
+    ["5 topics Solid", MS_ICONS.grid, solid >= 5, `${solid} of 5`],
     ["A lesson fully read", MS_ICONS.book, lessonDone, "Every section of one lesson"],
     ["Full test 80%+", MS_ICONS.trophy, testBest >= 80, testBest ? `Best so far: ${testBest}%` : "Not taken yet"],
     ["Sprint: 15 right", WAY_ICONS.sprint, sprintTop >= 15, sprintTop ? `Best so far: ${sprintTop}` : "Try a sprint"],
@@ -1555,7 +1555,7 @@ function progressMap() {
           <span class="pm-goal-row">${goalRing(t.pts, g, 36)}<b>${t.pts} of ${g}</b></span><span class="pm-label">${done ? "Goal reached" : `${g - t.pts} to go`}</span></div>`; })()}
       <div class="pm-stat"><span class="pm-label">Day streak</span><b>${streak} day${streak === 1 ? "" : "s"}</b>
         <span class="pm-dots" role="img" aria-label="Practised on ${weekOn} of the last 7 days">${(() => { const info = dayInfo(); return week.map(d => { const k = todayKey(d.getTime()); return `<i class="${days.has(k) ? "on" : ""}" data-tip="${esc(dayTip(d, days.has(k) ? info[k] : null))}"></i>`; }).join(""); })()}</span></div>
-      <div class="pm-stat"><span class="pm-label">Categories strong</span><b>${strong} of ${CATEGORIES.length}</b>
+      <div class="pm-stat"><span class="pm-label">Topics strong</span><b>${strong} of ${CATEGORIES.length}</b>
         <span class="bar pm-bar"><i style="width:${Math.round(strong / CATEGORIES.length * 100)}%"></i></span></div>
       <div class="pm-stat"><span class="pm-label">Answers, last 7 days</span><b>${recent.length}</b>
         <span class="pm-label">${recent.length ? `${recentOk} right` : "Practise to fill this in"}</span></div>
@@ -1569,7 +1569,7 @@ function progressMap() {
     <div class="pv-row">${activityGrid(days)}${levelsBar(levels)}</div>
     <section class="card settings-card pm-card">
       <div class="pm-head"><h2>Your map</h2>${db.log.some(isAnswer) ? `<button class="link" type="button" data-report>Weak-spots report ›</button>` : ""}</div>
-      <p class="muted pm-intro">Each category's level comes from your last 20 answers in it. Tap one to see its page: your trend, what's next and where you slip.</p>
+      <p class="muted pm-intro">Each topic's level comes from your last 20 answers in it. Tap one to see its page: your trend, what's next and where you slip.</p>
       ${GROUPS.map(g => {
         const cats = CATEGORIES.filter(c => c.group === g.id).sort(byName);
         return `<div class="pm-group">
@@ -1670,14 +1670,14 @@ function wireCatPages(back) {
 function levelNext(cat, L) {
   const q = hasQuestions(cat), l = Lessons.all[cat], hasLesson = l && l.status !== "stub";
   const k = L.lvl >= 2 && L.lvl < 4 ? rightToNext(L.recent, L.lvl) : null;
-  return !q ? "No practice questions in this category yet: read the lesson for now."
+  return !q ? "No practice questions in this topic yet: read the lesson for now."
     : L.lvl === 0 ? `Practise a round to get your first level${hasLesson ? ", or read the lesson first" : ""}.`
     : L.lvl === 1 ? `${RATE_AT - L.n} more answer${RATE_AT - L.n > 1 ? "s" : ""} to get its first level (Building, Solid or Strong, from how many are right).`
     : L.lvl === 4 ? "Keep it there: a run of wrong answers brings it down, and spaced repetition brings these questions back."
     : k ? `${k} more right answer${k > 1 ? "s" : ""} in a row to reach ${MAP_LEVELS[L.lvl + 1]}.` : `Keep practising to reach ${MAP_LEVELS[L.lvl + 1]}.`;
 }
 const CT_ROUNDS = 15; // rounds shown on the trend chart
-const roundKind = m => m === "mixed" ? "Full test" : m === DUE ? "Review" : m === PLAN ? "Interview plan" : "Category practice";
+const roundKind = m => m === "mixed" ? "Full test" : m === DUE ? "Review" : m === PLAN ? "Interview plan" : "Topic practice";
 function renderCategory() {
   const c = catById(view.cat), back = view.back || { name: "home" };
   if (!c) { go({ name: "home" }, "replace"); return; }
@@ -1692,7 +1692,7 @@ function renderCategory() {
   const byAt = new Map();
   all.forEach(e => { const r = byAt.get(e.at) || { at: e.at, mode: e.mode, n: 0, ok: 0 }; r.n++; if (e.ok) r.ok++; byAt.set(e.at, r); });
   const rounds = [...byAt.values()].sort((a, b) => a.at - b.at).slice(-CT_ROUNDS).map(r => ({ ...r, after: catLevel(c.id, r.at, true) }));
-  const trend = rounds.length < 2 ? `<p class="muted">After two rounds with this category, your trend shows here.</p>` : (() => {
+  const trend = rounds.length < 2 ? `<p class="muted">After two rounds with this topic, your trend shows here.</p>` : (() => {
     const x = i => 3 + i * 82 / (rounds.length - 1), y = r => r.after.pct; // the right edge is kept for the Solid/Strong labels
     return `<div class="ct-chart">
         <div class="ct-plot">
@@ -1719,7 +1719,7 @@ function renderCategory() {
       <p class="lh-desc">${esc(c.desc)}</p>
       <div class="lh-tools">${q ? actionButtons(c.id, "Practise", true) : ""}${hasLesson ? `<button class="btn" type="button" data-learn="${c.id}">Read the lesson</button>` : ""}</div>
     </header>
-    <section class="pm-strip ct-stats grp-${g.family}" aria-label="This category at a glance">
+    <section class="pm-strip ct-stats grp-${g.family}" aria-label="This topic at a glance">
       <div class="pm-stat"><span class="pm-label">Level</span><b>${MAP_LEVELS[L.lvl]}</b>
         <span class="pm-label">${L.lvl === 1 ? `${L.ok} of ${L.n} right · ${RATE_AT - L.n} more to rate` : L.n ? `${L.pct}% of your last ${L.n}` : "No answers yet"}</span></div>
       <div class="pm-stat"><span class="pm-label">Questions seen</span><b>${w.length ? `${seen} of ${w.length}` : "–"}</b>
@@ -1729,7 +1729,7 @@ function renderCategory() {
       <div class="pm-stat"><span class="pm-label">Lesson</span><b>${secs.length ? `${read} of ${secs.length}` : hasLesson ? "One page" : "–"}</b>
         ${secs.length ? bar(pct(read, secs.length)) : ""}<span class="pm-label">${secs.length ? "sections read" : hasLesson ? "No sections to tick" : "Not written yet"}</span></div>
     </section>
-    ${!all.length ? `<section class="card ct-card"><p class="ct-empty">${q ? "Practise a round to see your level and trend here." : "No practice questions in this category yet: read the lesson for now."}</p></section>` : `
+    ${!all.length ? `<section class="card ct-card"><p class="ct-empty">${q ? "Practise a round to see your level and trend here." : "No practice questions in this topic yet: read the lesson for now."}</p></section>` : `
     <section class="card ct-card grp-${g.family}">
       <div class="pv-head"><h2>Your last ${LEVEL_WINDOW} answers</h2><span class="muted">${L.ok} right</span></div>
       <p class="muted ct-intro">These decide the level, oldest on the left.</p>
@@ -1838,13 +1838,13 @@ function renderSettings() {
       </section>
       <section class="style-bar" aria-labelledby="practiceLabel">
         <div class="style-row">
-          <span class="style-label" id="practiceLabel">Category practice</span>
+          <span class="style-label" id="practiceLabel">Topic practice</span>
           <div class="seg" role="group" aria-labelledby="practiceLabel">
             ${[["timed", "Timed"], ["learning", "Learning"]].map(([v, l]) => `<button type="button" data-practice-mode="${v}" aria-pressed="${db.roundModes.practice === v}">${l}</button>`).join("")}
           </div>
           <label class="switch small"><input type="checkbox" role="switch" id="practiceCalc" ${calcPref("practice", db.roundModes.practice === "learning") ? "checked" : ""}><span>Calculator</span></label>
         </div>
-        <p class="style-note">${practiceSummary()}. Applies when you practise one category; the main test has its own settings on its setup screen.</p>
+        <p class="style-note">${practiceSummary()}. Applies when you practise one topic; the full test has its own settings on its setup screen.</p>
       </section>
       <section class="style-bar">
         <label class="switch small"><input type="checkbox" role="switch" id="askConf" ${db.askConfidence ? "checked" : ""}><span>Ask how sure I am before showing the answer</span></label>
@@ -1954,13 +1954,13 @@ function srsPanel() {
     ? "Off. Rounds pick questions as they always have. Your schedule is still kept up to date, so you can switch it back on at any time."
     : !Object.keys(db.schedule).length
       ? "Questions get scheduled as you answer them: wrong ones and lucky guesses come back the next day, right ones after 2, 4, 8… days (sooner if you weren't sure)."
-      : `${due ? `<b>${due}</b> question${due > 1 ? "s" : ""} due for review` : "Nothing due right now"}${off ? ` · off for ${off} categor${off > 1 ? "ies" : "y"}` : ""}. Due questions come first in your rounds: wrong answers and lucky guesses come back the next day, right ones after 2, 4, 8… days (sooner if you weren't sure).`;
+      : `${due ? `<b>${due}</b> question${due > 1 ? "s" : ""} due for review` : "Nothing due right now"}${off ? ` · off for ${off} topic${off > 1 ? "s" : ""}` : ""}. Due questions come first in your rounds: wrong answers and lucky guesses come back the next day, right ones after 2, 4, 8… days (sooner if you weren't sure).`;
   return `<section class="card srs" id="srs">
       <div class="srs-head">
         <div><h2>Spaced repetition</h2><p class="muted">${status}</p></div>
         <label class="switch"><input type="checkbox" role="switch" id="srsToggle" ${db.srsEnabled ? "checked" : ""}><span>${db.srsEnabled ? "On" : "Off"}</span></label>
       </div>
-      <button class="link" type="button" id="srsCatsBtn" aria-expanded="${srsCatsOpen}" aria-controls="srsCats">${srsCatsOpen ? "Hide categories" : "Choose categories"}</button>
+      <button class="link" type="button" id="srsCatsBtn" aria-expanded="${srsCatsOpen}" aria-controls="srsCats">${srsCatsOpen ? "Hide topics" : "Choose topics"}</button>
       <div class="check-grid srs-cats" id="srsCats" ${srsCatsOpen ? "" : "hidden"}>
         ${CATEGORIES.filter(c => written(c.id).length).map(c => { const n = dueCount(c.id); return `
           <label class="check" for="srs-${c.id}">
@@ -2032,7 +2032,7 @@ function renderQuiz() {
         </div>
         ${at.calc ? `<button class="btn" id="calcBtn" type="button" aria-controls="calcPanel" aria-expanded="${CalcUI.isOpen()}">Calculator</button>` : ""}
         <span class="spacer"></span>
-        <button class="btn" id="submitBtn" type="button">Submit test</button>
+        <button class="btn" id="submitBtn" type="button">Submit answers</button>
       </div>
       <p class="shortcuts">Keyboard: ${isTwoPart(it) ? `<kbd>1</kbd>–<kbd>${partLists(it)[0].length}</kbd> ${it.type === "spot" ? "line" : "answer"} · <kbd>A</kbd>–<kbd>${"ABCD"[partLists(it)[1].length - 1]}</kbd> ${it.type === "spot" ? "fix" : "reason"}` :`<kbd>1</kbd>–<kbd>4</kbd> answer`}${confNeeded(at, at.cur) ? ` · <kbd>S</kbd> <kbd>T</kbd> <kbd>G</kbd> how sure` : ""} · <kbd>←</kbd> <kbd>→</kbd> previous / next · <kbd>M</kbd> mark for review</p>
     </section>
@@ -2484,7 +2484,7 @@ function askSubmit() {
   const bits = [];
   if (blank) bits.push(`${blank} unanswered question${blank > 1 ? "s" : ""}`);
   if (flagged) bits.push(`${flagged} marked for review`);
-  confirmModal("Submit your test?", bits.length ? `You have ${bits.join(" and ")}. Unanswered questions score zero.` : "All questions are answered. You can't change answers after submitting.", "Submit test", () => submit(false));
+  confirmModal("Submit your answers?", bits.length ? `You have ${bits.join(" and ")}. Unanswered questions score zero.` : "All questions are answered. You can't change answers after submitting.", "Submit answers", () => submit(false));
 }
 
 function submit(timedOut) {
@@ -2588,7 +2588,7 @@ function diagnose() {
   const overall = pctOf(all.ok, all.n);
   const weakest = Object.entries(cats).filter(([, c]) => c.n >= 10).map(([id, c]) => [id, c, pctOf(c.ok, c.n)]).sort((a, b) => a[2] - b[2])[0];
   if (weakest && overall - weakest[2] >= 10)
-    found.push([overall - weakest[2], `Your weakest category is ${name(weakest[0])}: ${weakest[2]}% right over ${weakest[1].n} answers, against ${overall}% overall.`]);
+    found.push([overall - weakest[2], `Your weakest topic is ${name(weakest[0])}: ${weakest[2]}% right over ${weakest[1].n} answers, against ${overall}% overall.`]);
   const topTrap = Object.entries(traps).sort((a, b) => b[1] - a[1])[0];
   if (tagged >= 5 && topTrap && topTrap[1] / tagged >= 0.3)
     found.push([topTrap[1] / tagged * 50, `Your most common slip is ${TRAPS[topTrap[0]] || topTrap[0]}: ${topTrap[1]} of your ${tagged} tagged mistakes.`]);
@@ -2666,7 +2666,7 @@ function insightsBox(withLink) {
   return `<section class="card insights" id="insights">
       <div class="insights-head"><h2>Your recurring issues</h2>${withLink ? `<button class="link" type="button" data-report>See full report</button>` : ""}</div>
       ${d.insights.length ? `<ul>${d.insights.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : `<p class="muted">${esc(d.empty)}</p>`}
-      ${withLink && levelsLine() ? `<p class="levels-line">Your map: ${levelsLine()} <span class="muted">· from your last ${LEVEL_WINDOW} answers in each category</span></p>` : ""}
+      ${withLink && levelsLine() ? `<p class="levels-line">Your map: ${levelsLine()} <span class="muted">· from your last ${LEVEL_WINDOW} answers in each topic</span></p>` : ""}
     </section>`;
 }
 
@@ -2682,9 +2682,9 @@ function renderReport() {
   app.innerHTML = `
     <header class="page-head"><p class="lh-kicker">Progress</p><h1>Your weak spots</h1><p>Based on your last ${d.answers} answers · mistakes practice isn't counted in accuracy</p></header>
     ${insightsBox(false)}
-    <div class="section-head"><h2>By category</h2><p>Map level from your last ${LEVEL_WINDOW} answers in each category · weakest first</p></div>
+    <div class="section-head"><h2>By topic</h2><p>Map level from your last ${LEVEL_WINDOW} answers in each topic · weakest first</p></div>
     ${anyData ? `<div class="table-wrap"><table class="report-table levels-table">
-      <thead><tr><th scope="col">Category</th><th scope="col">Level</th><th scope="col">Last ${LEVEL_WINDOW}</th><th scope="col">Watch out</th><th scope="col">Answers</th><th scope="col">Right</th><th scope="col">Under time pressure</th><th scope="col">Misread</th></tr></thead>
+      <thead><tr><th scope="col">Topic</th><th scope="col">Level</th><th scope="col">Last ${LEVEL_WINDOW}</th><th scope="col">Watch out</th><th scope="col">Answers</th><th scope="col">Right</th><th scope="col">Under time pressure</th><th scope="col">Misread</th></tr></thead>
       <tbody>${rows.map(([id, c]) => { const L = lv[id]; return `<tr><th scope="row">${esc(catById(id)?.name || id)}</th>
         <td>${levelBadge(L.lvl)}</td>
         <td>${!L.n ? `<span class="muted">–</span>` : L.n < RATE_AT ? `${L.ok} <span class="muted">of ${L.n} right</span>` : `${L.pct}% <span class="muted">of ${L.n}</span>`}</td>
@@ -2692,7 +2692,7 @@ function renderReport() {
         <td>${c.n || `<span class="muted">–</span>`}</td><td>${c.n ? `${pctOf(c.ok, c.n)}%` : `<span class="muted">–</span>`}</td>
         <td>${c.tpN ? `${pctOf(c.tpOk, c.tpN)}% <span class="muted">of ${c.tpN}</span>` : `<span class="muted">–</span>`}</td><td>${c.misread || `<span class="muted">–</span>`}</td></tr>`; }).join("")}</tbody>
     </table></div>
-    <p class="muted report-note">Levels, as on the map: Started under ${RATE_AT} answers · Building under 60% right · Solid 60–79% · Strong 80%+ over ${LEVEL_WINDOW} answers. Watch out flags 2 or more confident mistakes ("Sure" but wrong) and 5 or more questions due for review. Answers and Right cover your last ${REPORT_WINDOW} answers overall.</p>` : `<div class="card"><p class="muted">Play a round to see your results by category.</p></div>`}
+    <p class="muted report-note">Levels, as on the map: Started under ${RATE_AT} answers · Building under 60% right · Solid 60–79% · Strong 80%+ over ${LEVEL_WINDOW} answers. Watch out flags 2 or more confident mistakes ("Sure" but wrong) and 5 or more questions due for review. Answers and Right cover your last ${REPORT_WINDOW} answers overall.</p>` : `<div class="card"><p class="muted">Play a round to see your results by topic.</p></div>`}
     <div class="section-head"><h2>Mistake types</h2><p>${d.tagged ? `${d.tagged} tagged mistakes` : ""}</p></div>
     ${traps.length ? `<div class="table-wrap"><table class="report-table">
       <thead><tr><th scope="col">Mistake</th><th scope="col">Times</th></tr></thead>
@@ -4766,7 +4766,7 @@ function renderLesson() {
       ${srcs.length ? srcs.map(x => `<p class="lesson-source">${srcHtml(x)}</p>`).join("") : missing}
     </section>
     <div class="result-actions">
-      ${hasQuestions(view.cat) ? `<button class="btn primary lg" id="practiseBtn" type="button">Practise this category</button>` : ""}
+      ${hasQuestions(view.cat) ? `<button class="btn primary lg" id="practiseBtn" type="button">Practise this topic</button>` : ""}
       <button class="btn lg" id="backBtn" type="button">Back</button>
     </div>`;
   glOnce = null;
@@ -4923,8 +4923,8 @@ function renderResults() {
       <div class="result-actions">
         ${view.mode === PLAN ? (view.result.ivId && ivById(view.result.ivId) ? `<button class="btn primary lg" id="planBtn" type="button">Back to your plan</button>` : "")
           : view.mode === DUE ? (() => { const n = Math.min(dueQuestions().length, DUE_MAX); return n ? `<button class="btn primary lg" id="againBtn" type="button">Start another review · ${n}</button>` : ""; })()
-          : view.mode !== RETRY ? `<button class="btn primary lg" id="againBtn" type="button">Generate another round</button>` : ""}
-        ${wrongN + skipN ? `<button class="btn ${view.mode === RETRY ? "primary " : ""}lg" id="retryBtn" type="button">Practise these again · ${wrongN + skipN}</button>` : ""}
+          : view.mode !== RETRY ? `<button class="btn primary lg" id="againBtn" type="button">${view.mode === "mixed" ? "New full test" : "New round"}</button>` : ""}
+        ${wrongN + skipN ? `<button class="btn ${view.mode === RETRY ? "primary " : ""}lg" id="retryBtn" type="button">Mistakes practice · ${wrongN + skipN}</button>` : ""}
         <button class="btn lg" id="homeBtn" type="button">Home</button>
       </div>
       <div class="rnav">
@@ -5182,7 +5182,7 @@ async function importBackup(file) {
   confirmModal("Replace your progress with this backup?",
     `Backup from ${dateLabel(data.lastBackupAt)}: ${roundsPlayed(data)} rounds played, ${(data.log || []).length} answers logged. ` +
     `In this browser now: ${roundsPlayed(db)} rounds played, ${db.log.length} answers logged. ` +
-    "Importing replaces everything saved in this browser: scores, history, rounds in progress and category choices.",
+    "Importing replaces everything saved in this browser: scores, history, rounds in progress and topic choices.",
     "Replace my progress", () => {
       clearInterval(tick);
       try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); }
@@ -5207,7 +5207,7 @@ const importFile = document.getElementById("importFile");
 if (importFile) importFile.onchange = () => { const f = importFile.files[0]; importFile.value = ""; if (f) importBackup(f); };
 
 const resetProgress = () => confirmModal("Reset your progress?",
-  "This deletes your scores, history, rounds in progress, category choices and out-loud recordings in this browser. It can't be undone.", "Reset progress", () => {
+  "This deletes your scores, history, rounds in progress, topic choices and out-loud recordings in this browser. It can't be undone.", "Reset progress", () => {
     clearInterval(tick);
     olCleanup(); clearTimeout(olNoteTimer);
     try { localStorage.removeItem(STORE_KEY); } catch {}
@@ -5246,7 +5246,7 @@ function renderWelcome() {
           <p class="wl-lead">Technical questions, short lessons and timed tests, with a specialism in real estate and hospitality. Free, with no account.</p>
           <div class="wl-cta"><button class="btn primary lg" type="button" data-wl-start>Start practising</button><button class="link" type="button" data-wl-how>See how it works</button></div>
           <ul class="wl-facts">
-            <li><b>${CATEGORIES.length}</b> categories</li>
+            <li><b>${CATEGORIES.length}</b> topics</li>
             <li><b>${totalWritten()}</b> written questions</li>
             <li><b>${lessons}</b> lessons</li>
             <li><b>${formulas}</b> formulas</li>
@@ -5271,19 +5271,19 @@ function renderWelcome() {
       <section class="wl-section">
         <h2>Everything in one place</h2>
         <div class="wl-grid">
-          <div class="wl-card">${wlIcon("test")}<h3>Timed tests</h3><p>Written questions in ${CATEGORIES.length} categories, plus calculations that change every round in ${calcCats} of them. Each answer comes with an explanation.</p></div>
-          <div class="wl-card">${wlIcon("lesson")}<h3>Short lessons</h3><p>A method and a worked example for every category, a formula sheet and a glossary of ${GL.length} terms.</p></div>
+          <div class="wl-card">${wlIcon("test")}<h3>Timed tests</h3><p>Written questions in ${CATEGORIES.length} topics, plus calculations that change every round in ${calcCats} of them. Each answer comes with an explanation.</p></div>
+          <div class="wl-card">${wlIcon("lesson")}<h3>Short lessons</h3><p>A method and a worked example for every topic, a formula sheet and a glossary of ${GL.length} terms.</p></div>
           <div class="wl-card">${wlIcon("interview")}<h3>Interview prep</h3><p>A plan built around your interview date, questions to answer out loud, a mental maths sprint and a paper LBO.</p></div>
-          <div class="wl-card">${wlIcon("map")}<h3>Your progress</h3><p>A map of every category with levels, a day streak, and questions that come back just before you'd forget them.</p></div>
+          <div class="wl-card">${wlIcon("map")}<h3>Your progress</h3><p>A map of every topic with levels, a day streak, and questions that come back just before you'd forget them.</p></div>
         </div>
       </section>
 
       <section class="wl-section" id="wlHow">
         <h2>How it works</h2>
         <ol class="wl-steps">
-          <li><b>Take a test.</b> A full test across every topic, or ten questions in one category.</li>
+          <li><b>Take a test.</b> A full test across every topic, or ten questions in one topic.</li>
           <li><b>Read what you missed.</b> Each mistake links to the part of the lesson that explains it.</li>
-          <li><b>Watch your map fill up.</b> Categories level up as you improve, and questions you got wrong come back the next day.</li>
+          <li><b>Watch your map fill up.</b> Topics level up as you improve, and questions you got wrong come back the next day.</li>
         </ol>
       </section>
 
