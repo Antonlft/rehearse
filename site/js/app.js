@@ -1691,7 +1691,7 @@ function renderCategory() {
   if (!c) { go({ name: "home" }, "replace"); return; }
   const g = groupById(c.group), L = catLevel(c.id), q = hasQuestions(c.id), l = Lessons.all[c.id], hasLesson = l && l.status !== "stub";
   const secs = hasLesson ? secTitles(l) : [], read = secs.filter(t => isRead(c.id, t)).length;
-  const all = db.log.filter(e => isAnswer(e) && e.cat === c.id && e.mode !== RETRY), okAll = all.filter(e => e.ok).length;
+  const all = db.log.filter(e => isAnswer(e) && e.cat === c.id && e.mode !== RETRY);
   const w = written(c.id), wIds = new Set(w.map(x => x.id)), seen = new Set(all.filter(e => wIds.has(e.qid)).map(e => e.qid)).size;
   const pct = (a, b) => Math.round(a / b * 100), bar = (p, cls = "") => `<span class="bar${cls}" aria-hidden="true"><i style="width:${p}%"></i></span>`;
   const short = t => new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
@@ -1733,7 +1733,7 @@ function renderCategory() {
       <div class="pm-stat"><span class="pm-label">Questions seen</span><b>${w.length ? `${seen} of ${w.length}` : "–"}</b>
         ${w.length ? bar(pct(seen, w.length)) : ""}<span class="pm-label">${w.length ? `written${gens(c.id).length ? ", plus calculations" : ""}` : gens(c.id).length ? "Calculations only" : "No questions yet"}</span></div>
       <div class="pm-stat"><span class="pm-label">Answers so far</span><b>${all.length}</b>
-        <span class="pm-label">${all.length ? `${okAll} right · ${pct(okAll, all.length)}%` : "Practise to fill this in"}</span></div>
+        <span class="pm-label">${all.length ? "in this topic" : "Practise to fill this in"}</span></div>
       <div class="pm-stat"><span class="pm-label">Lesson</span><b>${secs.length ? `${read} of ${secs.length}` : hasLesson ? "One page" : "–"}</b>
         ${secs.length ? bar(pct(read, secs.length)) : ""}<span class="pm-label">${secs.length ? "sections read" : hasLesson ? "No sections to tick" : "Not written yet"}</span></div>
     </section>
@@ -2565,7 +2565,7 @@ function diagnose() {
   const notes = causeNotes();
   const answers = db.log.filter(isAnswer).slice(-REPORT_WINDOW);
   const cats = {}, cat = id => (cats[id] ||= { n: 0, ok: 0, tpN: 0, tpOk: 0, tpWrong: 0, misread: 0 });
-  const all = { n: 0, ok: 0 }, tp = { n: 0, ok: 0 }, calm = { n: 0, ok: 0 }, traps = {};
+  const tp = { n: 0, ok: 0 }, calm = { n: 0, ok: 0 }, traps = {};
   let tagged = 0, misreads = 0, slips = 0, gaps = 0, wrongReasons = 0;
   const conf = { sure: { n: 0, ok: 0 }, think: { n: 0, ok: 0 }, guess: { n: 0, ok: 0 } }, sureWrongBy = {}, confBy = {};
   for (const e of answers) {
@@ -2577,7 +2577,7 @@ function diagnose() {
     // Mistakes practice re-asks known misses, so it's left out of accuracy (as in category accuracy on the home page).
     if (e.mode !== RETRY) {
       const c = cat(e.cat);
-      c.n++; all.n++; if (e.ok) { c.ok++; all.ok++; }
+      c.n++; if (e.ok) c.ok++;
       if (e.timePressure === true) { c.tpN++; tp.n++; if (e.ok) { c.tpOk++; tp.ok++; } else c.tpWrong++; }
       else if (e.timePressure === false) { calm.n++; if (e.ok) calm.ok++; }
     }
@@ -2594,10 +2594,13 @@ function diagnose() {
     const worst = Object.entries(cats).filter(([, c]) => c.tpWrong >= 2).sort((a, b) => b[1].tpWrong - a[1].tpWrong)[0];
     found.push([calmAcc - tpAcc, `Under time pressure (the last 10% of a round) you get ${tpAcc}% right, against ${calmAcc}% otherwise.${worst ? ` It shows most in ${name(worst[0])}.` : ""}`]);
   }
-  const overall = pctOf(all.ok, all.n);
-  const weakest = Object.entries(cats).filter(([, c]) => c.n >= 10).map(([id, c]) => [id, c, pctOf(c.ok, c.n)]).sort((a, b) => a[2] - b[2])[0];
-  if (weakest && overall - weakest[2] >= 10)
-    found.push([overall - weakest[2], `Your weakest topic is ${name(weakest[0])}: ${weakest[2]}% right over ${weakest[1].n} answers, against ${overall}% overall.`]);
+  // Weakest topic: the map's own figure (last 20 answers), shown when it's at Building (under 60% right).
+  // Weight 70 − %, so 59% scores 11 and 45% scores 25, the same range as the other findings.
+  const building = Object.entries(levelsByCat()).filter(([, L]) => L.lvl === 2).sort((a, b) => a[1].pct - b[1].pct);
+  if (building.length) {
+    const [id, L] = building[0], more = building.length - 1;
+    found.push([70 - L.pct, `Your weakest topic is ${name(id)}: Building, ${L.pct}% of your last ${L.n}.${more ? ` ${more} more topic${more > 1 ? "s are" : " is"} at Building.` : ""}`]);
+  }
   const topTrap = Object.entries(traps).sort((a, b) => b[1] - a[1])[0];
   if (tagged >= 5 && topTrap && topTrap[1] / tagged >= 0.3)
     found.push([topTrap[1] / tagged * 50, `Your most common slip is ${TRAPS[topTrap[0]] || topTrap[0]}: ${topTrap[1]} of your ${tagged} tagged mistakes.`]);
