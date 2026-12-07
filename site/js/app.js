@@ -1103,7 +1103,7 @@ function testCard() {
             ? `<span><b>${seen}</b> of ${tw} written questions seen</span><span class="bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(seen / tw * 100))}%"></i></span>`
             : `${tw} written questions, plus calculations that change every round`}</p>
         </div>
-        <div class="test-actions">${actionButtons("mixed", "Start round", true)}<button class="btn" type="button" data-setup>Choose topics</button></div>
+        <div class="test-actions">${actionButtons("mixed", "Start round", true)}<button class="btn" type="button" data-setup>Choose topics &amp; mode</button></div>
       </div>
     </section>`;
 }
@@ -1137,7 +1137,7 @@ function testWay() {
   const at = db.attempts.mixed;
   return wayRow({ icon: "test", name: "Full test", line: `20 questions · ${selectionLabel(selectedCats())}`,
     badge: at ? `${answeredOf(at)}/${at.items.length}` : "", tone: "go",
-    attr: at ? `data-resume="mixed"` : `data-new="mixed"`, label: at ? "Resume the full test" : "Set up a full test round" });
+    attr: at ? `data-resume="mixed"` : "data-setup", label: at ? "Resume the full test" : "Set up a full test round" });
 }
 function retryWay() {
   const at = db.attempts[RETRY];
@@ -1926,7 +1926,8 @@ function wireHome() {
   app.querySelectorAll("[data-vocal-open]").forEach(b => b.onclick = () => go({ name: "vocal", back: { name: "home" } }));
   app.querySelectorAll("[data-paper-open]").forEach(b => b.onclick = () => go({ name: "paper", back: { name: "home" } }));
   wireIv({ name: "home" });
-  app.querySelectorAll("[data-new]").forEach(b => b.onclick = () => b.dataset.new === "mixed" ? go({ name: "setup" }) : newRound(b.dataset.new));
+  // "Start round" starts the full test with your last choices; "Choose topics & mode" (data-setup) opens its setup page.
+  app.querySelectorAll("[data-new]").forEach(b => b.onclick = () => newRound(b.dataset.new));
   app.querySelectorAll("[data-setup]").forEach(b => b.onclick = () => go({ name: "setup" }));
   app.querySelectorAll("[data-sprint-overview]").forEach(b => b.onclick = () => go({ name: "sprint", overview: true }));
   app.querySelectorAll("[data-backup]").forEach(b => b.onclick = exportBackup);
@@ -4095,7 +4096,7 @@ function ivTodayBits(iv) {
 }
 // Home: the next interview, or an invitation to add one.
 function interviewCard() {
-  const next = ivUpcoming()[0], more = ivUpcoming().length - 1;
+  const next = ivUpcoming()[0];
   if (!next) return `<section class="card iv-home">
       <div class="iv-home-row"><div><h2>Preparing for an interview?</h2><p class="muted">Add its date and role for a plan tailored to it: its key topics, how ready you are on them, and what to focus on as the day gets closer.</p></div>
       <div class="tile-actions"><button class="btn" type="button" data-iv-new>Add an interview</button>${db.interviews.length ? `<button class="link" type="button" data-iv-list>Past interviews</button>` : ""}</div></div>
@@ -4108,10 +4109,10 @@ function interviewCard() {
           <p class="label">Next interview · <span class="iv-when">${ivWhen(d)}</span></p>
           <h2>${esc(ivName(next))}${next.firm ? ` <span class="muted iv-role">· ${esc(ivRole(next.role)[1])}</span>` : ""}</h2>
           <p class="muted">${esc(ivStage(next.stage)[1])} · ${ph === "day" ? "Interview day" : `${(IV_PHASES.find(p => p[0] === ph) || [, ""])[1]} phase`}</p>
-          ${r.pct != null ? `<div class="iv-meter" role="img" aria-label="Ready on ${r.pct}% of its topics"><i style="width:${r.pct}%"></i></div><p class="iv-meter-label">Ready on <b>${r.pct}%</b> of its topics</p>` : ""}
+          ${r.pct != null ? `<div class="iv-meter" role="img" aria-label="${r.pct}% ready"><i style="width:${r.pct}%"></i></div><p class="iv-meter-label"><b>${r.pct}%</b> ready</p>` : ""}
           ${today}
         </div>
-        <div class="tile-actions">${go1 ? `<button class="btn primary" type="button" data-iv-today="${next.id}">${mine ? "Resume today's session" : "Start today's session"}</button>` : ""}<button class="btn${go1 ? "" : " primary"}" type="button" data-iv-open="${next.id}">Open plan</button><button class="link" type="button" data-iv-list>${more > 0 ? `All interviews · ${more + 1}` : "All interviews"}</button></div>
+        <div class="tile-actions">${go1 ? `<button class="btn primary" type="button" data-iv-today="${next.id}">${mine ? "Resume today's session" : "Start today's session"}</button>` : ""}<button class="btn${go1 ? "" : " primary"}" type="button" data-iv-open="${next.id}">Open plan</button></div>
       </div>
     </section>`;
 }
@@ -4132,7 +4133,7 @@ function ivPhaseFill(iv, d) {
 }
 function ivRing(pct) {
   const r = 34, c = 2 * Math.PI * r, v = pct == null ? 0 : pct;
-  return `<svg class="ivt-ring" viewBox="0 0 84 84" width="84" height="84" role="img" aria-label="${pct == null ? "No readiness yet" : `Ready on ${pct}% of its topics`}">
+  return `<svg class="ivt-ring" viewBox="0 0 84 84" width="84" height="84" role="img" aria-label="${pct == null ? "No readiness yet" : `${pct}% ready`}">
       <circle cx="42" cy="42" r="${r}" class="ivt-ring-bg"/>
       ${v > 0 ? `<circle cx="42" cy="42" r="${r}" class="ivt-ring-fg" stroke-dasharray="${(c * v / 100).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 42 42)"/>` : ""}
       <text x="42" y="${pct == null ? 47 : 44}" text-anchor="middle" class="ivt-ring-n">${pct == null ? "–" : `${pct}%`}</text>
