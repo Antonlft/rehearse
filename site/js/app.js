@@ -1253,11 +1253,12 @@ const practiceSummary = () => `${onlyNew() ? "Up to 10 questions" : "10 question
    Saves nothing of its own: it's worked out from the answer log, sprints, paper LBOs and lesson sections read.
    A category's level comes from its last 20 answers (first tries, not mistakes practice), so it rises as you improve:
    Not started (no answers), Started (under 10 answers: too few to rate), Building (under 60% right),
-   Solid (60% or more), Strong (80% or more over at least 20 answers). */
-const MAP_LEVELS = ["Not started", "Started", "Building", "Solid", "Strong"];
-const RATE_AT = 10; // answers needed before a category is rated
-const LEVEL_WINDOW = 20;
-const levelOf = (n, pct) => !n ? 0 : n < RATE_AT ? 1 : pct < 60 ? 2 : pct >= 80 && n >= 20 ? 4 : 3;
+   Solid (60% or more), Strong (80% or more over at least 20 answers).
+   The rules live in Levels (bank.js), shared with the weak-spots report and interviews. */
+const MAP_LEVELS = Levels.NAMES;
+const RATE_AT = Levels.RATE_AT; // answers needed before a category is rated
+const LEVEL_WINDOW = Levels.WINDOW;
+const levelOf = (n, pct) => Levels.of(n, pct);
 // The level as it stood at a moment: answers logged up to `until` (or before it, with incl false); now by default.
 function catLevel(cat, until = Infinity, incl = true) {
   const recent = db.log.filter(e => isAnswer(e) && e.cat === cat && e.mode !== RETRY && !(incl ? e.at > until : e.at >= until))
@@ -2639,18 +2640,24 @@ function calibrationLine(c, onReport = true) {
   return `"Sure" is right ${sure ?? "–"}% of the time${unsure != null ? ` and unsure answers ${unsure}%` : ""}. Aim for "Sure" to be right at least ${CALIB_GOOD * 100}% of the time.`;
 }
 
-// Readiness for every category (Readiness.of in bank.js): its last answers in the whole log, mistakes practice left
-// out, plus its written questions due now (new formats included when on) when spaced repetition is on for it.
-function readinessByCat() {
+// Every category's map level (as catLevel, in one pass over the log) plus its Watch out notes (Levels.watch in
+// bank.js): its written questions due now count when spaced repetition is on for it.
+function levelsByCat() {
   const by = {};
   for (const e of db.log) if (isAnswer(e) && e.mode !== RETRY) (by[e.cat] ||= []).push(e);
-  return Object.fromEntries(CATEGORIES.map(c => [c.id, Readiness.of(by[c.id], srsOn(c.id) ? dueCount(c.id) : 0)]));
+  return Object.fromEntries(CATEGORIES.map(c => {
+    const last = (by[c.id] || []).slice(-LEVEL_WINDOW), n = last.length, ok = last.filter(e => e.ok).length, pct = n ? Math.round(ok / n * 100) : null;
+    return [c.id, { n, ok, pct, lvl: levelOf(n, pct), watch: Levels.watch(last, srsOn(c.id) ? dueCount(c.id) : 0) }];
+  }));
 }
-const readyPill = r => `<span class="pill rd-${r.level}">${esc(Readiness.LABELS[r.level])}</span>`;
-// One line for the results page: how many categories sit at each level.
-function readinessLine() {
-  const rs = Object.values(readinessByCat()), count = l => rs.filter(r => r.level === l).length;
-  return Readiness.ORDER.filter(count).map(l => `<b>${count(l)}</b> ${esc(Readiness.LABELS[l].toLowerCase())}`).join(" · ");
+const levelBadge = lvl => `<span class="pm-badge lv-${lvl}">${MAP_LEVELS[lvl]}</span>`;
+// Weakest first: Building, Started, Solid, Strong, then Not started.
+const LEVEL_RANK = [4, 1, 0, 2, 3];
+// One line for the results page: how many categories sit at each level, as on the map.
+function levelsLine() {
+  const n = [0, 0, 0, 0, 0];
+  Object.values(levelsByCat()).forEach(L => n[L.lvl]++);
+  return [4, 3, 2, 1].filter(i => n[i]).map(i => `<b>${n[i]}</b> ${MAP_LEVELS[i].toLowerCase()}`).join(" · ");
 }
 
 function insightsBox(withLink) {
@@ -2658,33 +2665,33 @@ function insightsBox(withLink) {
   return `<section class="card insights" id="insights">
       <div class="insights-head"><h2>Your recurring issues</h2>${withLink ? `<button class="link" type="button" data-report>See full report</button>` : ""}</div>
       ${d.insights.length ? `<ul>${d.insights.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : `<p class="muted">${esc(d.empty)}</p>`}
-      ${withLink ? `<p class="readiness-line">Readiness by category: ${readinessLine()} <span class="muted">· from your last ${Readiness.WINDOW} answers in each</span></p>` : ""}
+      ${withLink && levelsLine() ? `<p class="levels-line">Your map: ${levelsLine()} <span class="muted">· from your last ${LEVEL_WINDOW} answers in each category</span></p>` : ""}
     </section>`;
 }
 
 function renderReport() {
   const d = diagnose(), back = view.back || { name: "home" };
   meta.innerHTML = `<button class="link" id="backLink" type="button">Back</button>`;
-  // Every category, worst readiness first, then lowest recent accuracy; the older columns cover the last 400 answers.
-  const ready = readinessByCat(), rank = id => Readiness.ORDER.indexOf(ready[id].level);
+  // Every category, weakest map level first, then lowest recent accuracy; the older columns cover the last 400 answers.
+  const lv = levelsByCat(), rank = id => LEVEL_RANK[lv[id].lvl];
   const rows = CATEGORIES.map(c => [c.id, d.cats[c.id] || { n: 0, ok: 0, tpN: 0, tpOk: 0, misread: 0 }])
-    .sort((a, b) => rank(a[0]) - rank(b[0]) || (ready[a[0]].pct ?? 101) - (ready[b[0]].pct ?? 101) || b[1].n - a[1].n);
+    .sort((a, b) => rank(a[0]) - rank(b[0]) || (lv[a[0]].pct ?? 101) - (lv[b[0]].pct ?? 101) || b[1].n - a[1].n);
   const anyData = rows.some(([, c]) => c.n);
   const traps = Object.entries(d.traps).sort((a, b) => b[1] - a[1]);
   app.innerHTML = `
     <header class="page-head"><p class="lh-kicker">Progress</p><h1>Your weak spots</h1><p>Based on your last ${d.answers} answers · mistakes practice isn't counted in accuracy</p></header>
     ${insightsBox(false)}
-    <div class="section-head"><h2>By category</h2><p>Readiness from your last ${Readiness.WINDOW} answers in each category · worst first</p></div>
-    ${anyData ? `<div class="table-wrap"><table class="report-table readiness-table">
-      <thead><tr><th scope="col">Category</th><th scope="col">Readiness</th><th scope="col">Last ${Readiness.WINDOW}</th><th scope="col">Holding it back</th><th scope="col">Answers</th><th scope="col">Right</th><th scope="col">Under time pressure</th><th scope="col">Misread</th></tr></thead>
-      <tbody>${rows.map(([id, c]) => { const r = ready[id]; return `<tr><th scope="row">${esc(catById(id)?.name || id)}</th>
-        <td>${readyPill(r)}</td>
-        <td>${r.pct == null ? `<span class="muted">–</span>` : `${r.pct}% <span class="muted">of ${r.n}</span>`}</td>
-        <td class="rd-why">${r.reasons.length ? esc(r.reasons.join(" · ")) : `<span class="muted">–</span>`}</td>
+    <div class="section-head"><h2>By category</h2><p>Map level from your last ${LEVEL_WINDOW} answers in each category · weakest first</p></div>
+    ${anyData ? `<div class="table-wrap"><table class="report-table levels-table">
+      <thead><tr><th scope="col">Category</th><th scope="col">Level</th><th scope="col">Last ${LEVEL_WINDOW}</th><th scope="col">Watch out</th><th scope="col">Answers</th><th scope="col">Right</th><th scope="col">Under time pressure</th><th scope="col">Misread</th></tr></thead>
+      <tbody>${rows.map(([id, c]) => { const L = lv[id]; return `<tr><th scope="row">${esc(catById(id)?.name || id)}</th>
+        <td>${levelBadge(L.lvl)}</td>
+        <td>${!L.n ? `<span class="muted">–</span>` : L.n < RATE_AT ? `${L.ok} <span class="muted">of ${L.n} right</span>` : `${L.pct}% <span class="muted">of ${L.n}</span>`}</td>
+        <td class="lv-watch">${L.watch.length ? esc(L.watch.join(" · ")) : `<span class="muted">–</span>`}</td>
         <td>${c.n || `<span class="muted">–</span>`}</td><td>${c.n ? `${pctOf(c.ok, c.n)}%` : `<span class="muted">–</span>`}</td>
         <td>${c.tpN ? `${pctOf(c.tpOk, c.tpN)}% <span class="muted">of ${c.tpN}</span>` : `<span class="muted">–</span>`}</td><td>${c.misread || `<span class="muted">–</span>`}</td></tr>`; }).join("")}</tbody>
     </table></div>
-    <p class="muted report-note">Ready: at least 80% of your last ${Readiness.WINDOW} answers right, at most 1 confident mistake ("Sure" but wrong) and fewer than 5 questions due for review. Nearly ready: 65–79% right, or held back by confident mistakes or questions due. Needs work: under 65%. Not enough data: fewer than ${Readiness.MIN} answers. Answers and Right cover your last ${REPORT_WINDOW} answers overall.</p>` : `<div class="card"><p class="muted">Play a round to see your results by category.</p></div>`}
+    <p class="muted report-note">Levels, as on the map: Started under ${RATE_AT} answers · Building under 60% right · Solid 60–79% · Strong 80%+ over ${LEVEL_WINDOW} answers. Watch out flags 2 or more confident mistakes ("Sure" but wrong) and 5 or more questions due for review. Answers and Right cover your last ${REPORT_WINDOW} answers overall.</p>` : `<div class="card"><p class="muted">Play a round to see your results by category.</p></div>`}
     <div class="section-head"><h2>Mistake types</h2><p>${d.tagged ? `${d.tagged} tagged mistakes` : ""}</p></div>
     ${traps.length ? `<div class="table-wrap"><table class="report-table">
       <thead><tr><th scope="col">Mistake</th><th scope="col">Times</th></tr></thead>
@@ -4060,13 +4067,15 @@ const ivWhen = d => d === 0 ? "today" : d === 1 ? "tomorrow" : d > 1 ? `in ${d} 
 const ivName = iv => iv.firm || ivRole(iv.role)[1];
 const ivSorted = () => [...db.interviews].sort((a, b) => ivDate(a) - ivDate(b));
 const ivUpcoming = () => ivSorted().filter(iv => ivDaysLeft(iv) >= 0);
-// Readiness for one interview: its focus topics weighted 2 (key) or 1 (useful); a topic counts 1 when Ready,
-// 0.5 when Nearly ready, 0 when it needs work or has too few answers. Uses the same readiness as everywhere else.
-function ivReadiness(iv, ready = readinessByCat()) {
+// Readiness for one interview: its focus topics weighted 2 (key) or 1 (useful); a topic counts 1 when Strong,
+// 0.5 when Solid, 0 below that. Uses the same map levels as everywhere else.
+// Interview topics, weakest first: Building, then Not started or Started, Solid, Strong.
+const IV_NEED_RANK = [1, 1, 0, 2, 3];
+function ivReadiness(iv, ready = levelsByCat()) {
   const topics = Object.entries(iv.focus || {}).filter(([c, w]) => w > 0 && catById(c));
-  const score = { ready: 1, nearly: 0.5, work: 0, none: 0 };
+  const score = [0, 0, 0, 0.5, 1];
   const total = topics.reduce((s, [, w]) => s + w, 0);
-  const pct = total ? Math.round(topics.reduce((s, [c, w]) => s + w * score[ready[c].level], 0) / total * 100) : null;
+  const pct = total ? Math.round(topics.reduce((s, [c, w]) => s + w * score[ready[c].lvl], 0) / total * 100) : null;
   return { pct, topics: topics.map(([c, w]) => ({ cat: c, w, r: ready[c] })) };
 }
 const ivDateText = iv => ivDate(iv).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) + (iv.time ? `, ${iv.time}` : "");
@@ -4174,7 +4183,7 @@ function ivCalendar(next) {
     </section>`;
 }
 function renderInterviewsTab() {
-  const ready = readinessByCat(), up = ivUpcoming(), past = ivSorted().filter(iv => ivDaysLeft(iv) < 0).reverse(), next = up[0];
+  const ready = levelsByCat(), up = ivUpcoming(), past = ivSorted().filter(iv => ivDaysLeft(iv) < 0).reverse(), next = up[0];
   const row = iv => { const r = ivReadiness(iv, ready), d = ivDaysLeft(iv); return `<button class="iv-row" type="button" data-iv-open="${iv.id}">
       <span class="iv-row-main"><b>${esc(ivName(iv))}</b><span class="muted">${ivDate(iv).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · ${esc(ivStage(iv.stage)[1])}</span></span>
       <span class="iv-row-side"><span>${ivWhen(d)}</span>${d >= 0 && r.pct != null ? `<span class="muted">${r.pct}% ready</span>` : ""}</span>
@@ -4201,8 +4210,7 @@ function renderInterview() {
   if (!iv) { app.innerHTML = `<div class="page-head"><p class="lh-kicker">Interviews</p><h1>Interview not found</h1><p>It may have been deleted.</p></div>`; document.getElementById("backLink").onclick = () => go(back); return; }
   const d = ivDaysLeft(iv), ph = ivPhase(iv), r = ivReadiness(iv);
   const phaseIdx = IV_PHASES.findIndex(p => p[0] === ph);
-  const order = { work: 0, none: 1, nearly: 2, ready: 3 };
-  const topics = [...r.topics].sort((a, b) => b.w - a.w || order[a.r.level] - order[b.r.level]);
+  const topics = [...r.topics].sort((a, b) => b.w - a.w || IV_NEED_RANK[a.r.lvl] - IV_NEED_RANK[b.r.lvl]);
   const link = safeLink(iv.link);
   const guide = ph === "past" ? (iv.outcome ? "" : "How did it go? Note what they asked under Edit: it helps with the next one.")
     : ph === "day" ? "Interview day. At most a 10-minute warm-up: the formula recall below. You're ready."
@@ -4221,9 +4229,9 @@ function renderInterview() {
     <section class="card">
       <div class="iv-ready-head"><h2>Your topics</h2>${r.pct != null ? `<p><b>${r.pct}%</b> ready <span class="muted">· key topics count double</span></p>` : ""}</div>
       ${topics.length ? `<div class="table-wrap"><table class="report-table iv-table">
-        <thead><tr><th scope="col">Topic</th><th scope="col">Readiness</th><th scope="col"><span class="sr-only">Practise</span></th></tr></thead>
+        <thead><tr><th scope="col">Topic</th><th scope="col">Level</th><th scope="col"><span class="sr-only">Practise</span></th></tr></thead>
         <tbody>${topics.map(t => `<tr><th scope="row">${esc(catById(t.cat).name)}${t.w === 2 ? ` <span class="iv-key">Key</span>` : ""}</th>
-          <td>${readyPill(t.r)}${t.r.pct != null ? `<span class="calib-n">${t.r.pct}% of last ${t.r.n}</span>` : `<span class="calib-n">${t.r.n} of ${Readiness.MIN} answers</span>`}</td>
+          <td>${levelBadge(t.r.lvl)}${t.r.n >= RATE_AT ? `<span class="calib-n">${t.r.pct}% of last ${t.r.n}</span>` : `<span class="calib-n">${t.r.n} of ${RATE_AT} answers</span>`}</td>
           <td><button class="link" type="button" data-new="${t.cat}">Practise</button></td></tr>`).join("")}</tbody>
       </table></div>` : `<p class="muted">No topics chosen yet. Use Edit to pick them.</p>`}
     </section>
@@ -4370,9 +4378,8 @@ function ivReviewList(iv, now = Date.now()) {
   return out.sort((a, b) => a.t - b.t);
 }
 // The lesson to read while building: key topics before useful ones, weakest first, with unread sections left.
-function ivLessonToRead(iv, ready = readinessByCat()) {
-  const need = { work: 0, none: 1, nearly: 2, ready: 3 };
-  const cats = ivCats(iv).sort((a, b) => iv.focus[b] - iv.focus[a] || need[ready[a].level] - need[ready[b].level]);
+function ivLessonToRead(iv, ready = levelsByCat()) {
+  const cats = ivCats(iv).sort((a, b) => iv.focus[b] - iv.focus[a] || IV_NEED_RANK[ready[a].lvl] - IV_NEED_RANK[ready[b].lvl]);
   for (const cat of cats) {
     const l = Lessons.all[cat], titles = secTitles(l);
     if (!l || l.status === "stub" || !titles.length) continue;
@@ -4404,7 +4411,7 @@ function ivPlan(iv) {
 }
 
 // Build and start the questions part. New questions: each slot goes to a topic picked at random, weighted by
-// key (2) or useful (1) times how much it needs work (needs work or too few answers 3, nearly ready 2, ready 1),
+// key (2) or useful (1) times how much it needs work (Building or too few answers 3, Solid 2, Strong 1),
 // never asking a topic for more distinct questions than it has.
 function startPlan(ivId) {
   const iv = ivById(ivId), p = iv && ivPlan(iv);
@@ -4417,9 +4424,9 @@ function startPlan(ivId) {
     if (r.q) { used.add(r.q.id); if (r.q.type === "walk") used.walkLeft--; items.push(materialize(r.q, r.cat)); }
     else { used.add(r.fn); const t = typedTwin(r.cat, r.fn); if (t) used.add(t); items.push(dueGenItem(r.fn, r.cat)); }
   }
-  const ready = readinessByCat(), need = { work: 3, none: 3, nearly: 2, ready: 1 };
+  const ready = levelsByCat(), need = [3, 3, 3, 2, 1];
   for (let k = 0; k < p.nNew; k++) {
-    const open = ivCats(iv).filter(c => (count[c] || 0) < capacity(c)).map(c => [c, iv.focus[c] * need[ready[c].level]]);
+    const open = ivCats(iv).filter(c => (count[c] || 0) < capacity(c)).map(c => [c, iv.focus[c] * need[ready[c].lvl]]);
     if (!open.length) break;
     let r = Math.random() * open.reduce((s, [, w]) => s + w, 0), cat = open[open.length - 1][0];
     for (const [c, w] of open) if ((r -= w) < 0) { cat = c; break; }

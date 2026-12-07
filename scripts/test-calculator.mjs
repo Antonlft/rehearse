@@ -151,25 +151,27 @@ for (const [k, raw, kind, says] of caseKinds) {
 if (Typed.grade(plant.steps[0], "113").hint) fails.push("typed 113 without the case's figures shouldn't be read as a figure from the question");
 // Percentages: only a number below 1 is also read as a decimal ("0.125" = 12.5%); "12.4" is 12.4%, never 1,240%.
 if (Typed.readings("12.4", "%").length !== 1) fails.push(`"12.4" on a % question should have one reading, got ${Typed.readings("12.4", "%")}`);
-// Readiness (weak-spots report): the worked examples from the plan. mk(ok, wrong, sureWrong) builds answers, oldest
-// first, with sureWrong of the wrong ones rated "Sure".
+// Map levels (one scale everywhere) and their Watch out notes. mk(ok, wrong, sureWrong) builds answers, oldest
+// first, with sureWrong of the wrong ones rated "Sure"; each case gives the level from the last 20 and the notes.
 const mk = (ok, wrong, sureWrong = 0) => [...Array(ok).fill({ ok: true }), ...Array(wrong).fill(0).map((_, k) => ({ ok: false, ...(k < sureWrong ? { confidence: "sure" } : {}) }))];
-const R = ctx.Readiness;
+const L = ctx.Levels;
+const levelOfAnswers = a => { const last = a.slice(-L.WINDOW), n = last.length; return L.of(n, n ? Math.round(last.filter(e => e.ok).length / n * 100) : null); };
 const readyCases = [
-  ["Valuation: 17/20, 1 confident mistake, 2 due", mk(17, 3, 1), 2, "ready", ""],
-  ["LBO: 17/20, 3 confident mistakes", mk(17, 3, 3), 0, "nearly", "3 confident mistakes"],
-  ["Credit: 12/14, 6 due", mk(12, 2), 6, "nearly", "6 due for review"],
-  ["Accounting: 12/20, 7 due", mk(12, 8), 7, "work", "60% right · 7 due for review"],
-  ["FIG: 6 answers", mk(5, 1), 0, "none", "6 of 10 answers needed"],
-  ["70% right, nothing else", mk(14, 6), 0, "nearly", "70% right"],
-  ["Only the last 20 count: 10 old wrongs then 20 right", [...mk(0, 10), ...mk(20, 0)], 0, "ready", ""],
-  ["Exactly 80% and 4 due is ready", mk(16, 4), 4, "ready", ""],
-  ["Exactly 65% is nearly ready", mk(13, 7), 0, "nearly", "65% right"],
-  ["60% needs work", mk(12, 8), 0, "work", "60% right"],
+  ["No answers: not started", [], 0, 0, ""],
+  ["6 answers: started, 4 to go", mk(5, 1), 0, 1, "4 more answers to rate"],
+  ["9 answers: 1 to go", mk(9, 0), 0, 1, "1 more answer to rate"],
+  ["12/20 (60%) is solid, 7 due", mk(12, 8), 7, 3, "7 due for review"],
+  ["11/20 (55%) is building", mk(11, 9), 0, 2, ""],
+  ["17/20 with 1 confident mistake, 2 due: strong", mk(17, 3, 1), 2, 4, ""],
+  ["17/20 with 3 confident mistakes: strong, flagged", mk(17, 3, 3), 0, 4, "3 confident mistakes"],
+  ["12/14 (86%) over fewer than 20: solid, 6 due", mk(12, 2), 6, 3, "6 due for review"],
+  ["Exactly 80% over 20 and 4 due: strong", mk(16, 4), 4, 4, ""],
+  ["15/20 (75%) is solid", mk(15, 5), 0, 3, ""],
+  ["Only the last 20 count: 10 old wrongs then 20 right", [...mk(0, 10, 10), ...mk(20, 0)], 0, 4, ""],
 ];
-for (const [name, answers, due, level, why] of readyCases) {
-  const r = R.of(answers, due);
-  if (r.level !== level || r.reasons.join(" · ") !== why) fails.push(`readiness ${name}: got ${r.level} ("${r.reasons.join(" · ")}"), expected ${level} ("${why}")`);
+for (const [name, answers, due, lvl, why] of readyCases) {
+  const got = levelOfAnswers(answers), notes = L.watch(answers, due).join(" · ");
+  if (got !== lvl || notes !== why) fails.push(`level ${name}: got ${L.NAMES[got]} ("${notes}"), expected ${L.NAMES[lvl]} ("${why}")`);
 }
 const shows = [[12.5, "%", undefined, "12.5%"], [1.2, "US$m", undefined, "US$1.2m"], [2.5, "x", undefined, "2.5x"], [-3, "%", undefined, "−3%"],
   [6.993811140994688, "%", 1, "7.0%"], [8.4249, "%", 2, "8.42%"],

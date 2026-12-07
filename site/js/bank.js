@@ -280,29 +280,25 @@ window.TRAPS = {
   "concept": "misunderstanding the concept itself"
 };
 
-/* Readiness, per category, for the weak-spots report. answers = that category's answer log entries, oldest first,
-   mistakes practice already left out; due = its written questions due for review now (0 if spaced repetition is off
-   for it). Only the last READY_WINDOW answers count, so it reflects current form, not lifetime accuracy.
-     Not enough data: fewer than READY_MIN answers.
-     Needs work:      under 65% of them right.
-     Ready:           80%+ right, at most 1 confident mistake ("Sure" but wrong) and fewer than 5 due.
-     Nearly ready:    everything else (65–79% right, or 80%+ held back by confident mistakes or questions due).
-   Returns { level: "none" | "work" | "nearly" | "ready", n, pct, sureWrong, due, reasons: [what's holding it back] }. */
-window.Readiness = {
-  WINDOW: 20, MIN: 10,
-  LABELS: { ready: "Ready", nearly: "Nearly ready", work: "Needs work", none: "Not enough data" },
-  ORDER: ["work", "nearly", "ready", "none"], // worst first; not enough data last
-  of(answers, due = 0) {
-    const last = (answers || []).slice(-this.WINDOW), n = last.length;
-    if (n < this.MIN) return { level: "none", n, pct: null, sureWrong: 0, due, reasons: [`${n} of ${this.MIN} answers needed`] };
-    const pct = Math.round(last.filter(e => e.ok).length / n * 100);
-    const sureWrong = last.filter(e => e.confidence === "sure" && !e.ok).length;
-    const level = pct < 65 ? "work" : pct >= 80 && sureWrong <= 1 && due < 5 ? "ready" : "nearly";
-    const reasons = [];
-    if (pct < 80) reasons.push(`${pct}% right`);
-    if (sureWrong >= 2) reasons.push(`${sureWrong} confident mistakes`);
-    if (due >= 5) reasons.push(`${due} due for review`);
-    return { level, n, pct, sureWrong, due, reasons };
+/* Map levels, per category: the one scale used everywhere (Progress map, category pages, results, the weak-spots
+   report and interviews). Only a category's last WINDOW answers count (mistakes practice left out), so it reflects
+   current form, not lifetime accuracy.
+     Not started: no answers.            Started: fewer than RATE_AT answers (too few to rate).
+     Building:    under 60% right.       Solid:   60–79% right, or 80%+ over fewer than WINDOW answers.
+     Strong:      80%+ right over WINDOW answers.
+   watch(answers, due) lists what deserves a look whatever the level: answers still needed for a first level, 2+
+   confident mistakes ("Sure" but wrong) among the last WINDOW, and 5+ written questions due for review now. */
+window.Levels = {
+  NAMES: ["Not started", "Started", "Building", "Solid", "Strong"],
+  WINDOW: 20, RATE_AT: 10,
+  of(n, pct) { return !n ? 0 : n < this.RATE_AT ? 1 : pct < 60 ? 2 : pct >= 80 && n >= this.WINDOW ? 4 : 3; },
+  watch(answers, due = 0) {
+    const last = (answers || []).slice(-this.WINDOW), n = last.length, out = [];
+    if (n && n < this.RATE_AT) out.push(`${this.RATE_AT - n} more answer${this.RATE_AT - n === 1 ? "" : "s"} to rate`);
+    const sure = last.filter(e => e.confidence === "sure" && !e.ok).length;
+    if (sure >= 2) out.push(`${sure} confident mistakes`);
+    if (due >= 5) out.push(`${due} due for review`);
+    return out;
   }
 };
 
