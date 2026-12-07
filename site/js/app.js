@@ -609,9 +609,16 @@ function buildRound(mode, cats) {
   return items;
 }
 
+// A timed round's limit: 1 minute a question, plus 1 for each walk-through or spot-the-error question and for each
+// case-study step after the first. Used for the clock and for "Time used … of …" on the results page.
+const roundMinutes = items => items.length + items.filter(it => it.type === "walk" || it.type === "spot").length + items.reduce((s, it) => s + (it.type === "case" ? it.steps.length - 1 : 0), 0);
+// How a timed round's length is said before it starts: exact with multiple choice only; "20+ minutes" with all types,
+// since walk-throughs, spot-the-error questions and case studies add time (a round with two case studies can reach 30+).
+const minutesLabel = n => `${n}${db.newFormats ? "+" : ""} minutes`;
+
 function beginAttempt(mode, items, sub, learning = false, calc = false) {
   db.attempts[mode] = { mode, sub, items, answers: Array(items.length).fill(null), marked: Array(items.length).fill(false),
-    cur: 0, start: Date.now(), deadline: Date.now() + (learning ? LEARNING_MS : (items.length + items.filter(it => it.type === "walk" || it.type === "spot").length + items.reduce((s, it) => s + (it.type === "case" ? it.steps.length - 1 : 0), 0)) * 60000), ...(learning ? { learning: true } : {}), ...(calc ? { calc: true } : {}), ...(db.askConfidence ? { askConf: true } : {}) };
+    cur: 0, start: Date.now(), deadline: Date.now() + (learning ? LEARNING_MS : roundMinutes(items) * 60000), ...(learning ? { learning: true } : {}), ...(calc ? { calc: true } : {}), ...(db.askConfidence ? { askConf: true } : {}) };
   persist();
   reviewFilter = "all";
   go({ name: "quiz", mode });
@@ -938,7 +945,7 @@ function renderSetup() {
   const sync = () => {
     const ids = chosen();
     const n = Math.min(modeInfo("mixed").n, ids.reduce((s, id) => s + capacity(id), 0));
-    const time = db.roundMode === "learning" ? "no time limit" : `${n} minutes`;
+    const time = db.roundMode === "learning" ? "no time limit" : minutesLabel(n);
     const calc = db.calcOn ? "calculator on" : "no calculator";
     summary.textContent = ids.length ? `${n} questions · ${time} · ${calc} · ${selectionLabel(ids)}` : "Select at least one topic to start.";
     goBtn.disabled = !ids.length;
@@ -1027,7 +1034,7 @@ function testCard() {
           <p class="label">${scope}</p>
           <h2>Full test</h2>
           <ul class="facts">
-            <li><b>20</b> questions</li><li>${db.roundMode === "learning" ? "Learning mode, no time limit" : "<b>20</b> minutes"}</li><li>${db.calcOn ? "Calculator on" : "No calculator"}</li>
+            <li><b>20</b> questions</li><li>${db.roundMode === "learning" ? "Learning mode, no time limit" : `<b>20${db.newFormats ? "+" : ""}</b> minutes`}</li><li>${db.calcOn ? "Calculator on" : "No calculator"}</li>
           </ul>
           <p class="test-seen">${seen
             ? `<span><b>${seen}</b> of ${tw} written questions seen</span><span class="bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round(seen / tw * 100))}%"></i></span>`
@@ -1151,7 +1158,7 @@ function renderTopicsTab() {
 }
 
 // What a topic page's "Practise" button will start, in words (changed in the settings panel).
-const practiceSummary = () => `10 questions · ${db.roundMode === "learning" ? "no time limit" : "10 minutes"} · ${db.calcOn ? "calculator on" : "no calculator"}`;
+const practiceSummary = () => `10 questions · ${db.roundMode === "learning" ? "no time limit" : minutesLabel(10)} · ${db.calcOn ? "calculator on" : "no calculator"}`;
 
 /* Progress map, at the top of the Progress tab: a streak strip, then every category as a tile coloured by its level.
    Saves nothing of its own: it's worked out from the answer log, sprints, paper LBOs and lesson sections read.
@@ -1757,7 +1764,7 @@ function renderSettings() {
           </div>
           <label class="switch small"><input type="checkbox" role="switch" id="practiceCalc" ${db.calcOn ? "checked" : ""}><span>Calculator</span></label>
         </div>
-        <p class="style-note">${db.roundMode === "learning" ? "Learning: no time limit, and the answer and explanation after each question." : "Timed: 1 minute per question, answers and explanations at the end."} ${db.calcOn ? "Calculator on." : "No calculator, as in most interviews."} For the full test and topic practice; review and mistakes practice are always timed.</p>
+        <p class="style-note">${db.roundMode === "learning" ? "Learning: no time limit, and the answer and explanation after each question." : `Timed: 1 minute per question${db.newFormats ? ", more for walk-throughs, spot-the-error questions and case studies" : ""}; answers and explanations at the end.`} ${db.calcOn ? "Calculator on." : "No calculator, as in most interviews."} For the full test and topic practice; review and mistakes practice are always timed.</p>
       </section>
       <section class="style-bar">
         <label class="switch small"><input type="checkbox" role="switch" id="askConf" ${db.askConfidence ? "checked" : ""}><span>Ask how sure I am before showing the answer</span></label>
@@ -4781,7 +4788,7 @@ function renderResults() {
       <div class="score-head">
         ${scoreRing(r)}
         <div>
-          <p class="muted">${r.learning ? `Learning mode · time spent ${fmt(r.usedMs)}${r.laterRight ? ` · ${r.laterRight} right on a later try` : ""}` : `${r.timedOut ? "Time ran out · " : ""}Time used ${fmt(r.usedMs)} of ${fmt(r.total * 60000)}`} · ${wrongN} wrong · ${skipN} unanswered</p>
+          <p class="muted">${r.learning ? `Learning mode · time spent ${fmt(r.usedMs)}${r.laterRight ? ` · ${r.laterRight} right on a later try` : ""}` : `${r.timedOut ? "Time ran out · " : ""}Time used ${fmt(r.usedMs)} of ${fmt(roundMinutes(r.items) * 60000)}`} · ${wrongN} wrong · ${skipN} unanswered</p>
         </div>
       </div>
       ${roundSummary(r, view.mode, view.before)}
