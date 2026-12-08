@@ -801,10 +801,9 @@ sup { font-size: 0.72em; line-height: 0; vertical-align: super; }
 .mb-sec[open] > .mb-sec-head { border-bottom: 1px solid var(--rule); border-radius: 6px 6px 0 0; }
 .mb-sec-num { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: var(--navy-bg); color: var(--navy); border: 1px solid var(--navy-line); }
 .mb-sec-title { flex: 1; min-width: 0; }
-.mb-sec-meta { flex: none; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; color: var(--muted); }
 .mb-sec-body { padding: 14px 14px 4px; }
 .lesson .mb-sec-back { margin: 2px 0 10px; font-size: 13px; }
-@media (max-width: 480px) { .mb-sec-meta-text { display: none; } .mb-sec-head { padding: 12px; } .mb-sec-body { padding: 12px 10px 4px; } }
+@media (max-width: 480px) { .mb-sec-head { padding: 12px; } .mb-sec-body { padding: 12px 10px 4px; } }
 @media (prefers-reduced-motion: reduce) { .mb-sec-head::after { transition: none; } }
 .lesson .mblock .mb-note { margin-top: 4px; font-size: 12.5px; color: var(--muted); }
 .mblock.mb-idea { border-left: 0; padding: 2px 0 6px; }

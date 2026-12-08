@@ -2920,7 +2920,7 @@ function methodHtml(items, cat) {
   return `<div class="mb-secs">
     <div class="mb-secs-tools"><span class="label">${groups.length} sections</span><button class="link" type="button" data-sec-all>Open all</button></div>
     ${groups.map((g, i) => `<details class="mb-sec" data-sec-title="${esc(g.title)}">
-      <summary class="mb-sec-head"><span class="mb-sec-num" aria-hidden="true">${i + 1}</span><span class="mb-sec-title">${esc(g.title)}${isRecent(g.added) ? newPill("New section") : ""}</span><span class="mb-sec-read" role="img" aria-label="Read" title="You've opened this section"${isRead(cat, g.title) ? "" : " hidden"}>${READ_TICK}</span>${g.items.some(b => b && b.check) ? `<span class="mb-sec-meta">${mbIcon("check")}<span class="mb-sec-meta-text">Quick check</span></span>` : ""}</summary>
+      <summary class="mb-sec-head"><span class="mb-sec-num" aria-hidden="true">${i + 1}</span><span class="mb-sec-title">${esc(g.title)}${isRecent(g.added) ? newPill("New section") : ""}</span><span class="mb-sec-read" role="img" aria-label="Read" title="You've opened this section"${isRead(cat, g.title) ? "" : " hidden"}>${READ_TICK}</span></summary>
       <div class="mb-sec-body">${g.items.map(item).join("")}
         <p class="mb-sec-back"><button class="link" type="button" data-sec-back>Back to sections</button></p>
       </div>
