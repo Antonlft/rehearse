@@ -237,6 +237,9 @@ try {
   }
 } catch {}
 let reviewFilter = "all";
+// Results page: each question is folded to its first lines; these are the ones opened (by question index), for the
+// round shown (openFor = its "at"), so filters, a lesson and Back keep them open.
+let openItems = new Set(), openFor = null;
 let catsOpen = false; // results page: the folded "By topic" list, kept open across filter clicks
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -4769,6 +4772,7 @@ function resultButtons(mode, missed) {
 function renderResults() {
   const r = view.result, info = modeInfo(view.mode);
   if (view.before && !view.shown) catsOpen = false; // a fresh results page starts folded
+  if (openFor !== r.at) { openItems = new Set(); openFor = r.at; }
   const status = i => isBlank(r.answers[i]) ? "skip" : grade(r.items[i], r.answers[i]).ok ? "ok" : "no";
   const cats = {};
   r.items.forEach((it, i) => { const c = (cats[it.cat] ||= { n: 0, ok: 0 }); c.n++; if (status(i) === "ok") c.ok++; });
@@ -4812,7 +4816,7 @@ function renderResults() {
       ${[["all", `All ${r.total}`], ["wrong", `Wrong or skipped ${wrongN + skipN}`], ["marked", `Flagged ${markN}`]].map(([k, l]) => `<button type="button" class="filter" data-filter="${k}" aria-pressed="${reviewFilter === k}">${l}</button>`).join("")}
     </div>
     <div class="review">
-      ${shown.length ? shown.map(i => reviewItem(r.items[i], i, r.answers[i], r.marked[i], logged.has(i) ? misread(i) : null, r.conf ? r.conf[i] : null)).join("") :`<div class="card"><p class="muted">Nothing to show for this filter.</p></div>`}
+      ${shown.length ? shown.map(i => reviewItem(r.items[i], i, r.answers[i], r.marked[i], logged.has(i) ? misread(i) : null, r.conf ? r.conf[i] : null, openItems.has(i))).join("") :`<div class="card"><p class="muted">Nothing to show for this filter.</p></div>`}
     </div>`;
 
   // The ring fills and the rows come in one after another, once: right after finishing, not on later redraws.
@@ -4844,7 +4848,7 @@ function renderResults() {
   if (view.scrollTo) { // back from a lesson: return to the question you came from
     const target = document.getElementById(view.scrollTo);
     delete view.scrollTo;
-    if (target) { target.scrollIntoView({ block: "start" }); target.querySelector("[data-learn]")?.focus({ preventScroll: true }); }
+    if (target) { target.open = true; target.scrollIntoView({ block: "start" }); target.querySelector("[data-learn]")?.focus({ preventScroll: true }); }
   }
   const wireReport = () => app.querySelectorAll("[data-report]").forEach(b => b.onclick = () => go({ name: "report", back: view }));
   wireReport();
@@ -4856,16 +4860,27 @@ function renderResults() {
     const box = document.getElementById("insights"); // refresh the summary in place, without moving the page
     if (box) { box.outerHTML = insightsBox(true); wireReport(); }
   });
+  app.querySelectorAll("details.item").forEach(d => d.ontoggle = () => { const i = +d.id.slice(2); d.open ? openItems.add(i) : openItems.delete(i); });
   app.querySelectorAll("[data-jump]").forEach(b => b.onclick = () => {
     const id = "r-" + b.dataset.jump;
+    openItems.add(+b.dataset.jump);
     if (!document.getElementById(id)) { reviewFilter = "all"; renderResults(); }
+    document.getElementById(id).open = true;
     const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
     document.getElementById(id).scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
   });
 }
 
+// The options you didn't pick and that aren't right, folded under "Other options (n)" so an opened question shows
+// your answer and the right one first. rows: the <li> of each option; keep: which ones stay in view.
+const foldOthers = (rows, keep) => {
+  const others = rows.filter((_, j) => !keep(j));
+  return `${rows.filter((_, j) => keep(j)).join("")}${others.length ? `<li class="other-opts"><details><summary>Other options (${others.length})</summary><ul class="ans">${others.join("")}</ul></details></li>` : ""}`;
+};
+
 // misread: true/false when the "I read it wrong" button applies (logged wrong answer), null otherwise.
-function reviewItem(it, i, ans, marked, misread, conf = null) {
+// open: shown unfolded. Folded, a question shows its topic, number, result and first two lines.
+function reviewItem(it, i, ans, marked, misread, conf = null, open = false) {
   const learnLink = () => { const s = checkSection(it.cat, it.id);
     return `<p class="review-learn"><button class="link" type="button" data-learn="${it.cat}" data-from="${i}"${s ? ` data-sec="${s.n}"` : ""}>Read this in the lesson: ${esc(catById(it.cat).name)}${s ? ` · ${esc(s.title)}` : ""}</button></p>`; };
   const g = grade(it, ans);
@@ -4873,12 +4888,15 @@ function reviewItem(it, i, ans, marked, misread, conf = null) {
   const misreadBtn = st[0] === "no" && misread !== null && it.type !== "walk"
     ? `<button type="button" class="misread" data-misread="${i}" aria-pressed="${misread}">${misread ? "Marked as misread · undo" : "I read the question wrong"}</button>` : "";
   return `
-    <article class="card item" id="r-${i}">
+    <details class="card item" id="r-${i}"${open ? " open" : ""}>
+      <summary class="item-sum">
       <div class="item-top">
-        <p class="label">${esc(catById(it.cat).name)} · Question ${i + 1}${it.lv ? ` · ${LEVELS[it.lv]}` : ""}${it.gen ? " · Calculation" : ""}${it.type === "numeric" ? " · Typed answer" : it.type === "order" ? " · Ordering" : it.type === "grid" ? " · Classification" : it.type === "walk" ? " · Walk-through (self-graded)" : it.type === "case" ? " · Case study" : it.type === "reason" ? " · Answer + reason" : it.type === "spot" ? " · Spot the error" : ""}</p>
-        <span class="pills">${misreadBtn}<span class="pill ${st[0]}">${st[1]}</span>${conf && st[0] === "no" && conf === "sure" ? `<span class="pill sure-wrong">Sure but wrong</span>` : conf ? `<span class="pill conf-pill">You said: ${esc(confLabel(conf))}</span>` : ""}${marked ? `<span class="pill flagged">Marked</span>` : ""}</span>
+        <p class="label">Question ${i + 1} · ${esc(catById(it.cat).name)}<span class="item-more">${it.lv ? ` · ${LEVELS[it.lv]}` : ""}${it.gen ? " · Calculation" : ""}${it.type === "numeric" ? " · Typed answer" : it.type === "order" ? " · Ordering" : it.type === "grid" ? " · Classification" : it.type === "walk" ? " · Walk-through (self-graded)" : it.type === "case" ? " · Case study" : it.type === "reason" ? " · Answer + reason" : it.type === "spot" ? " · Spot the error" : ""}</span></p>
+        <span class="pills"><span class="pill ${st[0]}">${st[1]}</span>${marked ? `<span class="pill flagged">Flagged</span>` : ""}</span>
       </div>
       <p class="prompt">${esc(it.q)}</p>
+      </summary>
+      ${misreadBtn || conf ? `<p class="pills item-extra">${conf && st[0] === "no" && conf === "sure" ? `<span class="pill sure-wrong">Sure but wrong</span>` : conf ? `<span class="pill conf-pill">You said: ${esc(confLabel(conf))}</span>` : ""}${misreadBtn}</p>` : ""}
       ${it.table ? qTable(it.table) : ""}
       ${it.type === "case" ? `
       <p class="label">${g.ok ? `All ${it.steps.length} steps right` : `${g.right} of ${it.steps.length} steps right`}</p>
@@ -4892,14 +4910,16 @@ function reviewItem(it, i, ans, marked, misread, conf = null) {
       ${(it.type === "reason" ? [["Answer", it.ans, it.ansOk, it.ansX, 0], ["Because", it.rsn, it.rsnOk, it.rsnX, 1]]
         : [["Which line is wrong? (✓ marks the line with the mistake)", it.lines.map((l, k) => `Line ${k + 1}. ${l}`), it.wrong, it.lineNotes, 0], ["The fix", it.fix, it.fixOk, it.fixX, 1]]).map(([label, list, ok, notes, part]) => {
         const pick = Array.isArray(ans) ? ans[part] ?? null : null;
+        const rows = list.map((o, j) => `<li class="${j === ok ? "right" : j === pick ? "wrong" : "plain"}"><span class="mark" aria-hidden="true">${j === ok ? "✓" : j === pick ? "✗" : ""}</span><div><span>${esc(o)}${j === pick ? " <em>(your answer)</em>" : ""}</span>${notes[j] ? `<span class="note">${rich(notes[j])}</span>` : ""}</div></li>`);
+        const lines = it.type === "spot" && part === 0; // the lines are the worked answer itself: all stay in view
         return `<p class="label">${label}</p>
-      <ul class="ans">${list.map((o, j) => `<li class="${j === ok ? "right" : j === pick ? "wrong" : "plain"}"><span class="mark" aria-hidden="true">${j === ok ? "✓" : j === pick ? "✗" : ""}</span><div><span>${esc(o)}${j === pick ? " <em>(your answer)</em>" : ""}</span>${notes[j] ? `<span class="note">${rich(notes[j])}</span>` : ""}</div></li>`).join("")}</ul>`;
+      <ul class="ans">${lines ? rows.join("") : foldOthers(rows, j => j === ok || j === pick)}</ul>`;
       }).join("")}
       <p class="note-block">${rich(it.why)}</p>` : it.type === "walk" ? `
       <p class="label">A strong answer covers</p>
       <ul class="walk-points">${it.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul>
       <p class="note-block">${rich(it.why)}</p>` : it.type === "grid" ? `
-      <p class="label">${g.ok ? `All ${it.rows.length} rows right` : `${g.right} of ${it.rows.length} rows right`}</p>
+      <p class="label">${g.ok ? `All ${it.rows.length} rows right` : `${g.right || 0} of ${it.rows.length} rows right`}</p>
       <ul class="ans">${it.rowOrder.map(k => {
         const row = it.rows[k], pick = Array.isArray(ans) ? ans[k] ?? null : null, okRow = pick === row.answer;
         return `<li class="${okRow ? "right" : isBlank(ans) ? "plain" : "wrong"}"><span class="mark" aria-hidden="true">${okRow ? "✓" : isBlank(ans) ? "" : "✗"}</span><div><span>${esc(row.text)}: <b>${esc(it.columns[row.answer])}</b>${!okRow && pick !== null ? ` <em>(your answer: ${esc(it.columns[pick])})</em>` : ""}${!okRow && pick === null && !isBlank(ans) ? " <em>(left empty)</em>" : ""}</span>${row.note ? `<span class="note">${esc(row.note)}</span>` : ""}</div></li>`;
@@ -4912,15 +4932,15 @@ function reviewItem(it, i, ans, marked, misread, conf = null) {
         ${it.type === "numeric" ? `
           <li class="right"><span class="mark" aria-hidden="true">✓</span><div><span>${esc(Typed.show(it.answer, it.unit, it.dp))}${g.ok ? ` <em>(your answer: ${esc(ans)})</em>` : ""}</span><span class="note">${rich(it.why)}</span></div></li>
           ${!isBlank(ans) && !g.ok ? `<li class="wrong"><span class="mark" aria-hidden="true">✗</span><div><span>${esc(ans)} <em>(your answer${g.value != null ? `, read as ${esc(Typed.show(g.value, it.unit))}` : ""})</em></span><span class="note">${esc(causeText(g))}</span></div></li>` : ""}`
-        : it.o.map((o, j) => {
+        : foldOthers(it.o.map((o, j) => {
           const cls = j === it.a ? "right" : j === ans ? "wrong" : "plain";
           const note = j === it.a ? it.why : it.x[j];
           return `<li class="${cls}"><span class="mark" aria-hidden="true">${j === it.a ? "✓" : j === ans ? "✗" : ""}</span><div><span>${esc(o)}${j === ans ? " <em>(your answer)</em>" : ""}</span>${note ? `<span class="note">${rich(note)}</span>` : ""}</div></li>`;
-        }).join("")}
+        }), j => j === it.a || j === ans)}
       </ul>`}
       ${askFor("r", i, it, ans, conf)}
       ${st[0] !== "ok" ? learnLink() : ""}
-    </article>`;
+    </details>`;
 }
 
 /* Modal */
