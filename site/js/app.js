@@ -260,6 +260,19 @@ const glossify = h => {
     return `<span class="gl" tabindex="0" data-gl="${t}">${t}${s}</span>`;
   });
 };
+// A lesson's glossary terms (by term): the ones its text uses, as underlined on the page, plus the ones the glossary
+// files under its topic. Used by the lesson's "Glossary (n)" button and the glossary page opened from it.
+const LESSON_TERM_SKIP = new Set(["status", "newQuestions", "check", "kind", "added", "url", "widget"]);
+function lessonTerms(cat) {
+  const out = new Set(GL.filter(g => g.cat === cat).map(g => g.term));
+  const walk = o => {
+    if (typeof o === "string") { if (GL_RE) for (const m of esc(o).matchAll(GL_RE)) out.add(GL_ESC.get(m[1]).term); }
+    else if (Array.isArray(o)) o.forEach(walk);
+    else if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) if (!LESSON_TERM_SKIP.has(k)) walk(v);
+  };
+  walk(Lessons.all[cat]);
+  return out;
+}
 // Escaped text with powers shown as superscripts: "2.73^(1/5)" → 2.73<sup>1/5</sup>, "1.08^5" → 1.08<sup>5</sup>.
 // Content keeps plain "^" text; only the display changes. Used for explanations and lessons.
 // In formulas, {{a // b}} is shown as a stacked fraction (a over b).
@@ -4357,20 +4370,24 @@ function wirePlan(iv, from) {
   app.querySelectorAll("[data-resume]").forEach(b => b.onclick = () => go({ name: "quiz", mode: b.dataset.resume }));
 }
 
-/* Glossary page: every term A–Z, searchable, each linked to its lesson. */
+/* Glossary page: every term A–Z, searchable, each linked to its lesson. Opened from a lesson (view.cat), it shows only
+   that lesson's terms, with a link to show them all (view.all). */
 function renderGlossary() {
   const back = view.back || { name: "home" };
-  const entries = [...GL].sort((a, b) => a.term.localeCompare(b.term, "en", { sensitivity: "base" }));
+  const terms = view.cat && !view.all ? lessonTerms(view.cat) : null;
+  const entries = GL.filter(g => !terms || terms.has(g.term)).sort((a, b) => a.term.localeCompare(b.term, "en", { sensitivity: "base" }));
+  const scopeLink = !view.cat ? "" : terms ? ` <button class="link" type="button" data-gl-scope>Show all ${GL.length} terms</button>`
+    : ` <button class="link" type="button" data-gl-scope>Only the ${esc(catById(view.cat).name)} terms</button>`;
   meta.innerHTML = `<button class="link" id="backLink" type="button">Back</button>`;
   app.innerHTML = `
     <div class="page-head">
       <p class="lh-kicker">Topics</p>
       <h1>Glossary</h1>
-      <p>${GL.length} acronyms and short terms used in the lessons and questions. In lessons and answer explanations, terms with a dotted underline show their definition when you point at or tap them.</p>
+      <p>${terms ? `The ${entries.length} terms in the ${esc(catById(view.cat).name)} lesson.` : `${GL.length} acronyms and short terms used in the lessons and questions. In lessons and answer explanations, terms with a dotted underline show their definition when you point at or tap them.`}${scopeLink}</p>
     </div>
     <div class="gl-search">
       <label class="style-label" for="glSearch">Filter terms</label>
-      <input id="glSearch" class="typed-input" type="search" placeholder="e.g. RevPAR or margin" autocomplete="off" spellcheck="false">
+      <input id="glSearch" class="typed-input" type="search" placeholder="${terms ? `e.g. ${esc(entries[0].term)}` : "e.g. RevPAR or margin"}" autocomplete="off" spellcheck="false">
       <span class="muted" id="glCount" aria-live="polite"></span>
     </div>
     <div class="gl-list" id="glList"></div>`;
@@ -4384,14 +4401,16 @@ function renderGlossary() {
       const L = g.term[0].toUpperCase(), head = L !== letter ? `<h2 class="gl-letter">${esc(L)}</h2>` : "";
       letter = L;
       return `${head}<div class="gl-entry"><p class="gl-name"><b>${esc(g.term)}</b> <span>${esc(g.full)}</span></p>
-        <p class="gl-def">${esc(g.def)} <button class="link" type="button" data-gl-lesson="${esc(g.cat)}">${esc(catById(g.cat).name)} lesson</button></p></div>`;
+        <p class="gl-def">${esc(g.def)}${g.cat === view.cat ? "" : ` <button class="link" type="button" data-gl-lesson="${esc(g.cat)}">${esc(catById(g.cat).name)} lesson</button>`}</p></div>`;
     }).join("") : `<p class="muted">No term matches “${esc(input.value.trim())}”.</p>`;
-    list.querySelectorAll("[data-gl-lesson]").forEach(b => b.onclick = () => go({ name: "lesson", cat: b.dataset.glLesson, back: { name: "glossary", back } }));
+    list.querySelectorAll("[data-gl-lesson]").forEach(b => b.onclick = () => go({ name: "lesson", cat: b.dataset.glLesson, back: { ...view, q: input.value.trim() } }));
   };
   input.oninput = draw;
   if (view.q) input.value = view.q; // opened from a search result: show that term
   draw();
   document.getElementById("backLink").onclick = () => go(back);
+  const scope = app.querySelector("[data-gl-scope]");
+  if (scope) scope.onclick = () => { view.all = !view.all; view.q = input.value.trim(); renderGlossary(); document.getElementById("glSearch").focus(); };
 }
 
 /* Site search: lessons (summaries, sections, worked examples), formulas and the glossary. Questions are left out,
@@ -4590,7 +4609,7 @@ function renderLesson() {
   const started = Object.keys(db.lessonRead[view.cat] || {}).length > 0 || (!secTitles(l).length && db.log.some(e => e.cat === view.cat));
   glOnce = new Set(); // mark each glossary term once on this page
   // Header: the group (in its colour), the title, what the lesson covers, sections read so far, then the lesson's tools.
-  const g = groupById(c.group), nFx = lessonFormulas(view.cat).reduce((t, b) => t + b.items.length, 0);
+  const g = groupById(c.group), nFx = lessonFormulas(view.cat).reduce((t, b) => t + b.items.length, 0), nGl = lessonTerms(view.cat).size;
   app.innerHTML = `
     <header class="lesson-head grp-${g.family}">
       <p class="lh-kicker">${esc(g.name)}${lessonStatusPill(l)}</p>
@@ -4599,7 +4618,7 @@ function renderLesson() {
       ${secTitles(l).length ? `<div class="lh-prog" id="lhProg"></div>` : ""}
       <div class="lh-tools">
         ${nFx ? `<button class="btn" type="button" data-lesson-fx aria-haspopup="dialog">${lhIcon(WAY_ICONS.formula)}Formulas (${nFx})</button>` : ""}
-        <button class="btn" type="button" data-glossary>${lhIcon(`<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/><path d="M8.5 7.5h7M8.5 11h5"/>`)}Glossary</button>
+        <button class="btn" type="button" data-glossary>${lhIcon(`<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15z"/><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5"/><path d="M8.5 7.5h7M8.5 11h5"/>`)}Glossary${nGl ? ` (${nGl})` : ""}</button>
         ${hasQuestions(view.cat) ? `<button class="btn" type="button" data-lesson-practise>${lhIcon(WAY_ICONS.test)}Practise</button>` : ""}
       </div>
     </header>
@@ -4643,7 +4662,7 @@ function renderLesson() {
     prog.innerHTML = `<span><b>${r}</b> of ${st.length} sections read</span><span class="bar"><i style="width:${Math.round(r / st.length * 100)}%"></i></span>`;
   };
   if (prog) { drawProg(); app.querySelectorAll("details.mb-sec").forEach(d => d.addEventListener("toggle", () => d.open && setTimeout(drawProg))); } // after markRead has run
-  app.querySelectorAll("[data-glossary]").forEach(b => b.onclick = () => go({ name: "glossary", back: { ...view } }));
+  app.querySelectorAll("[data-glossary]").forEach(b => b.onclick = () => go({ name: "glossary", ...(nGl ? { cat: view.cat } : {}), back: { ...view } }));
   app.querySelectorAll("[data-lesson-fx]").forEach(b => b.onclick = () => openLessonFormulas(view.cat));
   tries.forEach((w, i) => Widgets.mount(document.getElementById("lessonWidget" + i), w.type, w.values || {}));
   app.querySelectorAll("[data-check]").forEach(el => mountCheck(el, view.cat));
