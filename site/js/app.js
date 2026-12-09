@@ -1167,7 +1167,7 @@ function renderTopicsTab() {
     </div>
     ${GROUPS.map(g => {
       const cats = catsOf(g.id), tried = cats.filter(c => lv[c.id].n).length;
-      return `<section class="tp-group grp-${g.family}">
+      return `<section class="tp-group grp-${g.family}" id="tp-${g.id}">
         <div class="lib-ghead"><h2>${esc(g.name)}</h2><span>${cats.length} topic${cats.length > 1 ? "s" : ""}${tried ? ` · ${tried} practised` : ""}</span></div>
         <div class="tp-rows">${cats.map(c => topicRow(c, lv[c.id])).join("")}</div>
       </section>`; }).join("")}`;
@@ -1647,7 +1647,7 @@ function renderCategory() {
   meta.innerHTML = `<button class="link" id="backLink" type="button">Back</button>`;
   app.innerHTML = `
     <header class="lesson-head cat-head grp-${g.family}">
-      <p class="lh-kicker">${esc(g.name)}<span class="pm-badge lv-${L.lvl}">${MAP_LEVELS[L.lvl]}</span></p>
+      <p class="lh-kicker">${groupLink(g)}<span class="pm-badge lv-${L.lvl}">${MAP_LEVELS[L.lvl]}</span></p>
       <h1>${esc(c.name)}</h1>
       <p class="lh-desc">${esc(c.desc)}</p>
       <div class="lh-tools">${q ? actionButtons(c.id, "Practise", true) : ""}${hasLesson ? `<button class="btn" type="button" data-learn="${c.id}">Read the lesson</button>` : ""}</div>
@@ -1694,6 +1694,17 @@ function renderCategory() {
   app.querySelectorAll("[data-learn]").forEach(b => b.onclick = () => go({ name: "lesson", cat: b.dataset.learn, back: self }));
   app.querySelectorAll("[data-report]").forEach(b => b.onclick = () => go({ name: "report", back: self }));
   app.querySelectorAll("[data-settings]").forEach(b => b.onclick = openSettings);
+  wireGroupLinks();
+}
+
+// The group label above a topic page's or lesson's title is a link: it opens the Topics tab at that group.
+const groupLink = g => `<button class="link lh-group" type="button" data-topics-group="${g.id}" title="See every ${esc(g.name)} topic">${esc(g.name)}</button>`;
+function wireGroupLinks() {
+  app.querySelectorAll("[data-topics-group]").forEach(b => b.onclick = () => {
+    homeTab = "topics"; go({ name: "home" }, "push");
+    const sec = document.getElementById(`tp-${b.dataset.topicsGroup}`);
+    if (sec) { sec.scrollIntoView({ block: "start" }); const h = sec.querySelector("h2"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
+  });
 }
 
 // Progress: the map above. Settings open in a side panel (the gear at the top right).
@@ -4612,7 +4623,7 @@ function renderLesson() {
   const g = groupById(c.group), nFx = lessonFormulas(view.cat).reduce((t, b) => t + b.items.length, 0), nGl = lessonTerms(view.cat).size;
   app.innerHTML = `
     <header class="lesson-head grp-${g.family}">
-      <p class="lh-kicker">${esc(g.name)}${lessonStatusPill(l)}</p>
+      <p class="lh-kicker">${groupLink(g)}${lessonStatusPill(l)}</p>
       <h1>${esc(c.name)}</h1>
       <p class="lh-desc">${esc(c.desc)}</p>
       ${secTitles(l).length ? `<div class="lh-prog" id="lhProg"></div>` : ""}
@@ -4662,6 +4673,7 @@ function renderLesson() {
     prog.innerHTML = `<span><b>${r}</b> of ${st.length} sections read</span><span class="bar"><i style="width:${Math.round(r / st.length * 100)}%"></i></span>`;
   };
   if (prog) { drawProg(); app.querySelectorAll("details.mb-sec").forEach(d => d.addEventListener("toggle", () => d.open && setTimeout(drawProg))); } // after markRead has run
+  wireGroupLinks();
   app.querySelectorAll("[data-glossary]").forEach(b => b.onclick = () => go({ name: "glossary", ...(nGl ? { cat: view.cat } : {}), back: { ...view } }));
   app.querySelectorAll("[data-lesson-fx]").forEach(b => b.onclick = () => openLessonFormulas(view.cat));
   tries.forEach((w, i) => Widgets.mount(document.getElementById("lessonWidget" + i), w.type, w.values || {}));
