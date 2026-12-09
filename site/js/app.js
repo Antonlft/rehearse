@@ -4091,10 +4091,10 @@ function renderInterview() {
     <section class="card">
       <div class="iv-ready-head"><h2>Your topics</h2>${r.pct != null ? `<p><b>${r.pct}%</b> ready <span class="muted">· key topics count double</span></p>` : ""}</div>
       ${topics.length ? `<div class="table-wrap"><table class="report-table iv-table">
-        <thead><tr><th scope="col">Topic</th><th scope="col">Level</th><th scope="col"><span class="sr-only">Practise</span></th></tr></thead>
+        <thead><tr><th scope="col">Topic</th><th scope="col">Level</th><th scope="col"><span class="sr-only">Practise or read the lesson</span></th></tr></thead>
         <tbody>${topics.map(t => `<tr><th scope="row">${esc(catById(t.cat).name)}${t.w === 2 ? ` <span class="iv-key">Key</span>` : ""}</th>
           <td>${levelBadge(t.r.lvl)}${levelDetail(t.r) ? `<span class="calib-n">${levelDetail(t.r)}</span>` : ""}</td>
-          <td><button class="link" type="button" data-new="${t.cat}">Practise</button></td></tr>`).join("")}</tbody>
+          <td><span class="iv-acts"><button class="link" type="button" data-new="${t.cat}">Practise</button>${Lessons.all[t.cat] && Lessons.all[t.cat].status !== "stub" ? `<button class="link" type="button" data-iv-lesson="${t.cat}">Lesson</button>` : ""}</span></td></tr>`).join("")}</tbody>
       </table></div>` : `<p class="muted">No topics chosen yet. Use Edit to pick them.</p>`}
     </section>
     ${iv.outcome ? `<section class="card iv-sec"><h2>How it went</h2><p class="iv-text">${esc(iv.outcome)}</p></section>` : ""}
@@ -4106,6 +4106,7 @@ function renderInterview() {
     db.interviews = db.interviews.filter(x => x.id !== iv.id); persist(); go(back.name === "interview" ? { name: "home" } : back);
   });
   app.querySelectorAll("[data-new]").forEach(b => b.onclick = () => newRound(b.dataset.new));
+  app.querySelectorAll("[data-iv-lesson]").forEach(b => b.onclick = () => go({ name: "lesson", cat: b.dataset.ivLesson, back: { ...view } }));
   wirePlan(iv, view);
 }
 

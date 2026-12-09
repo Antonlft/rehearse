@@ -1483,6 +1483,7 @@ a.btn { text-decoration: none; color: var(--ink); }
 .iv-ready-head p { margin: 0; font-size: 14px; }
 .report-table.iv-table th, .report-table.iv-table td { padding: 9px 10px; vertical-align: top; }
 .report-table.iv-table tbody th { min-width: 0; }
+.iv-acts { display: flex; flex-wrap: wrap; gap: 4px 16px; justify-content: flex-end; }
 .iv-key { font-size: 11px; font-weight: 600; color: var(--violet); background: var(--violet-bg); border: 1px solid var(--violet-line); border-radius: 999px; padding: 0 7px; margin-left: 4px; white-space: nowrap; }
 .iv-text { white-space: pre-wrap; margin: 6px 0 0; max-width: 70ch; font-size: 14px; }
 .iv-form { display: grid; gap: 16px; max-width: 46rem; }
