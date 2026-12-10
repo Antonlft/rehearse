@@ -931,11 +931,11 @@ function render() {
 /* Round setup */
 // Setup screen: category descriptions are cut to one line once you've played a main-test round (they spell out every
 // acronym, which adds a lot of scrolling for a returning user); "Show full descriptions" expands them. First-timers
-// see them in full. The choice lasts until the page is closed; nothing is saved.
+// see them in full, except on a phone. The choice lasts until the page is closed; nothing is saved.
 let setupFullDesc = null, setupSync = null;
 function renderSetup() {
   meta.innerHTML = `<button class="link" id="backHome" type="button">Back</button>`;
-  const sel = new Set(selectedCats()), fullDesc = setupFullDesc ?? !db.totals.mixed;
+  const sel = new Set(selectedCats()), fullDesc = setupFullDesc ?? (!db.totals.mixed && !matchMedia("(max-width: 600px)").matches); // one line on a phone from the start
   const descLabel = full => full ? "Shorter descriptions" : "Show full descriptions";
   app.innerHTML = `
     <header class="page-head"><p class="lh-kicker">Practice</p><h1>Full test</h1></header>
@@ -1111,8 +1111,8 @@ function dueWay() {
   if (at) return wayRow({ icon: "due", name: "Review", line: "Review in progress", badge: `${answeredOf(at)}/${at.items.length}`, tone: "go",
     attr: `data-resume="${DUE}"`, label: "Resume review", extra: `<button class="link way-extra" type="button" data-discard="${DUE}">Discard</button>` });
   if (!db.srsEnabled) return wayRow({ icon: "due", name: "Review", line: "Review is off: turn it on in Settings", attr: "data-settings", label: "Open Settings to turn on Review" });
-  if (!Object.keys(db.schedule).length) return wayRow({ icon: "due", name: "Review", line: "Questions you answer come back here: wrong ones the next day, right ones later", badge: "Nothing due" });
-  if (!due) return wayRow({ icon: "due", name: "Review", line: "Nothing due in your selected topics right now", badge: "Up to date" });
+  if (!Object.keys(db.schedule).length) return wayRow({ icon: "due", name: "Review", line: "Wrong answers come back the next day, right ones later", badge: "Nothing due" });
+  if (!due) return wayRow({ icon: "due", name: "Review", line: "In your selected topics", badge: "Up to date" });
   return wayRow({ icon: "due", name: "Review", line: due > DUE_MAX ? `Questions due again: the ${DUE_MAX} most overdue first` : "Questions due again, most overdue first",
     badge: `${due} due`, tone: "go", attr: `data-new="${DUE}"`, label: `Start review: ${Math.min(due, DUE_MAX)} question${due > 1 ? "s" : ""}` });
 }
@@ -1132,11 +1132,11 @@ function paperWay() {
 }
 function outLoudWay() {
   const all = olPrompts(), due = all.filter(p => db.outLoudSchedule[p.id] && db.outLoudSchedule[p.id].dueAt <= Date.now()).length;
-  return wayRow({ icon: "outloud", name: "Out loud", line: "Answer interview questions aloud, then check the key points",
+  return wayRow({ icon: "outloud", name: "Out loud", line: "Answer aloud, then check the key points",
     badge: due ? `${due} due` : "", tone: "go", attr: "data-vocal-open" });
 }
 function interviewWay() {
-  return wayRow({ icon: "interview", name: "Interview plan", line: "Add an interview's date and role for a plan tailored to it",
+  return wayRow({ icon: "interview", name: "Interview plan", line: "A plan built around your interview date",
     attr: db.interviews.length ? "data-iv-list" : "data-iv-new", label: db.interviews.length ? "Your interviews" : "Add an interview" });
 }
 
@@ -1511,7 +1511,7 @@ function progressMap() {
           <div class="pm-row">${cats.map(tile).join("")}</div>
         </div>`;
       }).join("")}
-      <p class="pm-legend">${MAP_LEVELS.map((l, i) => `<span><i class="lv-${i}"></i>${l}${["", " · under 10 answers", " · under 60%", " · 60–79%", " · 80%+ over 20 answers"][i]}</span>`).join("")}</p>
+      <p class="pm-legend">${MAP_LEVELS.map((l, i) => `<span><i class="lv-${i}"></i>${l}${["", " &lt;10 answers", " &lt;60%", " 60%+", " 80%+"][i]}</span>`).join("")}</p>
     </section>
     ${prepRow()}
     ${milestones(days, levels)}`;
@@ -3698,7 +3698,7 @@ function renderVocalList() {
   const groups = ["fit", ...GROUPS.flatMap(g => catsOf(g.id).map(c => c.id))].filter(g => all.some(p => p.group === g));
   const list = filter === "all" ? all : filter === "iv" && iv ? olIvPool(iv) : filter === "due" ? olQueue(all).filter(p => !db.outLoudSchedule[p.id] || db.outLoudSchedule[p.id].dueAt <= Date.now()) : all.filter(p => p.group === filter);
   const s = db.outLoudSchedule, now = Date.now();
-  const tag = p => !s[p.id] ? "Not tried" : s[p.id].dueAt <= now ? "Due" : null;
+  const tag = p => s[p.id] && s[p.id].dueAt <= now ? "Due" : null; // untried prompts carry no tag (the filter finds them)
   const row = p => { const l = olLast(p.id), t = tag(p); return `<button class="iv-row" type="button" data-ol-open="${p.id}">
       <span class="iv-row-main"><b>${esc(p.q)}</b><span class="muted">${esc(olGroupName(p.group))}${olNote(p.id) ? ` · <span class="ol-has-note">your notes</span>` : ""}</span></span>
       <span class="iv-row-side">${t ? `<span class="drill-tag drill-${tagClass(t)}">${t}</span>` : ""}${l ? `<span class="muted">${l.got} of ${l.n}${s[p.id] && s[p.id].dueAt > now ? ` · ${olWhen(p.id)}` : ""}</span>` : ""}</span>
