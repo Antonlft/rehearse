@@ -985,6 +985,10 @@ button.way-main:focus-visible { outline: 2px solid var(--navy); outline-offset: 
 .set-more-body { margin-top: 8px; max-width: 70ch; }
 .set-more-body p { margin: 0 0 6px; }
 .srs .set-more { margin: 8px 0 10px; }
+.page-head .set-more { margin-top: 6px; }
+.sprint-how > summary { cursor: pointer; width: fit-content; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+.sprint-how > summary:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.sprint-how[open] > summary { margin-bottom: 8px; }
 
 /* Lessons page */
 #app.wide { max-width: 1080px; }

@@ -2795,13 +2795,14 @@ function renderSprintOverview() {
   app.innerHTML = `
     <header class="page-head"><p class="lh-kicker">Practice</p><h1>Mental maths sprint</h1><p>Quick sums against the clock, without a calculator.</p></header>
     <section class="card sprint-intro">
-      <h2 class="sprint-h first">How it works</h2>
+      ${runs.length ? `<details class="sprint-how"><summary>How it works</summary>` : `<h2 class="sprint-h first">How it works</h2>`}
       <ul class="sprint-rules">
         <li>You have <b>2 minutes</b> to answer as many sums as you can, in your head or on paper.</li>
         <li>Type the number and press <b>Enter</b>. You see straight away if it's right, and the answer if it isn't.</li>
         <li>Stuck? Press <b>Skip</b> and move on to the next sum.</li>
         <li>Your score is the number you get right. Sprints are kept apart from your rounds and weak-spots report.</li>
       </ul>
+      ${runs.length ? "</details>" : ""}
       <div class="sprint-go"><button class="btn primary lg" id="sprintStart" type="button">Start sprint</button></div>
     </section>
     ${runs.length ? `<section class="card sprint-result">
@@ -3070,7 +3071,7 @@ function mountWarmup(el, cat, ids, started) {
     el.innerHTML = started
       ? `<p><button class="link" type="button" data-warm-go>Warm-up questions</button> · ${ids.length} questions on this topic before you re-read</p>`
       : `<span class="mb-label">${mbIcon("check")}Warm-up</span>
-        <p class="mb-text">${ids.length} questions before you read, about a minute. Guess if you don't know: trying first makes the lesson stick, even when you're wrong.</p>
+        <p class="mb-text">${ids.length} quick questions before you read. Guessing is fine: trying first makes the lesson stick.</p>
         <p class="warmup-actions"><button class="btn" type="button" data-warm-go>Start warm-up</button><button class="link" type="button" data-warm-skip>Skip</button></p>`;
     el.querySelector("[data-warm-go]").onclick = run;
     const skip = el.querySelector("[data-warm-skip]");
@@ -3260,7 +3261,8 @@ function renderPaper() {
     <div class="page-head">
       <p class="lh-kicker">Practice</p>
       <h1>Paper LBO</h1>
-      <p>A whole leveraged buyout (LBO) on one screen, against the clock, as in a private equity interview. Work it out on paper without a calculator, then type your answers in and check them all at once. Rounding is fine: amounts within about 1% count.</p>
+      <p>A whole leveraged buyout (LBO) on paper, without a calculator, against the clock.</p>
+      ${setMore(`<p>As in a private equity interview: the whole case is on one screen. Work it out on paper, then type your answers in and check them all at once.</p><p>Rounding is fine: amounts within about 1% count.</p>`)}
     </div>
     <section class="card">
       <div class="iv-ready-head"><h2>Choose a case</h2><button class="btn primary" type="button" data-paper="">Surprise me</button></div>
@@ -3649,7 +3651,7 @@ function renderVocal() {
     <div class="page-head ol-head">
       <p class="lh-kicker">${esc(olGroupName(p.group))}${qi >= 0 ? ` · ${qi + 1} of ${queue.length}` : ""}</p>
       <h1>${esc(p.q)}</h1>
-      <p>Answer out loud as you would in the interview, in about ${aim}. Then check yourself against the key points.</p>
+      <p>Answer out loud in about ${aim}, then check the key points.</p>
     </div>
     <section class="card ol-box">${box}</section>
     ${notes}
@@ -3709,7 +3711,8 @@ function renderVocalList() {
     <div class="page-head">
       <p class="lh-kicker">Practice</p>
       <h1>Out loud</h1>
-      <p>Interviews are spoken. Answer each question aloud, as you would on the day, record yourself if you like, then tick the key points you covered. Questions where you miss points come back sooner.</p>
+      <p>Answer each question aloud, then tick the key points you covered.</p>
+      ${setMore(`<p>Interviews are spoken, so answer as you would on the day. You can record yourself if you like: the last 3 recordings of each question stay on this device.</p><p>Questions where you miss points come back sooner.</p>`)}
     </div>
     <section class="card">
       <div class="drill-pick ol-pick">
@@ -3851,7 +3854,8 @@ function renderDrill() {
     <div class="page-head">
       <p class="lh-kicker">Practice</p>
       <h1>Formula recall</h1>
-      <p>Recall each formula from memory before you check it. Ones you don't have come back tomorrow; ones you do come back after a few days, then less and less often.</p>
+      <p>Recall each formula from memory, then check it.</p>
+      ${setMore(`<p>Ones you don't have come back tomorrow; ones you do come back after a few days, then less and less often.</p>`)}
     </div>
     <div class="drill-pick">
       <label class="style-label" for="drillCat">Topic</label>
@@ -4452,7 +4456,8 @@ function renderGlossary() {
     <div class="page-head">
       <p class="lh-kicker">Topics</p>
       <h1>Glossary</h1>
-      <p>${terms ? `The ${entries.length} terms in the ${esc(catById(view.cat).name)} lesson.` : `${GL.length} acronyms and short terms used in the lessons and questions. In lessons and answer explanations, terms with a dotted underline show their definition when you point at or tap them.`}${scopeLink}</p>
+      <p>${terms ? `The ${entries.length} terms in the ${esc(catById(view.cat).name)} lesson.` : `${GL.length} acronyms and short terms from the lessons and questions.`}${scopeLink}</p>
+      ${terms ? "" : setMore(`<p>In lessons and answer explanations, terms with a dotted underline show their definition when you point at or tap them.</p>`)}
     </div>
     <div class="gl-search">
       <label class="style-label" for="glSearch">Filter terms</label>
