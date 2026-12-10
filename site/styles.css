@@ -1148,6 +1148,10 @@ button.ivc-day:focus-visible { outline: 2px solid var(--navy); outline-offset: 1
 .pv-cell.tip-on { outline: 2px solid var(--ink); outline-offset: 1px; }
 .pv-levels i.tip-on { filter: brightness(1.15); outline: 2px solid var(--ink); outline-offset: -2px; }
 .pv-lkey li.tip-on { color: var(--ink); }
+.pv-links { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 14px 0 0; }
+.pv-links .link { font-size: 13px; }
+.tp-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 20px 0 0; font-size: 12px; color: var(--muted); }
+.tp-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .pm-dots i.tip-on { outline: 2px solid var(--ink); outline-offset: 1px; }
 @media (max-width: 760px) {
   .pv-row { grid-template-columns: minmax(0, 1fr); }

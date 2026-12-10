@@ -1175,7 +1175,8 @@ function renderTopicsTab() {
       return `<section class="tp-group grp-${g.family}" id="tp-${g.id}">
         <div class="lib-ghead"><h2>${esc(g.name)}</h2><span>${cats.length} topic${cats.length > 1 ? "s" : ""}${tried ? ` · ${tried} practised` : ""}</span></div>
         <div class="tp-rows">${cats.map(c => topicRow(c, lv[c.id])).join("")}</div>
-      </section>`; }).join("")}`;
+      </section>`; }).join("")}
+    <p class="tp-legend">Each level comes from your last ${LEVEL_WINDOW} answers in the topic: ${MAP_LEVELS.map((l, i) => `<span>${levelBadge(i)}${["", " &lt;10 answers", " &lt;60%", " 60%+", " 80%+"][i]}</span>`).join("")}</p>`;
 }
 
 // What a topic page's "Practise" button will start, in words (changed in the settings panel).
@@ -1373,6 +1374,7 @@ function levelsBar(levels) {
       <div class="pv-head"><h2>Your ${CATEGORIES.length} topics</h2><span class="muted">${n[4] + n[3]} solid or strong</span></div>
       <div class="pv-levels" role="img" aria-label="${order.map(i => `${n[i]} ${MAP_LEVELS[i].toLowerCase()}`).join(", ")}">${order.filter(i => n[i]).map(i => `<i class="lv-${i}" style="flex:${n[i]}" data-tip="${tip(i)}"></i>`).join("")}</div>
       <ul class="pv-lkey">${order.map(i => `<li${n[i] ? ` data-tip="${tip(i)}"` : ""}><i class="lv-${i}"></i><b>${n[i]}</b> ${MAP_LEVELS[i].toLowerCase()}</li>`).join("")}</ul>
+      <p class="pv-links"><button class="link" type="button" data-see-topics>See each topic ›</button>${db.log.some(isAnswer) ? `<button class="link" type="button" data-report>Weak-spots report ›</button>` : ""}</p>
     </section>`;
 }
 const MS_ICONS = {
@@ -1478,17 +1480,8 @@ function progressMap() {
   const weekOn = week.filter(d => days.has(todayKey(d.getTime()))).length;
   const since = Date.now() - 7 * 864e5, recent = db.log.filter(e => isAnswer(e) && e.at >= since), recentOk = recent.filter(e => e.ok).length;
   const levels = Object.fromEntries(CATEGORIES.map(c => [c.id, catLevel(c.id)]));
-  const tile = c => {
-    const L = levels[c.id], q = hasQuestions(c.id);
-    const sub = !q && !L.n ? "Lesson only" : L.lvl === 1 ? levelDetail(L) : !L.n ? "Not started" : heldBack(L) ? `${L.pct}% · ${LEVEL_WINDOW - L.n} more for Strong` : `${L.pct}% · ${MAP_LEVELS[L.lvl]}`;
-    return `<button type="button" class="pm-tile lv-${L.lvl}" data-cat-page="${c.id}">
-      <span class="pm-name">${esc(c.name)}</span><span class="pm-sub">${sub}</span></button>`;
-  };
   return `
-    <section class="pm-strip pv-sum${db.dailyGoal ? " has-goal" : ""}" aria-label="Today, your streak, this week and the full test">
-      ${(() => { const g = db.dailyGoal; if (!g) return ""; const t = goalToday(), done = t.pts >= g;
-        return `<div class="pm-stat pm-goal${done ? " done" : ""}" data-tip="${esc(goalTip(t, g))}"><span class="pm-label">Today</span>
-          <span class="pm-goal-row">${goalRing(t.pts, g, 36)}<b>${t.pts} of ${g}</b></span><span class="pm-label">${done ? "Goal reached" : `${g - t.pts} to go`}</span></div>`; })()}
+    <section class="pm-strip pv-sum" aria-label="Your streak, this week and the full test">
       <div class="pm-stat"><span class="pm-label">Day streak</span><b>${streak} day${streak === 1 ? "" : "s"}</b>
         <span class="pm-dots" role="img" aria-label="Practised on ${weekOn} of the last 7 days">${(() => { const info = dayInfo(); return week.map(d => { const k = todayKey(d.getTime()); return `<i class="${days.has(k) ? "on" : ""}" data-tip="${esc(dayTip(d, days.has(k) ? info[k] : null))}"></i>`; }).join(""); })()}</span></div>
       <div class="pm-stat"><span class="pm-label">Answers, last 7 days</span><b>${recent.length}</b>
@@ -1501,18 +1494,6 @@ function progressMap() {
       })()}
     </section>
     <div class="pv-row">${activityGrid(days)}${levelsBar(levels)}</div>
-    <section class="card settings-card pm-card">
-      <div class="pm-head"><h2>Your map</h2>${db.log.some(isAnswer) ? `<button class="link" type="button" data-report>Weak-spots report ›</button>` : ""}</div>
-      <p class="muted pm-intro">Each topic's level comes from your last 20 answers in it. Tap one to see its page: your trend, what's next and where you slip.</p>
-      ${GROUPS.map(g => {
-        const cats = catsOf(g.id);
-        return `<div class="pm-group">
-          <h3 class="pm-gname">${esc(g.name)}</h3>
-          <div class="pm-row">${cats.map(tile).join("")}</div>
-        </div>`;
-      }).join("")}
-      <p class="pm-legend">${MAP_LEVELS.map((l, i) => `<span><i class="lv-${i}"></i>${l}${["", " &lt;10 answers", " &lt;60%", " 60%+", " 80%+"][i]}</span>`).join("")}</p>
-    </section>
     ${prepRow()}
     ${milestones(days, levels)}`;
 }
@@ -1532,7 +1513,7 @@ function roundBefore(mode) {
   return { ms: [...msEarned()], streak: dayStreak(days), today: days.has(todayKey()), best: t && t.rounds ? t.best : null, last: h.length ? h[h.length - 1].pct : null, goal: goalToday().pts };
 }
 function scoreRing(r) {
-  const R = 40, c = 2 * Math.PI * R, len = c * r.pct / 100, tone = r.pct >= 60 ? "good" : "amber"; // the map's colours: Building (amber) under 60%
+  const R = 40, c = 2 * Math.PI * R, len = c * r.pct / 100, tone = r.pct >= 60 ? "good" : "amber"; // the level colours: Building (amber) under 60%
   return `<svg class="rs-ring ${tone}" viewBox="0 0 100 100" width="104" height="104" role="img" aria-label="${r.correct} of ${r.total} right, ${r.pct}%">
       <circle cx="50" cy="50" r="${R}" class="rs-ring-bg"/>
       ${r.pct > 0 ? `<circle cx="50" cy="50" r="${R}" class="rs-ring-fg" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${(c - len).toFixed(1)}" data-c="${c.toFixed(1)}" transform="rotate(-90 50 50)"/>` : ""}
@@ -1557,10 +1538,10 @@ function roundSummary(r, mode, before) {
   const fresh = ch.filter(c => c.from === 0 && c.to === 1), down = ch.filter(c => c.to < c.from);
   up.forEach(c => row("good", RS_ICONS.up, `<b>Level up</b> · ${nm(c)} <span class="rs-lv">${badge(c.from)}<span aria-hidden="true">→</span><span class="sr-only">to</span>${badge(c.to)}</span>`));
   rated.forEach(c => row("good", MS_ICONS.star, `<b>First level</b> · ${nm(c)} <span class="rs-lv">${badge(c.to)}</span>`));
-  if (fresh.length === 1) fresh.forEach(c => row("good", RS_ICONS.map, `<b>On your map</b> · ${nm(c)}: ${RATE_AT - catLevel(c.cat, r.at, true).n} more answers to get its first level`));
+  if (fresh.length === 1) fresh.forEach(c => row("good", RS_ICONS.map, `<b>Topic levels</b> · ${nm(c)}: ${RATE_AT - catLevel(c.cat, r.at, true).n} more answers to get its first level`));
   else if (fresh.length) { // several new topics: one line, not one per topic
     const names = fresh.slice(0, 3).map(nm).join(", ") + (fresh.length > 3 ? ` and ${fresh.length - 3} more` : "");
-    row("good", RS_ICONS.map, `<b>On your map</b> · ${fresh.length} new topics: ${names}. Each gets its first level at ${RATE_AT} answers.`);
+    row("good", RS_ICONS.map, `<b>Topic levels</b> · ${fresh.length} new topics: ${names}. Each gets its first level at ${RATE_AT} answers.`);
   }
   if (before) {
     const now = activityDays(), streak = dayStreak(now);
@@ -1594,7 +1575,7 @@ function roundSummary(r, mode, before) {
   return `<div class="rs-changes">
       <h2 class="rs-head">${nextOnly ? "Next step" : "What this round changed"}</h2>
       <ul class="rs-rows">${rows.join("")}</ul>
-      ${first ? `<button class="link" type="button" data-see-map="${first}">See your map</button>` : ""}
+      ${first ? `<button class="link" type="button" data-see-topic="${first}">See your topics</button>` : ""}
     </div>`;
 }
 
@@ -1708,7 +1689,7 @@ function wireGroupLinks() {
 
 // Progress: the map above. Settings open in a side panel (the gear at the top right).
 function renderProgressTab() {
-  return progressMap(); // the strip (with the full test's record) and the map, whose header links to the weak-spots report
+  return progressMap(); // the strip, activity, the topic levels bar (links to Topics and the weak-spots report), sprint and paper LBO, milestones
 }
 
 /* Settings: a side panel over the current page, opened from the gear at the top right (hidden during timed rounds),
@@ -1810,7 +1791,7 @@ function renderSettings() {
             ${GOAL_CHOICES.map(v => `<button type="button" data-goal="${v}" aria-pressed="${db.dailyGoal === v}">${v ? v : "Off"}</button>`).join("")}
           </div>
         </div>
-        <p class="style-note">${db.dailyGoal ? "Shown as a ring on Practice and Progress." : "Off: no ring is shown."}</p>
+        <p class="style-note">${db.dailyGoal ? "Shown as a ring on Practice." : "Off: no ring is shown."}</p>
       </section>
       ${setMore(`<p>${GOAL_RULE}</p>`)}
     </section>
@@ -1879,6 +1860,7 @@ function wireHome() {
   app.querySelectorAll("[data-sprint-overview]").forEach(b => b.onclick = () => go({ name: "sprint", overview: true }));
   app.querySelectorAll("[data-backup]").forEach(b => b.onclick = exportBackup);
   app.querySelectorAll("[data-report]").forEach(b => b.onclick = () => go({ name: "report", back: { name: "home" } }));
+  app.querySelectorAll("[data-see-topics]").forEach(b => b.onclick = () => { homeTab = "topics"; go({ name: "home" }, "push"); scrollTo(0, 0); });
   app.querySelectorAll("[data-learn]").forEach(b => b.onclick = () => go({ name: "lesson", cat: b.dataset.learn, back: { name: "home" } }));
   app.querySelectorAll("[data-snooze]").forEach(b => b.onclick = () => { db.backupNudgeDismissedAt = Date.now(); persist(); renderHome(); });
   app.querySelectorAll("[data-resume]").forEach(b => b.onclick = () => go({ name: "quiz", mode: b.dataset.resume }));
@@ -2619,7 +2601,7 @@ function insightsBox(withLink) {
   return `<section class="card insights" id="insights">
       <div class="insights-head"><h2>Your recurring issues</h2>${withLink ? `<button class="link" type="button" data-report>See full report</button>` : ""}</div>
       ${d.insights.length ? `<ul>${d.insights.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : `<p class="muted">${esc(d.empty)}</p>`}
-      ${withLink && levelsLine() ? `<p class="levels-line">Your map: ${levelsLine()} <span class="muted">· from your last ${LEVEL_WINDOW} answers in each topic</span></p>` : ""}
+      ${withLink && levelsLine() ? `<p class="levels-line">Your topics: ${levelsLine()} <span class="muted">· from your last ${LEVEL_WINDOW} answers in each topic</span></p>` : ""}
     </section>`;
 }
 
@@ -2636,7 +2618,7 @@ function renderReport() {
   app.innerHTML = `
     <header class="page-head"><p class="lh-kicker">Progress</p><h1>Your weak spots</h1><p>Based on your last ${d.answers} answers · mistakes practice isn't counted in accuracy</p></header>
     ${insightsBox(false)}
-    <div class="section-head"><h2>By topic</h2><p>Map level from your last ${LEVEL_WINDOW} answers in each topic · weakest first</p></div>
+    <div class="section-head"><h2>By topic</h2><p>Level from your last ${LEVEL_WINDOW} answers in each topic · weakest first</p></div>
     ${anyData ? `<div class="table-wrap"><table class="report-table levels-table">
       <thead><tr><th scope="col">Topic</th><th scope="col">Level</th><th scope="col">Last ${LEVEL_WINDOW}</th><th scope="col">Watch out</th></tr></thead>
       <tbody>${rows.map(id => { const L = lv[id]; return `<tr><th scope="row">${esc(catById(id)?.name || id)}</th>
@@ -2644,7 +2626,7 @@ function renderReport() {
         <td class="lv-detail">${L.n ? esc(levelDetail(L)) : `<span class="muted">–</span>`}</td>
         <td class="lv-watch">${L.watch.length ? esc(L.watch.join(" · ")) : `<span class="muted">–</span>`}</td></tr>`; }).join("")}</tbody>
     </table></div>
-    <p class="muted report-note">Levels, as on the map: Started under ${RATE_AT} answers · Building under 60% right · Solid 60–79% · Strong 80%+ over ${LEVEL_WINDOW} answers. Watch out flags 2 or more confident mistakes ("Sure" but wrong) and 5 or more questions due for review.</p>` : `<div class="card"><p class="muted">Play a round to see your results by topic.</p></div>`}
+    <p class="muted report-note">Levels: Started under ${RATE_AT} answers · Building under 60% right · Solid 60–79% · Strong 80%+ over ${LEVEL_WINDOW} answers. Watch out flags 2 or more confident mistakes ("Sure" but wrong) and 5 or more questions due for review.</p>` : `<div class="card"><p class="muted">Play a round to see your results by topic.</p></div>`}
     <div class="section-head"><h2>Mistake types</h2><p>${d.tagged ? `${d.tagged} tagged mistakes` : ""}</p></div>
     ${traps.length ? `<div class="table-wrap"><table class="report-table">
       <thead><tr><th scope="col">Mistake</th><th scope="col">Times</th></tr></thead>
@@ -4924,9 +4906,9 @@ function renderResults() {
   if (fold) fold.ontoggle = () => { catsOpen = fold.open; };
   const homeBtn = document.getElementById("homeBtn");
   if (homeBtn) homeBtn.onclick = () => go({ name: "home" });
-  app.querySelectorAll("[data-see-map]").forEach(b => b.onclick = () => { // the Progress tab, with that category's tile in view
-    homeTab = "progress"; go({ name: "home" }, "push");
-    const t = app.querySelector(`[data-cat-page="${b.dataset.seeMap}"]`);
+  app.querySelectorAll("[data-see-topic]").forEach(b => b.onclick = () => { // the Topics tab, with that topic's row in view
+    homeTab = "topics"; go({ name: "home" }, "push");
+    const t = app.querySelector(`[data-cat-page="${b.dataset.seeTopic}"]`);
     if (t) { t.scrollIntoView({ block: "center" }); t.focus({ preventScroll: true }); }
   });
   wireCatPages({ ...view });
@@ -5255,7 +5237,7 @@ function renderWelcome() {
           <div class="wl-card">${wlIcon("test")}<h3>Timed tests</h3><p>Written questions in ${CATEGORIES.length} topics, plus calculations that change every round in ${calcCats} of them. Each answer comes with an explanation.</p></div>
           <div class="wl-card">${wlIcon("lesson")}<h3>Short lessons</h3><p>A method and a worked example for every topic, a formula sheet and a glossary of ${GL.length} terms.</p></div>
           <div class="wl-card">${wlIcon("interview")}<h3>Interviews</h3><p>A plan built around your interview date, questions to answer out loud, a mental maths sprint and a paper LBO.</p></div>
-          <div class="wl-card">${wlIcon("map")}<h3>Your progress</h3><p>A map of every topic with levels, a day streak, and questions that come back just before you'd forget them.</p></div>
+          <div class="wl-card">${wlIcon("map")}<h3>Your progress</h3><p>A level for every topic, a day streak, and questions that come back just before you'd forget them.</p></div>
         </div>
       </section>
 
@@ -5264,7 +5246,7 @@ function renderWelcome() {
         <ol class="wl-steps">
           <li><b>Take a test.</b> A full test across every topic, or ten questions in one topic.</li>
           <li><b>Read what you missed.</b> Each mistake links to the part of the lesson that explains it.</li>
-          <li><b>Watch your map fill up.</b> Topics level up as you improve, and questions you got wrong come back the next day.</li>
+          <li><b>Watch your levels rise.</b> Topics level up as you improve, and questions you got wrong come back the next day.</li>
         </ol>
       </section>
 
