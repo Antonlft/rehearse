@@ -1658,16 +1658,10 @@ function renderCategory() {
       <div class="lh-tools">${q ? actionButtons(c.id, "Practise", true) : ""}${hasLesson ? `<button class="btn" type="button" data-learn="${c.id}">Read the lesson</button>` : ""}</div>
       ${q ? `<p class="practice-summary">Practise: ${practiceSummary()} · <button class="link" type="button" data-settings>Change in Settings</button></p>` : ""}
     </header>
-    <section class="pm-strip ct-stats grp-${g.family}" aria-label="This topic at a glance">
-      <div class="pm-stat"><span class="pm-label">Level</span><b>${MAP_LEVELS[L.lvl]}</b>
-        <span class="pm-label">${levelDetail(L) || "No answers yet"}</span></div>
-      <div class="pm-stat"><span class="pm-label">Questions seen</span><b>${w.length ? `${seen} of ${w.length}` : "–"}</b>
-        ${w.length ? bar(pct(seen, w.length)) : ""}<span class="pm-label">${w.length ? `written${gens(c.id).length ? ", plus calculations" : ""}` : gens(c.id).length ? "Calculations only" : "No questions yet"}</span></div>
-      <div class="pm-stat"><span class="pm-label">Answers so far</span><b>${all.length}</b>
-        <span class="pm-label">${all.length ? "in this topic" : "Practise to fill this in"}</span></div>
-      <div class="pm-stat"><span class="pm-label">Lesson</span><b>${secs.length ? `${read} of ${secs.length}` : hasLesson ? "One page" : "–"}</b>
-        ${secs.length ? bar(pct(read, secs.length)) : ""}<span class="pm-label">${secs.length ? "sections read" : hasLesson ? "No sections to tick" : "Not written yet"}</span></div>
-    </section>
+    <p class="ct-facts">${[ // what you've done in this topic, in one line (the level is the badge above)
+      w.length ? `<b>${seen}</b> of ${w.length} questions seen` : gens(c.id).length ? "Calculation questions only" : "No questions yet",
+      all.length ? `<b>${all.length}</b> answer${all.length > 1 ? "s" : ""}` : "",
+      secs.length ? `lesson: <b>${read}</b> of ${secs.length} sections read` : hasLesson ? "lesson: one page" : ""].filter(Boolean).join(" · ")}</p>
     ${!all.length ? `<section class="card ct-card"><p class="ct-empty">${q ? "Practise a round to see your level and trend here." : "No practice questions in this topic yet: read the lesson for now."}</p></section>` : `
     <section class="card ct-card grp-${g.family}">
       <div class="pv-head"><h2>Your last ${LEVEL_WINDOW} answers</h2><span class="muted">${L.ok} right</span></div>

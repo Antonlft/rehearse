@@ -313,8 +313,9 @@ main { padding-block: 30px 48px; }
 .cat-link { font: inherit; color: inherit; text-align: left; text-decoration: none; }
 .cat-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 .cat-head .lh-kicker .pm-badge { letter-spacing: 0.02em; text-transform: none; }
-.ct-stats .bar { margin-top: 2px; }
-.ct-stats .bar i, .ct-card .bar i { background: var(--grp, var(--navy)); }
+.ct-card .bar i { background: var(--grp, var(--navy)); }
+.ct-facts { margin: 0 0 16px; font-size: 13px; color: var(--muted); }
+.ct-facts b { color: var(--ink); font-weight: 600; }
 .ct-card { margin-top: 14px; }
 .ct-card + .ct-card { margin-top: 14px; }
 .ct-intro { margin: -6px 0 12px; font-size: 13px; }
