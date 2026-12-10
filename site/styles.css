@@ -979,6 +979,12 @@ button.way-main:focus-visible { outline: 2px solid var(--navy); outline-offset: 
 .style-row { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; }
 .style-label { font-size: 13px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
 .style-note { margin: 6px 0 0; font-size: 13px; color: var(--muted); max-width: 70ch; }
+.set-more { margin-top: 12px; font-size: 13px; color: var(--muted); }
+.set-more > summary { cursor: pointer; width: fit-content; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.set-more > summary:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.set-more-body { margin-top: 8px; max-width: 70ch; }
+.set-more-body p { margin: 0 0 6px; }
+.srs .set-more { margin: 8px 0 10px; }
 
 /* Lessons page */
 #app.wide { max-width: 1080px; }

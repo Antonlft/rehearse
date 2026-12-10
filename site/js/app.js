@@ -315,9 +315,11 @@ const casesOf = cat => Bank.cases[cat] || [];
 // False for a category that so far has only its lesson: no question of any kind to practise yet.
 const hasQuestions = cat => !!(written(cat).length || gens(cat).length || (Bank.formats[cat] || []).length || (Bank.numeric[cat] || []).length || casesOf(cat).length);
 const QTYPES = [
-  [false, "Multiple choice only", "Multiple choice, including calculation questions."],
-  [true, "All types", "Multiple choice plus typed answers, ordering, classification grids, walk-through cards and case studies."]
+  [false, "Multiple choice only", "Multiple choice, including calculations."],
+  [true, "All types", "Adds typed answers, ordering, grids, walk-throughs and case studies."]
 ];
+// Settings: the longer explanation of a card, folded at its bottom ("How it works"), so each option keeps one short line.
+const setMore = html => `<details class="set-more"><summary>How it works</summary><div class="set-more-body">${html}</div></details>`;
 
 /* Round building */
 function generated(fn) {
@@ -1773,7 +1775,7 @@ document.addEventListener("keydown", e => {
 function renderSettings() {
   const body = document.getElementById("setBody");
   if (!body) return;
-  const y = body.scrollTop;
+  const y = body.scrollTop, opened = [...body.querySelectorAll(".set-more")].map(d => d.open); // folds stay as they were
   body.innerHTML = `
     <section class="card settings-card">
       <h2>Questions</h2>
@@ -1784,7 +1786,7 @@ function renderSettings() {
             ${QTYPES.map(([v, l]) => `<button type="button" data-qtypes="${v}" aria-pressed="${db.newFormats === v}">${l}</button>`).join("")}
           </div>
         </div>
-        <p class="style-note">${esc(QTYPES.find(t => t[0] === db.newFormats)[2])} Applies to every round.</p>
+        <p class="style-note">${esc(QTYPES.find(t => t[0] === db.newFormats)[2])}</p>
       </section>
       <section class="style-bar" aria-labelledby="practiceLabel">
         <div class="style-row">
@@ -1794,12 +1796,16 @@ function renderSettings() {
           </div>
           <label class="switch small"><input type="checkbox" role="switch" id="practiceCalc" ${db.calcOn ? "checked" : ""}><span>Calculator</span></label>
         </div>
-        <p class="style-note">${db.roundMode === "learning" ? "Learning: no time limit, and the answer and explanation after each question." : `Timed: 1 minute per question${db.newFormats ? ", more for walk-throughs, spot-the-error questions and case studies" : ""}; answers and explanations at the end.`} ${db.calcOn ? "Calculator on." : "No calculator, as in most interviews."} For the full test and topic practice; review and mistakes practice are always timed.</p>
+        <p class="style-note">${db.roundMode === "learning" ? "No clock; the answer after each question." : "1 minute a question; answers at the end."}</p>
       </section>
       <section class="style-bar">
         <label class="switch small"><input type="checkbox" role="switch" id="askConf" ${db.askConfidence ? "checked" : ""}><span>Ask how sure I am before showing the answer</span></label>
-        <p class="style-note">Sure, Think so or Guess on each question (not walk-throughs or case studies). Your weak spots then show the answers you were sure of but got wrong. Applies from your next round.</p>
+        <p class="style-note">Your weak spots then show answers you were sure of but got wrong.</p>
       </section>
+      ${setMore(`<p>Question types apply to every round.</p>
+        <p>Timed: 1 minute per question, plus a minute for each walk-through or spot-the-error question and for each case study step after the first; answers and explanations at the end. Learning: no time limit, and the answer and explanation after each question. Both apply to the full test and topic practice; review and mistakes practice are always timed.</p>
+        <p>Calculator: most interviews don't allow one, so it's off unless you switch it on.</p>
+        <p>How sure: Sure, Think so or Guess on each question (not walk-throughs or case studies). Applies from your next round.</p>`)}
     </section>
     <section class="card settings-card">
       <h2>Daily goal</h2>
@@ -1810,8 +1816,9 @@ function renderSettings() {
             ${GOAL_CHOICES.map(v => `<button type="button" data-goal="${v}" aria-pressed="${db.dailyGoal === v}">${v ? v : "Off"}</button>`).join("")}
           </div>
         </div>
-        <p class="style-note">${GOAL_RULE} ${db.dailyGoal ? "Shown as a ring on Practice and Progress." : "Off: no ring is shown."}</p>
+        <p class="style-note">${db.dailyGoal ? "Shown as a ring on Practice and Progress." : "Off: no ring is shown."}</p>
       </section>
+      ${setMore(`<p>${GOAL_RULE}</p>`)}
     </section>
     ${srsPanel()}
     <section class="card settings-card">
@@ -1823,6 +1830,7 @@ function renderSettings() {
         <button class="btn" type="button" data-reset>Reset my progress</button>
       </div>
     </section>`;
+  body.querySelectorAll(".set-more").forEach((d, i) => { if (opened[i]) d.open = true; });
   body.scrollTop = y;
   body.querySelectorAll("[data-goal]").forEach(b => b.onclick = () => {
     db.dailyGoal = +b.dataset.goal; persist(); renderSettings(); document.querySelector(`#setBody [data-goal="${b.dataset.goal}"]`).focus();
@@ -1897,15 +1905,17 @@ function srsPanel() {
   const due = CATEGORIES.filter(c => srsOn(c.id)).reduce((s, c) => s + dueCount(c.id), 0);
   const off = CATEGORIES.filter(c => db.srsExcluded.includes(c.id)).length;
   const status = !db.srsEnabled
-    ? "Off. Rounds pick questions as they always have. Your schedule is still kept up to date, so you can switch it back on at any time."
+    ? "Off. Your schedule is still kept, so you can switch it back on."
     : !Object.keys(db.schedule).length
-      ? "Questions get scheduled as you answer them: wrong ones and lucky guesses come back the next day, right ones after 2, 4, 8… days (sooner if you weren't sure)."
-      : `${due ? `<b>${due}</b> question${due > 1 ? "s" : ""} due for review` : "Nothing due right now"}${off ? ` · off for ${off} topic${off > 1 ? "s" : ""}` : ""}. Due questions come first in your rounds: wrong answers and lucky guesses come back the next day, right ones after 2, 4, 8… days (sooner if you weren't sure).`;
+      ? "Nothing scheduled yet: questions are added as you answer them."
+      : `${due ? `<b>${due}</b> question${due > 1 ? "s" : ""} due` : "Nothing due right now"}${off ? ` · off for ${off} topic${off > 1 ? "s" : ""}` : ""}.`;
   return `<section class="card srs" id="srs">
       <div class="srs-head">
         <div><h2>Review</h2><p class="srs-what">Questions come back before you forget them.</p><p class="muted">${status}</p></div>
         <label class="switch"><input type="checkbox" role="switch" id="srsToggle" ${db.srsEnabled ? "checked" : ""}><span>${db.srsEnabled ? "On" : "Off"}</span></label>
       </div>
+      ${setMore(`<p>Due questions come first in your rounds. Wrong answers and lucky guesses come back the next day, right ones after 2, 4, 8… days (sooner if you weren't sure).</p>
+        <p>When Review is off, rounds pick questions as they always have, and your schedule is still kept up to date.</p>`)}
       <button class="link" type="button" id="srsCatsBtn" aria-expanded="${srsCatsOpen}" aria-controls="srsCats">${srsCatsOpen ? "Hide topics" : "Choose topics"}</button>
       <div class="check-grid srs-cats" id="srsCats" ${srsCatsOpen ? "" : "hidden"}>
         ${GROUPS.flatMap(g => catsOf(g.id)).filter(c => written(c.id).length).map(c => { const n = dueCount(c.id); return `
