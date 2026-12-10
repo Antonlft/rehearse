@@ -212,7 +212,9 @@ db.dailyGoal = [0, 10, 20, 40].includes(db.dailyGoal) ? db.dailyGoal : 20;
 //      its calculator in db.calcPrefs), which are kept, unused: a first visit is Timed with no calculator.
 db.roundMode = db.roundMode === "learning" || db.roundMode === "timed" ? db.roundMode : db.roundModes.test === "learning" ? "learning" : "timed";
 db.calcOn ??= calcPref("test", db.roundMode === "learning");
-const SCHEMA_VERSION = 28;
+//  29: interviews gain status ("waiting" | "next" | "offer" | "rejected" | "withdrew"; absent = not picked, shown as
+//      "Done" once past) and statusAt (when it was picked), set on the interview's page from the interview day on.
+const SCHEMA_VERSION = 29;
 db.schemaVersion = Math.max(db.schemaVersion || 1, SCHEMA_VERSION);
 let saveWarned = false;
 const persist = () => {
@@ -3951,6 +3953,13 @@ const IV_PHASES = [
 const ivPhase = iv => { const d = ivDaysLeft(iv); return d < 0 ? "past" : d === 0 ? "day" : d <= 2 ? "final" : d <= 14 ? "consolidate" : "build"; };
 const ivWhen = d => d === 0 ? "today" : d === 1 ? "tomorrow" : d > 1 ? `in ${d} days` : d === -1 ? "yesterday" : `${-d} days ago`;
 const ivName = iv => iv.firm || ivRole(iv.role)[1];
+// What happened after an interview: [id, button label, short label for the list]. Not picked = "Done" once it's past.
+const IV_STATUS = [["waiting", "Waiting to hear", "Waiting"], ["next", "Next round", "Next round"], ["offer", "Offer", "Offer"], ["rejected", "Rejected", "Rejected"], ["withdrew", "Withdrew", "Withdrew"]];
+const ivStatus = iv => IV_STATUS.find(s => s[0] === iv.status) || null;
+const ivDaysSince = ts => Math.max(0, Math.round((startOfDay(Date.now()) - startOfDay(ts)) / 864e5));
+const ivWaitFor = iv => { const n = ivDaysSince(iv.statusAt || Date.now()); return n === 0 ? "since today" : `${n} day${n > 1 ? "s" : ""}`; };
+// The status as the Interviews list shows it, or null when none is picked.
+const ivStatusTag = iv => { const s = ivStatus(iv); return s ? `<span class="iv-st iv-st-${s[0]}">${s[0] === "waiting" ? `Waiting · ${ivWaitFor(iv)}` : s[2]}</span>` : null; };
 const ivSorted = () => [...db.interviews].sort((a, b) => ivDate(a) - ivDate(b));
 const ivUpcoming = () => ivSorted().filter(iv => ivDaysLeft(iv) >= 0);
 // Readiness for one interview: its focus topics weighted 2 (key) or 1 (useful); a topic counts 1 when Strong,
@@ -4072,7 +4081,7 @@ function renderInterviewsTab() {
   const ready = levelsByCat(), up = ivUpcoming(), past = ivSorted().filter(iv => ivDaysLeft(iv) < 0).reverse(), next = up[0];
   const row = iv => { const r = ivReadiness(iv, ready), d = ivDaysLeft(iv); return `<button class="iv-row" type="button" data-iv-open="${iv.id}">
       <span class="iv-row-main"><b>${esc(ivName(iv))}</b><span class="muted">${ivDate(iv).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · ${esc(ivStage(iv.stage)[1])}</span></span>
-      <span class="iv-row-side"><span>${ivWhen(d)}</span>${d >= 0 && r.pct != null ? `<span class="muted">${r.pct}% ready</span>` : ""}</span>
+      <span class="iv-row-side">${ivStatusTag(iv) || `<span>${d < 0 ? `Done · ${ivWhen(d)}` : ivWhen(d)}</span>${d >= 0 && r.pct != null ? `<span class="muted">${r.pct}% ready</span>` : ""}`}</span>
     </button>`; };
   return `
     ${next ? ivCountdown(next) : `<section class="card ivt-hero ivt-empty">
@@ -4098,7 +4107,7 @@ function renderInterview() {
   const phaseIdx = IV_PHASES.findIndex(p => p[0] === ph);
   const topics = [...r.topics].sort((a, b) => b.w - a.w || IV_NEED_RANK[a.r.lvl] - IV_NEED_RANK[b.r.lvl]);
   const link = safeLink(iv.link);
-  const guide = ph === "past" ? (iv.outcome ? "" : "How did it go? Note what they asked under Edit: it helps with the next one.")
+  const guide = ph === "past" ? "" // the "What happened?" card takes over
     : ph === "day" ? "Interview day. At most a 10-minute warm-up: the formula recall below. You're ready."
     : IV_PHASES[phaseIdx][2];
   app.innerHTML = `
@@ -4111,6 +4120,7 @@ function renderInterview() {
       <ol class="iv-steps">${IV_PHASES.map(([k, l], i) => `<li class="${i < phaseIdx || ph === "day" ? "done" : i === phaseIdx ? "now" : ""}"${i === phaseIdx ? ` aria-current="step"` : ""}><span>${l}</span><span class="muted">${k === "build" ? "more than 14 days" : k === "consolidate" ? "14 to 3 days" : "last 2 days"}</span></li>`).join("")}</ol>
       <p>${esc(guide)}</p>
     </section>` : guide ? `<section class="card iv-phase"><p>${esc(guide)}</p></section>` : ""}
+    ${d <= 0 ? ivStatusCard(iv) : ""}
     ${planCard(iv)}
     <section class="card">
       <div class="iv-ready-head"><h2>Your topics</h2>${r.pct != null ? `<p><b>${r.pct}%</b> ready <span class="muted">· key topics count double</span></p>` : ""}</div>
@@ -4131,7 +4141,24 @@ function renderInterview() {
   });
   app.querySelectorAll("[data-new]").forEach(b => b.onclick = () => newRound(b.dataset.new));
   app.querySelectorAll("[data-iv-lesson]").forEach(b => b.onclick = () => go({ name: "lesson", cat: b.dataset.ivLesson, back: { ...view } }));
+  app.querySelectorAll("[data-iv-status]").forEach(b => b.onclick = () => {
+    const k = b.dataset.ivStatus;
+    if (iv.status === k) { delete iv.status; delete iv.statusAt; } else { iv.status = k; iv.statusAt = Date.now(); }
+    iv.updatedAt = Date.now(); persist(); render();
+    app.querySelector(`[data-iv-status="${k}"]`)?.focus();
+  });
   wirePlan(iv, view);
+}
+
+// "What happened?": the interview's status, from the interview day on. One tap saves; tapping the chosen one clears it.
+function ivStatusCard(iv) {
+  const s = ivStatus(iv);
+  return `<section class="card iv-status" aria-labelledby="ivStatusH">
+      <h2 id="ivStatusH">What happened?</h2>
+      <div class="iv-chips" role="group" aria-labelledby="ivStatusH">${IV_STATUS.map(([k, l]) => `<button type="button" class="iv-chip" data-iv-status="${k}" aria-pressed="${iv.status === k}">${l}</button>`).join("")}</div>
+      ${s && s[0] === "waiting" ? `<p class="muted">Waiting since ${ivDaysSince(iv.statusAt) ? `${esc(new Date(iv.statusAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" }))} · ${ivWaitFor(iv)}` : "today"}</p>` : ""}
+      ${iv.outcome ? "" : `<p class="muted">Note what they asked under Edit: it helps with the next round.</p>`}
+    </section>`;
 }
 
 // Add or edit an interview. The form keeps its own draft (ivDraft), so a re-render (e.g. the theme switch) keeps
@@ -4144,7 +4171,7 @@ function renderInterviewEdit() {
     const base = existing || { firm: "", role: "mna", stage: "technical", format: "video", date: view.date || "", time: "", minutes: 30, notes: "", link: "", outcome: "" };
     ivDraft = { for: draftFor, ...JSON.parse(JSON.stringify(base)), focus: { ...(existing ? existing.focus : ivDefaultFocus(base.role, base.stage)) }, edited: !!existing, note: "" };
   }
-  const f = ivDraft, past = f.date && ivDaysLeft(f) < 0;
+  const f = ivDraft, past = f.date && ivDaysLeft(f) <= 0; // from the interview day on: "How it went" can be filled in
   const opts = (list, cur) => list.map(([v, l]) => `<option value="${v}"${v === cur ? " selected" : ""}>${esc(l)}</option>`).join("");
   const roleGroups = [...new Set(IV_ROLES.map(r => r[2]))].map(g => `<optgroup label="${esc(g)}">${opts(IV_ROLES.filter(r => r[2] === g), f.role)}</optgroup>`).join("");
   meta.innerHTML = `<button class="link" id="backLink" type="button">Cancel</button>`;
