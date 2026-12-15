@@ -1382,7 +1382,6 @@ a.btn { text-decoration: none; color: var(--ink); }
 .wl h1:focus { outline: none; }
 .wl-lead { font-size: 17px; line-height: 1.55; color: var(--muted); margin-top: 16px; max-width: 34em; }
 .wl-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 24px; }
-.wl-cta .link { font-size: 14px; }
 .wl-facts { list-style: none; margin: 28px 0 0; padding: 18px 0 0; border-top: 1px solid var(--rule); display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 8px 28px; font-size: 13px; color: var(--muted); }
 .wl-facts b { display: block; font-size: 22px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
 .wl-shot { display: flex; flex-direction: column; gap: 14px; padding: 20px; border-radius: 10px; background: var(--tray); border: 1px solid var(--rule); }

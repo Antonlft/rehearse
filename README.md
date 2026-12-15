@@ -32,6 +32,8 @@ Every push to `main` runs `.github/workflows/pages.yml`:
 1. **validate**: runs the question, calculator, widget and sprint checks above.
 2. **deploy**: replaces `?v=dev` on every script and stylesheet link in `site/index.html` with the commit ID, then publishes the `site/` folder to GitHub Pages.
 
+Two direct links: `https://antonlft.github.io/rehearse/?try` opens a sample round (5 multiple-choice questions, one from each of 5 reviewed topics, no clock, an explanation after each answer), the link to share; `?page=formulas` opens the formula sheet.
+
 The version stamp makes browsers fetch matching files after each deploy. Any new `<script>` or stylesheet tag in `index.html` must end in `?v=dev`. GitHub Pages lets browsers cache the page itself for up to 10 minutes, so a hard refresh (Cmd + Shift + R) may be needed right after a deploy.
 
 ## Project layout

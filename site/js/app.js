@@ -46,10 +46,13 @@ const DUE = "due", DUE_MAX = 20;
 // "Interview plan": today's session for one interview (startPlan), its own attempts / history / totals entry. Its answers
 // count like any fresh round.
 const PLAN = "plan";
+// A sample round: 5 questions from reviewed topics, opened by the "?try" link (the one to share) or the welcome page.
+const TRY = "try", TRY_N = 5;
 const modeInfo = mode => mode === "mixed" ? { title: "Full test", sub: "Finance & accounting", n: 20 }
   : mode === RETRY ? { title: "Mistakes practice", sub: "Questions you got wrong or skipped", n: 0 }
   : mode === DUE ? { title: "Due for review", sub: "Questions due for review", n: DUE_MAX }
   : mode === PLAN ? { title: "Interview plan", sub: "Today's session", n: 0 }
+  : mode === TRY ? { title: "Sample round", sub: `${TRY_N} questions from reviewed topics`, n: TRY_N }
   : { title: catById(mode).name, sub: "Topic practice", n: 10 };
 
 const store = {
@@ -239,6 +242,9 @@ try {
     history.replaceState(null, "", location.pathname);
   }
 } catch {}
+// "?try" opens a sample round straight away (the link to share), then tidies the address the same way.
+let tryLink = false;
+try { if (new URLSearchParams(location.search).has("try")) { tryLink = true; history.replaceState(null, "", location.pathname); } } catch {}
 let reviewFilter = "all";
 // Results page: each question is folded to its first lines; these are the ones opened (by question index), for the
 // round shown (openFor = its "at"), so filters, a lesson and Back keep them open.
@@ -639,7 +645,7 @@ const minutesLabel = n => `${n}${db.newFormats ? "+" : ""} minutes`;
 
 function beginAttempt(mode, items, sub, learning = false, calc = false) {
   db.attempts[mode] = { mode, sub, items, answers: Array(items.length).fill(null), marked: Array(items.length).fill(false),
-    cur: 0, start: Date.now(), deadline: Date.now() + (learning ? LEARNING_MS : roundMinutes(items) * 60000), ...(learning ? { learning: true } : {}), ...(calc ? { calc: true } : {}), ...(db.askConfidence ? { askConf: true } : {}) };
+    cur: 0, start: Date.now(), deadline: Date.now() + (learning ? LEARNING_MS : roundMinutes(items) * 60000), ...(learning ? { learning: true } : {}), ...(calc ? { calc: true } : {}), ...(db.askConfidence && mode !== TRY ? { askConf: true } : {}) }; // the sample round skips "How sure are you?"
   persist();
   reviewFilter = "all";
   go({ name: "quiz", mode });
@@ -670,8 +676,21 @@ function startDue() {
 const isReviewed = id => (Lessons.all[id] || {}).status === "reviewed";
 const BETA_TIP = "Beta: this topic's questions and lesson are still being checked";
 const betaPill = (id, tip = true) => isReviewed(id) ? "" : `<span class="pill beta-pill"${tip ? ` data-tip="${BETA_TIP}"` : ""}>Beta</span>`;
+// The sample round's questions: one multiple-choice question from each of 5 reviewed topics picked at random, basic or
+// intermediate and not seen yet where possible. It runs in Learning mode (no clock, the explanation after each answer).
+function tryItems() {
+  const cats = shuffle(CATEGORIES.map(c => c.id).filter(id => isReviewed(id) && written(id).length)).slice(0, TRY_N);
+  return cats.map(cat => {
+    const w = written(cat), easy = w.filter(q => (q.lv || 2) <= 2), seen = (db.seen[cat] ||= []);
+    const fresh = easy.filter(q => !seen.includes(q.id)), q = shuffle(fresh.length ? fresh : easy.length ? easy : w)[0];
+    if (!seen.includes(q.id)) seen.push(q.id);
+    return materialize(q, cat);
+  });
+}
+
 function startRound(mode) {
   if (mode === DUE) return startDue();
+  if (mode === TRY) return beginAttempt(TRY, tryItems(), modeInfo(TRY).sub, true, false);
   if (mode === PLAN) { const iv = ivUpcoming()[0]; return iv ? startPlan(iv.id) : undefined; }
   const cats = mode === "mixed" ? selectedCats() : [mode], learning = learningFor(mode);
   const sub = (mode === "mixed" ? `${groupLabel(cats)} · ${selectionLabel(cats)}` : "Topic practice") + (learning ? " · Learning mode" : "");
@@ -1601,7 +1620,7 @@ function levelNext(cat, L) {
     : k ? `${k} more right answer${k > 1 ? "s" : ""} in a row to reach ${MAP_LEVELS[L.lvl + 1]}.` : `Keep practising to reach ${MAP_LEVELS[L.lvl + 1]}.`;
 }
 const CT_ROUNDS = 15; // rounds shown on the trend chart
-const roundKind = m => m === "mixed" ? "Full test" : m === DUE ? "Review" : m === PLAN ? "Interview plan" : "Topic practice";
+const roundKind = m => m === "mixed" ? "Full test" : m === DUE ? "Review" : m === PLAN ? "Interview plan" : m === TRY ? "Sample round" : "Topic practice";
 function renderCategory() {
   const c = catById(view.cat), back = view.back || { name: "home" };
   if (!c) { go({ name: "home" }, "replace"); return; }
@@ -2416,7 +2435,7 @@ function stripAgain(at) {
 
 function askSubmit() {
   const at = db.attempts[view.mode];
-  if (at.learning) { const first = at.items.length; if (queueAgain(at)) return move(first); }
+  if (at.learning && at.mode !== TRY) { const first = at.items.length; if (queueAgain(at)) return move(first); } // the sample round stays at 5
   const blank = at.answers.filter(a => isBlank(a)).length, flagged = at.marked.filter(Boolean).length;
   const bits = [];
   if (blank) bits.push(`${blank} unanswered question${blank > 1 ? "s" : ""}`);
@@ -4838,6 +4857,8 @@ function resultButtons(mode, missed) {
   const btn = (id, label, main) => `<button class="btn ${main ? "primary " : ""}lg" id="${id}" type="button">${label}</button>`;
   const again = mode === "mixed" ? "New full test" : "New round", out = [];
   const dueN = mode === DUE ? Math.min(dueQuestions().length, DUE_MAX) : 0;
+  // A sample round leads on to the site itself, with another 5 questions beside it.
+  if (mode === TRY) return [btn("homeBtn", "Start practising", true), btn("againBtn", `Another ${TRY_N} questions`, false)].join("\n        ");
   if (mode === PLAN) { if (view.result.ivId && ivById(view.result.ivId)) out.push(btn("planBtn", "Back to your plan", true)); }
   else if (mode === DUE) { if (dueN) out.push(btn("againBtn", `Start another review · ${dueN}`, true)); }
   if (missed) out.push(btn("retryBtn", `Mistakes practice · ${missed}`, !out.length));
@@ -5212,7 +5233,7 @@ function renderWelcome() {
           <p class="wl-kicker">Interview practice · IBD &amp; PE</p>
           <h1 tabindex="-1">Prepare for investment banking and private equity interviews</h1>
           <p class="wl-lead">Technical questions, short lessons and timed tests, with a specialism in real estate and hospitality. Free, with no account.</p>
-          <div class="wl-cta"><button class="btn primary lg" type="button" data-wl-start>Start practising</button><button class="link" type="button" data-wl-how>See how it works</button></div>
+          <div class="wl-cta"><button class="btn primary lg" type="button" data-wl-start>Start practising</button><button class="btn lg" type="button" data-wl-try>Try ${TRY_N} questions</button></div>
           <ul class="wl-facts">
             <li><b>${CATEGORIES.length}</b> topics</li>
             <li><b>${totalWritten()}</b> written questions</li>
@@ -5265,13 +5286,14 @@ function renderWelcome() {
       </section>
     </div>`;
   app.querySelectorAll("[data-wl-start]").forEach(b => b.onclick = () => go({ name: "home" }, "replace"));
-  app.querySelector("[data-wl-how]").onclick = () => document.getElementById("wlHow").scrollIntoView({ behavior: "smooth", block: "start" });
+  app.querySelector("[data-wl-try]").onclick = () => { go({ name: "home" }, "replace"); startRound(TRY); };
 }
 
 CalcUI.onClose(() => document.getElementById("calcBtn")?.setAttribute("aria-expanded", "false"));
-if (view.name === "home" && shouldWelcome()) view = { name: "welcome" }; // first visit: what Rehearse is
+if (view.name === "home" && shouldWelcome() && !tryLink) view = { name: "welcome" }; // first visit: what Rehearse is
 navInit();
 render();
+if (tryLink) startRound(TRY); // the "?try" link: home underneath, so Back from the round lands there
 // Offline support (sw.js): saves a copy of the site on this device once the page has loaded. Only on https or the
 // local preview, where browsers allow it.
 if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
