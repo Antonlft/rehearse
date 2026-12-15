@@ -666,6 +666,10 @@ function startDue() {
   beginAttempt(DUE, due.map(d => d.make()), `${due.length} question${due.length > 1 ? "s" : ""} due for review, most overdue first`, false, calcFor(DUE));
 }
 
+// A topic is in beta until its lesson and questions have been reviewed (the lesson's "reviewed" status marks both).
+const isReviewed = id => (Lessons.all[id] || {}).status === "reviewed";
+const BETA_TIP = "Beta: this topic's questions and lesson are still being checked";
+const betaPill = (id, tip = true) => isReviewed(id) ? "" : `<span class="pill beta-pill"${tip ? ` data-tip="${BETA_TIP}"` : ""}>Beta</span>`;
 function startRound(mode) {
   if (mode === DUE) return startDue();
   if (mode === PLAN) { const iv = ivUpcoming()[0]; return iv ? startPlan(iv.id) : undefined; }
@@ -1158,7 +1162,7 @@ function lessonLine(c) {
 function topicRow(c, L) {
   const l = Lessons.all[c.id] || {}, news = lessonNews(l), detail = levelDetail(L);
   return `<button type="button" class="tp-row" data-cat-page="${c.id}">
-      <span class="tp-main"><span class="tp-name">${esc(c.name)}${news.length ? newPill(news.join(" and ").replace(/^./, s => s.toUpperCase())) : ""}</span>${lessonLine(c)}</span>
+      <span class="tp-main"><span class="tp-name">${esc(c.name)}${betaPill(c.id, false)}${news.length ? newPill(news.join(" and ").replace(/^./, s => s.toUpperCase())) : ""}</span>${lessonLine(c)}</span>
       <span class="tp-level">${levelBadge(L.lvl)}${detail ? `<span class="muted">${esc(detail)}</span>` : ""}</span>
       <span class="tp-go" aria-hidden="true">›</span>
     </button>`;
@@ -1176,7 +1180,8 @@ function renderTopicsTab() {
         <div class="lib-ghead"><h2>${esc(g.name)}</h2><span>${cats.length} topic${cats.length > 1 ? "s" : ""}${tried ? ` · ${tried} practised` : ""}</span></div>
         <div class="tp-rows">${cats.map(c => topicRow(c, lv[c.id])).join("")}</div>
       </section>`; }).join("")}
-    <p class="tp-legend">Each level comes from your last ${LEVEL_WINDOW} answers in the topic: ${MAP_LEVELS.map((l, i) => `<span>${levelBadge(i)}${["", " &lt;10 answers", " &lt;60%", " 60%+", " 80%+"][i]}</span>`).join("")}</p>`;
+    <p class="tp-legend">Each level comes from your last ${LEVEL_WINDOW} answers in the topic: ${MAP_LEVELS.map((l, i) => `<span>${levelBadge(i)}${["", " &lt;10 answers", " &lt;60%", " 60%+", " 80%+"][i]}</span>`).join("")}</p>
+    ${CATEGORIES.some(c => !isReviewed(c.id)) ? `<p class="tp-legend"><span class="pill beta-pill">Beta</span> Questions and lesson still being checked</p>` : ""}`;
 }
 
 // What a topic page's "Practise" button will start, in words (changed in the settings panel).
@@ -1633,7 +1638,7 @@ function renderCategory() {
   meta.innerHTML = `<button class="link" id="backLink" type="button">Back</button>`;
   app.innerHTML = `
     <header class="lesson-head cat-head grp-${g.family}">
-      <p class="lh-kicker">${groupLink(g)}<span class="pm-badge lv-${L.lvl}">${MAP_LEVELS[L.lvl]}</span></p>
+      <p class="lh-kicker">${groupLink(g)}<span class="pm-badge lv-${L.lvl}">${MAP_LEVELS[L.lvl]}</span>${betaPill(c.id)}</p>
       <h1>${esc(c.name)}</h1>
       <p class="lh-desc">${esc(c.desc)}</p>
       <div class="lh-tools">${q ? actionButtons(c.id, "Practise", true) : ""}${hasLesson ? `<button class="btn" type="button" data-learn="${c.id}">Read the lesson</button>` : ""}</div>
@@ -4662,7 +4667,7 @@ function renderLesson() {
   const g = groupById(c.group), nFx = lessonFormulas(view.cat).reduce((t, b) => t + b.items.length, 0), nGl = lessonTerms(view.cat).size;
   app.innerHTML = `
     <header class="lesson-head grp-${g.family}">
-      <p class="lh-kicker">${groupLink(g)}${lessonStatusPill(l)}</p>
+      <p class="lh-kicker">${groupLink(g)}${l.status === "stub" ? lessonStatusPill(l) : betaPill(view.cat)}</p>
       <h1>${esc(c.name)}</h1>
       <p class="lh-desc">${esc(c.desc)}</p>
       ${secTitles(l).length ? `<div class="lh-prog" id="lhProg"></div>` : ""}

@@ -89,7 +89,7 @@ Each category has a lesson in `site/lessons/<category>.js`, reachable from "Lear
 
 ```js
 Lessons.add("val", {
-  status: "draft",            // "stub" (not written yet) → "draft" → "reviewed"
+  status: "draft",            // "stub" (not written yet) → "draft" → "reviewed"; until "reviewed", the topic shows a Beta label
   method: [                    // plain paragraphs, or labelled blocks { kind, title?, text, note? }
     { kind: "idea", text: "What it is, in a sentence or two." },
     { kind: "formula", text: "Value = NOI ÷ yield", note: "optional line under a formula" },

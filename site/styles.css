@@ -779,6 +779,9 @@ sup { font-size: 0.72em; line-height: 0; vertical-align: super; }
 .mb-lead { font-weight: 600; color: var(--ink); } /* a line's opening label, e.g. "Churn:" */
 /* "New" badge: small and solid in the text colour, so it stands out without borrowing a group or status colour. */
 .pill.new-pill { display: inline-block; margin-left: 8px; padding: 1px 7px; font-size: 9.5px; line-height: 1.5; vertical-align: 2px; background: var(--ink); color: var(--page); }
+/* "Beta": a topic whose questions and lesson are still being checked (its lesson isn't marked reviewed). */
+.pill.beta-pill { display: inline-block; margin-left: 8px; padding: 1px 7px; font-size: 9.5px; line-height: 1.5; vertical-align: 2px; background: var(--amber-bg); color: var(--amber); }
+.lh-kicker .beta-pill, .tp-legend .beta-pill { margin-left: 0; vertical-align: baseline; }
 .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 3px; font-size: 0.92em; line-height: 1.3; }
 .frac-n { padding: 0 4px 2px; border-bottom: 1.5px solid currentColor; }
 .frac-d { padding: 2px 4px 0; }
@@ -1152,6 +1155,7 @@ button.ivc-day:focus-visible { outline: 2px solid var(--navy); outline-offset: 1
 .pv-links .link { font-size: 13px; }
 .tp-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 20px 0 0; font-size: 12px; color: var(--muted); }
 .tp-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.tp-legend + .tp-legend { margin-top: 8px; gap: 8px; }
 .pm-dots i.tip-on { outline: 2px solid var(--ink); outline-offset: 1px; }
 @media (max-width: 760px) {
   .pv-row { grid-template-columns: minmax(0, 1fr); }
