@@ -117,7 +117,7 @@ Bank.add("acc", [
     x: ["The test is control, not the percentage of shares. 60% of the votes gives A power over B.", "That's A's own stake. The non-controlling interest is what outsiders own: 100% − 40% = 60% of B's profits and net assets.", "Consolidating a percentage of each line (proportional consolidation) isn't used for subsidiaries. A controlled company is consolidated in full."] },
   { id: "acc-30", lv: 3, trap: ["concept", "wrong-measure", "concept"], q: "A company's return on capital employed (ROCE: EBIT ÷ (book equity + net debt)) is 9%. When does financing more of its capital with debt raise its return on equity (ROE)?",
     o: ["When the interest rate on its debt is below 9%", "Whenever its interest is tax-deductible", "When the after-tax cost of its debt is below 9%", "It can't: ROE follows ROCE whatever the mix of debt and equity"],
-    why: "ROCE is before tax, so compare it with the interest rate before tax. Borrowing lifts ROE while each borrowed dollar earns more (9%) than it costs. Tax takes the same share of both, so it doesn't change the test: ROE = (1 − tax rate) × [ROCE + (ROCE − interest rate) × net debt ÷ equity].",
+    why: "ROCE is before tax, so compare it with the pre-tax interest rate. Borrowing lifts ROE while each borrowed dollar earns more (9%) than it costs. Tax takes the same share of both, so it doesn't change the test.",
     x: ["The tax deduction makes debt cheaper, but debt still has to cost less than the 9% the capital earns before tax.", "That sets an after-tax cost against a pre-tax return. At a 25% tax rate, debt at 11% costs 8.25% after tax, but it still costs 11% before tax against the 9% the capital earns, so ROE falls.", "Only with no debt. With debt, ROE moves by (ROCE − interest rate) × net debt ÷ equity, before tax is taken off."] },
   { id: "acc-31", lv: 3, trap: ["concept", "wrong-measure", "concept"], q: "A company borrows to buy back shares, and its return on equity (ROE) rises from 12% to 15%. Has it created value for its shareholders?",
     o: ["Not necessarily: more debt makes the shares riskier, so investors want more", "Yes: a higher ROE means each share earns more on its book value", "Yes, as long as ROE stays above the cost of the debt used to buy the shares", "No: borrowing to buy back shares destroys value, as debt adds risk"],
@@ -270,7 +270,7 @@ Bank.addFormat("acc", [
       "The cash is the same, but profit measures do change: the cost moves out of operating expenses.",
       "Amortisation of capitalised costs is charged below EBITDA, so it can't lower it.",
       "They are charged to profit, as amortisation over the asset's life, just below EBITDA."],
-    why: "Expensing puts the US$20m in operating costs, reducing EBITDA. Capitalising puts it on the balance sheet as an intangible asset and spreads it as amortisation over its life, below EBITDA. So EBITDA is US$20m higher, while cash is the same (the spending moves to investing cash flow). That's why analysts check capitalised costs when comparing companies' EBITDA." },
+    why: "Expensing puts the US$20m in operating costs, so EBITDA falls by US$20m. Capitalising records it as an intangible asset, amortised below EBITDA over its life. So EBITDA is US$20m higher, with cash unchanged (the spending moves to investing cash flow). That's why analysts check capitalised costs when comparing EBITDA." },
 
   { id: "acc-spot-01", lv: 2, type: "spot",
     q: "A company pays US$10m of interest, and its tax rate is 25%. A candidate walks the effect through the three statements. Which line contains the mistake?",
@@ -294,5 +294,5 @@ Bank.addFormat("acc", [
       "The tax saving is already in net income. The interest itself is cash going out, so cash falls.",
       "Paying less tax is real cash saved, so cash falls by US$7.5m, not US$10m.",
       "Paying interest doesn't repay any debt. Only repaying the principal reduces debt."],
-    why: "Interest is a real cash cost, unlike depreciation. Pre-tax profit falls by US$10m and tax by US$2.5m, so net income falls by US$7.5m. Nothing is added back, so cash falls by US$7.5m. On the balance sheet, cash (an asset) and retained earnings (equity) both fall by US$7.5m, so it balances. Under IFRS a company may show interest paid under financing rather than operating, but either way total cash falls by US$7.5m." }
+    why: "Interest is a real cash cost, unlike depreciation. Pre-tax profit falls by US$10m and tax by US$2.5m, so net income falls by US$7.5m. Nothing is added back, so cash falls by US$7.5m. On the balance sheet, cash and retained earnings both fall by US$7.5m, so it balances." }
 ]);

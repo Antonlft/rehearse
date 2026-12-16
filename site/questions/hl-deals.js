@@ -99,7 +99,7 @@ Bank.addFormat("hds", [
       "It's the other way round: a share deal needs more due diligence, because the buyer takes on the company's history and liabilities.",
       "The opposite: the buyer inherits the company's untaxed gain, which is why it usually asks for a price cut for it.",
       "The company keeps its existing tax position, so allowances don't restart at market value. That's one of the costs of a share deal."],
-    why: "In the UK, buying the property directly costs Stamp Duty Land Tax (SDLT) of about 5%, while buying the company's shares costs 0.5% stamp duty. On a US$100m hotel that saves about US$4.5m, so the buyer can pay somewhat more and still come out ahead. The catch is that it takes on the company's liabilities and untaxed gains, which due diligence and the price have to cover." },
+    why: "In the UK, buying the property costs Stamp Duty Land Tax of about 5%, while buying the company's shares costs 0.5% stamp duty. On a US$100m hotel that saves about US$4.5m, so the buyer can pay somewhat more and still gain. The catch: it inherits the company's liabilities and untaxed gains." },
 
   { id: "hds-why-02", lv: 2, type: "reason",
     q: "In a hotel joint venture, the operating partner puts in 10% of the equity and gets 30% of the profits above a 12% IRR hurdle. The project ends up returning a 9% IRR. What share of the profits does the operating partner get?",
@@ -117,7 +117,7 @@ Bank.addFormat("hds", [
       "The promote is earned only on profits above the hurdle. That's what makes it an incentive to outperform.",
       "Not here: both partners share profits in line with their equity until the hurdle is reached, and only then does the split change.",
       "Promotes can be paid from yearly income or on a sale, depending on the agreement. What matters here is that the 12% hurdle isn't reached."],
-    why: "A promote rewards the operating partner only for outperformance. Up to the hurdle (here a 12% IRR), both partners share in line with the equity they put in: 90% and 10%. Above it, the operating partner's share jumps, here to 30%. At a 9% IRR the hurdle is never reached, so the operating partner simply gets 10% of the profits, like any other investor." },
+    why: "A promote rewards the operating partner only for outperformance. Up to the 12% IRR hurdle, profits are shared in line with the equity put in: 90% and 10%. Above it, the operating partner's share jumps to 30%. At a 9% IRR the hurdle isn't reached, so it gets 10%." },
 
   { id: "hds-spot-01", lv: 2, type: "spot",
     q: "A hotel owner-operator with EBITDAR of US$12m plans a sale-and-leaseback. The buyer wants rent cover of at least 2.0x and prices the deal at a 6% yield. Sale costs are 2% of the price. A candidate works out the net proceeds. Which line contains the mistake?",
@@ -141,7 +141,7 @@ Bank.addFormat("hds", [
       "A rent twice the size of EBITDAR can't be paid at any yield: the operator would run out of cash. The rent itself has to come down.",
       "The investor buys the property and is paid rent. The yield applies to that rent, not to the operator's profit.",
       "Rent cover is EBITDAR (profit before rent) ÷ rent. Using profit after rent is a different, stricter test."],
-    why: "In a sale-and-leaseback, the price depends on the rent: price = rent ÷ yield. The rent is capped by what the operator can afford, measured by rent cover = EBITDAR ÷ rent. A 2.0x cover allows a rent of US$12m ÷ 2.0 = US$6m, so the price is US$6m ÷ 6% = US$100m, and net proceeds after 2% costs are US$98m. Setting the rent too high raises the price on paper but leaves an operator that can't pay it." },
+    why: "Rent cover = EBITDAR ÷ rent, so a 2.0x cover caps the rent at US$12m ÷ 2.0 = US$6m, not US$12m × 2.0. The price is then US$6m ÷ 6% = US$100m, and net proceeds after 2% costs are US$98m." },
 
   { id: "hds-grid-01", lv: 1, type: "grid",
     q: "For a UK hotel sale, does each statement describe an asset deal (buying the property) or a share deal (buying the company that owns it)?",

@@ -93,7 +93,7 @@ Bank.addFormat("fig", [
     why: "CET1 is equity; AT1 and Tier 2 are bonds built to absorb losses, AT1 while the bank is still going and Tier 2 once it's failing. Everything else is funding." },
   { id: "fig-ord-01", lv: 2, type: "order", q: "Under EU bail-in rules, who absorbs a failing bank's losses? Put them in order, first to last.",
     answer: ["Ordinary shareholders (CET1)", "AT1 bondholders", "Tier 2 bondholders", "Senior non-preferred bondholders", "Senior preferred bondholders", "Insured deposits (protected)"],
-    why: "Losses run up the capital structure from the bottom: equity first, then the most junior bonds, then senior debt. Insured deposits (up to €100,000 in the EU) are protected. In Switzerland in 2023, Credit Suisse's AT1 bonds were written off while shareholders still received something, because of the bonds' own terms and Swiss law, not the usual order." },
+    why: "Losses run up the capital structure from the bottom: equity first, then the most junior bonds, then senior debt. Insured deposits (up to €100,000 in the EU) are protected." },
   // Walk-through cards: answer out loud, then grade yourself against the model answer.
   { id: "fig-walk-01", lv: 2, type: "walk", q: "How would you value a bank?",
     points: [
@@ -149,7 +149,7 @@ Bank.addFormat("fig", [
       "That's only the underwriting result. Profit also includes investment income.",
       "Non-life claims, especially liability claims, can take years to settle, so the money held is large.",
       "The combined ratio includes claims: it's (claims + expenses) ÷ premiums."],
-    why: "The combined ratio = (claims + expenses) ÷ earned premiums. At 102%, underwriting loses 2% of premiums. But insurers collect premiums before paying claims and invest that money (the float) in the meantime. If the float earns, say, 4% of premiums a year, the insurer makes a profit overall. That's why low interest rates squeeze insurers that underwrite at a loss." },
+    why: "Combined ratio = (claims + expenses) ÷ earned premiums, so at 102% underwriting loses 2% of premiums. But insurers hold premiums before paying claims and invest them (the float). If that earns, say, 4% of premiums, the insurer still makes a profit overall." },
 
   { id: "fig-spot-01", lv: 2, type: "spot",
     q: "A bank has CET1 capital of US$12bn, total assets of US$300bn and risk-weighted assets of US$100bn. Its minimum CET1 requirement is 10%. A candidate checks its capital position. Which line contains the mistake?",
@@ -173,5 +173,5 @@ Bank.addFormat("fig", [
       "CET1 is part of equity, so that ratio tells you nothing. Regulators compare capital with risk-weighted assets.",
       "That's a different test, the leverage ratio, which uses Tier 1 capital. The CET1 requirement is measured against risk-weighted assets.",
       "Risk-weighted assets are a risk-adjusted version of the assets, not something extra to add."],
-    why: "The CET1 ratio = CET1 capital ÷ risk-weighted assets (RWAs). RWAs weight each asset by its risk, so safe assets such as government bonds count for little. Here 12 ÷ 100 = 12%, so the bank holds 2 points (US$2bn) more than its 10% requirement. Dividing by total assets gives a much lower-looking 4%, which is closer to a leverage ratio." }
+    why: "CET1 ratio = CET1 capital ÷ risk-weighted assets, which count safe assets such as government bonds for little. Here 12 ÷ 100 = 12%, 2 points (US$2bn) above the 10% requirement. Dividing by total assets gives 4%, which is closer to a leverage ratio." }
 ]);

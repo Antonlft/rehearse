@@ -163,7 +163,7 @@ Bank.addFormat("cm", [
       "It does: issuing shares below the market price pulls the share price down for everyone.",
       "The new money adds value, but it's matched by the new shares. The discount itself is a transfer to whoever holds the rights.",
       "A right sells for roughly the share price after the issue minus the issue price, not the full share price. Selling it only makes up for the fall in your shares."],
-    why: "Say the shares trade at US$10 and one new share is offered for every share held at US$7. Afterwards the price settles near US$8.50 (the average of US$10 and US$7), so each existing share loses about US$1.50. Each right is worth about the same, US$8.50 − US$7 = US$1.50. Selling the rights, or using them, makes up for the fall; doing nothing leaves you with the loss." },
+    why: "Say the shares trade at US$10 and one new share is offered for each one held, at US$7. The price settles near US$8.50, so each share loses about US$1.50, and each right is worth about the same (US$8.50 − US$7). Selling the rights makes up for the fall; doing nothing leaves you with the loss." },
 
   { id: "cm-why-02", lv: 2, type: "reason",
     q: "A company's share price has risen far above the conversion price of its convertible bond. How does the convertible's price now behave?",
@@ -180,7 +180,7 @@ Bank.addFormat("cm", [
       "Holders won't take par when converting is worth much more, so par stops mattering.",
       "The coupon matters little now: most of the bond's value comes from the shares it can be swapped for.",
       "Convertibles pay cash coupons; shares only come on conversion. The bond follows the shares because conversion has become very likely."],
-    why: "A convertible is a bond plus an option to swap it for shares. When the share price is far above the conversion price, the option is deep in the money: the bond is worth roughly what you'd get by converting, so it rises and falls with the shares. When the shares are far below, the option is nearly worthless and the bond trades like ordinary debt." },
+    why: "A convertible is a bond plus an option to swap it for shares. Far above the conversion price, the option is deep in the money: the bond is worth about what converting gives, so it moves with the shares. Far below, the option is nearly worthless and the bond trades like ordinary debt." },
 
   { id: "cm-spot-01", lv: 1, type: "spot",
     q: "A company has 100m shares trading at US$10. It raises money through a 1-for-4 rights issue at US$8. A candidate works out the theoretical ex-rights price (TERP). Which line contains the mistake?",
@@ -206,7 +206,7 @@ Bank.addFormat("cm", [
       "A simple average only works for a 1-for-1 issue. Weight the prices by the number of shares: four at US$10 and one at US$8.",
       "The new shares bring US$200m of cash into the company, so it has to be counted.",
       "The new shares bring in US$8 each, not US$10: the company receives US$200m, so the total is US$1,200m."],
-    why: "After a rights issue, the company is worth its old value plus the cash raised, spread over the old and new shares: TERP = (US$1,000m + US$200m) ÷ 125m = US$9.60. Another way: (4 × US$10 + 1 × US$8) ÷ 5 = US$9.60. The share price falls from US$10 to about US$9.60, and each right is worth about US$1.60 (US$9.60 − US$8)." },
+    why: "After a rights issue, the company is worth its old value plus the cash raised, spread over the old and new shares: TERP = (US$1,000m + US$200m) ÷ 125m = US$9.60. Each right is worth about US$1.60 (US$9.60 − US$8)." },
 
   { id: "cm-ord-01", lv: 1, type: "order",
     q: "Put the steps of a typical syndicated bond issue in order.",

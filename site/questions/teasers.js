@@ -196,5 +196,5 @@ Bank.addFormat("bt", [
       "The fee is monthly, so × 12 is right. × 52 would treat it as a weekly fee.",
       "That changes an assumption, not a mistake: 15% of the whole population is already a fair estimate.",
       "Revenue is what members pay. Margin is a separate question about profit."],
-    why: "300,000 × US$600 = US$180m, not US$18m. A factor-of-10 slip is the most common error in market sizing, so work the zeros out loud: 3 × 6 = 18, then add the 5 + 2 = 7 zeros, giving 180,000,000. Then sense-check: US$180m over 2 million people is US$90 a person a year, which sounds plausible." }
+    why: "300,000 × US$600 = US$180m, not US$18m. Work the zeros out loud: 3 × 6 = 18, plus 5 + 2 = 7 zeros, gives 180,000,000. Then sense-check: US$180m over 2 million people is US$90 a person a year, which is plausible." }
 ]);

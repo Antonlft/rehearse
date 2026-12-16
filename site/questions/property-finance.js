@@ -74,7 +74,7 @@ Bank.add("pf", [
     x: ["That's interest cover. Debt yield leaves the rate out, which is the point.", "That's LTV. Debt yield doesn't use the valuation at all.", "That's the debt service coverage ratio. Debt yield is NOI ÷ loan, with no payments in it."] },
   { id: "pf-19", lv: 3, trap: ["concept", "wrong-measure", "concept"], q: "Property yields are around 4% and lending rates around 3%. A lender's tests are 60% LTV, 1.5x ICR and an 8% debt yield. Which test usually limits the loan?",
     o: ["The debt yield: it allows a loan of 12.5x NOI, against 15x under LTV", "LTV, as it's the main sizing test for a stabilised property", "ICR, as low interest rates make the cover test the tightest", "They match: the three tests allow the same loan when yields are low"],
-    why: "Per US$100 of value, NOI is US$4. LTV allows US$60. ICR allows interest of 4 ÷ 1.5 = US$2.67, a loan of about US$89 at 3%. Debt yield allows 4 ÷ 8% = US$50, the lowest. That's why lenders use debt yield: when valuation yields are low, LTV alone would let loans grow too large against income.",
+    why: "Per US$100 of value, NOI is US$4. LTV allows US$60. ICR allows interest of 4 ÷ 1.5 = US$2.67, a loan of about US$89 at 3%. Debt yield allows 4 ÷ 8% = US$50, the lowest. When yields are low, LTV alone would let loans grow too large against income.",
     x: ["LTV allows US$60 per US$100 of value, more than the debt yield's US$50, so it isn't the limit here.", "It's the reverse: low rates make cover easy to meet, allowing about US$89.", "They differ widely: US$60, about US$89 and US$50 per US$100 of value."] }
 ]);
 

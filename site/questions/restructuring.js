@@ -124,7 +124,7 @@ Bank.addFormat("rx", [
       "Senior lenders are covered in full (US$500m of value against US$300m of debt), so they're usually repaid or keep new debt, not equity.",
       "Shareholders rank last. They get nothing until creditors are paid in full, and here the bondholders recover only US$200m of US$400m.",
       "The size of a claim doesn't decide it; where the value runs out does. A larger claim that was fully covered still wouldn't get the equity."],
-    why: "Line the claims up against the value. US$500m covers the US$300m of senior loans in full, leaving US$200m for US$400m of bonds: a 50% recovery, with nothing left for shareholders. The class where the value runs out (the fulcrum security) usually swaps its claim for most of the new equity, because its recovery depends on how the business does next." },
+    why: "Line the claims up against the value. US$500m repays the US$300m of senior loans in full, leaving US$200m for US$400m of bonds: a 50% recovery, and nothing for shareholders. The class where the value runs out (the fulcrum security) usually swaps its claim for most of the new equity." },
 
   { id: "rx-why-02", lv: 2, type: "reason",
     q: "A stressed company's bonds trade at 40% of face value. It uses cash to buy back US$100m (face value) of them in the market. What happens to its net debt?",
@@ -142,7 +142,7 @@ Bank.addFormat("rx", [
       "Debt does fall by US$100m, but the US$40m of cash spent pushes net debt back up by that much.",
       "The whole US$100m of bonds is cancelled. The US$40m is only what it costs.",
       "Nobody forgives anything: holders simply sell at the market price. The US$60m is a gain because the bonds trade below face value."],
-    why: "Buying back debt below face value is a classic tool for a stressed company with spare cash. Here US$40m of cash (40% of US$100m) cancels US$100m of bonds, so debt falls by US$100m and cash by US$40m: net debt falls by US$60m, and the company books a gain of about US$60m. The catch is that it uses cash a stressed company may need, and the remaining lenders may object." },
+    why: "US$40m of cash (40% of US$100m) cancels US$100m of bonds, so debt falls by US$100m and cash by US$40m: net debt falls by US$60m, and the company books a gain of about US$60m. The catch is that it spends cash a stressed company may need." },
 
   { id: "rx-spot-01", lv: 2, type: "spot",
     q: "A company is restructured at an enterprise value of US$900m. It has a US$150m super-senior revolving credit facility, US$500m of first-lien term loans and US$400m of senior unsecured bonds. A candidate works out each class's recovery. Which line contains the mistake?",
@@ -168,7 +168,7 @@ Bank.addFormat("rx", [
       "A super-senior revolver ranks first and is repaid in full. It doesn't share the value pro rata with the others.",
       "Shareholders get nothing until creditors are paid in full; any gift to them needs the creditors' agreement. And the term loans still rank ahead of the bonds.",
       "'Senior' in the bonds' name only means they rank ahead of subordinated debt. They're unsecured, so they come after the revolver and the first-lien loans."],
-    why: "Recoveries follow priority. The super-senior revolver takes the first US$150m. The first-lien term loans are secured, so they rank ahead of the unsecured bonds and take the next US$500m in full. That leaves US$250m for US$400m of bonds, a 63% recovery, which makes the bonds the fulcrum: the class most likely to end up owning the company." },
+    why: "Recoveries follow priority. The super-senior revolver takes the first US$150m, and the secured first-lien loans the next US$500m in full. That leaves US$250m for US$400m of bonds, a 63% recovery, which makes the bonds the fulcrum: the class most likely to end up owning the company." },
 
   { id: "rx-grid-01", lv: 1, type: "grid",
     q: "Is each tool a deal done by agreement, out of court, or a formal court or insolvency process?",
@@ -214,5 +214,5 @@ Bank.addFormat("rx", [
       "That's only the second condition. Both must hold, and the first fails here: 8% is less than the 10% they'd get in the administration.",
       "75% is the test within a class, but Part 26A lets the court bind a class that falls short if both cram-down conditions hold. Here the first one doesn't.",
       "Something isn't enough: the class must get at least what it would in the relevant alternative, 10% here."],
-    why: "A restructuring plan (Part 26A) can bind a class that votes against it only if two conditions hold. First, no one in that class is worse off than in the relevant alternative, what would most likely happen without the plan: here the noteholders would get 8% against 10% in an administration, so this one fails. Second, a class that would be paid in that alternative voted for the plan, which the senior lenders' 92% vote meets. Both are needed, so the court can't bind the noteholders; the company would have to improve their terms." }
+    why: "A plan can bind a class that votes against it only if (1) its members are no worse off than in the most likely alternative, and (2) a class that would be paid in that alternative voted for it. The senior lenders' vote meets (2), but the noteholders get 8% against 10% in administration, so (1) fails and the court can't bind them." }
 ]);

@@ -109,7 +109,7 @@ Bank.addFormat("liv", [
       "Lower income lowers value through the income itself; the yield reflects risk, which has gone down.",
       "The yield is about how secure the income is, and a university commitment makes it more secure.",
       "Only the 200 nominated beds are secured. The other 400 still carry letting risk. The yield falls because part of the income is safer, not because the whole scheme is full."],
-    why: "A valuation yield reflects risk. Directly let beds have to be re-let every year, while nominated beds are paid for by the university for the length of the agreement. Moving a third of the beds to a 10-year nomination makes the income more secure, so investors accept a lower yield, which can more than offset the slightly lower rent." },
+    why: "A valuation yield reflects risk. Directly let beds must be re-let every year; nominated beds are paid for by the university for 10 years. Moving a third of the beds to that agreement makes the income more secure, so investors accept a lower yield, which can more than offset the slightly lower rent." },
 
   { id: "liv-why-02", lv: 2, type: "reason",
     q: "A build-to-rent (BTR) block and a co-living scheme collect the same gross rent. Which usually produces more net operating income (NOI)?",
@@ -126,7 +126,7 @@ Bank.addFormat("liv", [
       "Shorter stays mean more turnover, so more empty periods and re-letting costs, not fewer.",
       "The services included in co-living rent make its costs a much bigger share of the rent.",
       "BTR landlords still pay for management, repairs, insurance and empty flats. They just don't pay their tenants' bills."],
-    why: "NOI is gross rent less the landlord's operating costs. In BTR, tenants usually pay their own utilities and council tax, so the landlord loses around 20–25% of the rent to costs. Co-living rent usually includes utilities, wifi, cleaning and community staff, and shorter stays mean more re-letting, so costs often take 35–45%. With the same gross rent, BTR keeps more." },
+    why: "NOI is gross rent less the landlord's costs. In BTR, tenants usually pay their own utilities and council tax, so costs take about 20–25% of rent. Co-living rent includes utilities, wifi, cleaning and staff, and short stays mean more re-letting, so costs often take 35–45%. Same rent, so BTR keeps more." },
 
   { id: "liv-spot-01", lv: 1, type: "spot",
     q: "A 500-bed PBSA scheme charges US$200 per bed per week on 51-week tenancies and expects 98% occupancy. Operating costs are 30% of rent. A candidate values it at a 5% yield. Which line contains the mistake?",

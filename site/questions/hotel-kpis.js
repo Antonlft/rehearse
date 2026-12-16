@@ -113,7 +113,7 @@ Bank.addFormat("hk", [
       "Fixed costs are spread over the same number of available rooms in both hotels. What differs is the cost of the 50% extra rooms A has to clean and service.",
       "Revenue is the same, but A's costs are higher because it services more occupied rooms.",
       "Upmarket hotels often have lower margins, with more staff per room. The reason here is that B sells fewer rooms for the same revenue."],
-    why: "RevPAR is revenue per available room, so both hotels earn the same room revenue. But A sells 50% more room nights (90% against 60% occupancy) to get it, and each occupied room costs money: housekeeping, laundry, amenities and booking commissions. B earns the same revenue from fewer occupied rooms, so it usually keeps more of it as GOP. That's why growth that comes from a higher rate is worth more than growth from occupancy." },
+    why: "Both hotels earn the same room revenue, but A sells 50% more room nights to get it (90% against 60% occupancy), and each occupied room costs money: housekeeping, laundry, amenities and booking commissions. B earns the same from fewer occupied rooms, so it keeps more of it as GOP." },
 
   { id: "hk-spot-01", lv: 1, type: "spot",
     q: "A 200-room hotel open all year runs at 75% occupancy with an ADR of US$160. A candidate works out its yearly room revenue and its RevPAR. Which line contains the mistake?",

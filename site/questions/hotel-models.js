@@ -116,7 +116,7 @@ Bank.addFormat("hom", [
       "True, but that protects the owner in a weak year. In a strong year a fixed rent misses the upside.",
       "Incentive fees take a share of the extra profit, typically around 10–20%, not most of it.",
       "Fees usually rise in strong years: the base fee follows revenue and the incentive fee follows profit. The owner gains anyway because it keeps everything after fees."],
-    why: "Under a management contract, the owner keeps the hotel's profit after paying the operator's fees, so it takes both the upside and the downside. Under a fixed lease, the owner gets the same rent whatever happens, and the operator keeps any extra profit. In a strong year the management contract wins; in a weak year the lease does." },
+    why: "Under a management contract, the owner keeps the hotel's profit after the operator's fees, so it takes both the upside and the downside. Under a fixed lease, it gets the same rent whatever happens. In a strong year the management contract wins; in a weak year the lease does." },
 
   { id: "hom-why-02", lv: 2, type: "reason",
     q: "A management contract pays the operator an incentive fee of 10% of profit above an owner's priority of US$8m. This year the hotel's profit is US$7m. What incentive fee is paid?",
@@ -134,7 +134,7 @@ Bank.addFormat("hom", [
       "The owner's priority comes first. The 10% applies only to profit above it.",
       "There's no fee on a shortfall. Missing the priority simply means no incentive fee.",
       "Incentive fees are usually worked out and paid every year, out of that year's profit."],
-    why: "An owner's priority protects the owner: the operator earns its incentive fee only on profit above a set return to the owner. Here profit is US$7m against a US$8m priority, so there's nothing above it and no incentive fee. If profit were US$10m, the fee would be 10% × (US$10m − US$8m) = US$0.2m. The base fee, a share of revenue, is paid either way." },
+    why: "An owner's priority means the operator earns its incentive fee only on profit above a set return to the owner. Profit of US$7m is below the US$8m priority, so there's no incentive fee. At US$10m, it would be 10% × (US$10m − US$8m) = US$0.2m. The base fee is paid either way." },
 
   { id: "hom-spot-01", lv: 2, type: "spot",
     q: "A managed hotel has revenue of US$40m and GOP of US$14m. The operator charges a base fee of 3% of revenue and an incentive fee of 10% of GOP after the base fee. Fixed charges (insurance and property taxes) are US$2m, and the FF&E reserve is 4% of revenue. A candidate works out the owner's income. Which line contains the mistake?",
@@ -158,7 +158,7 @@ Bank.addFormat("hom", [
       "The owner funds the FF&E reserve: it's the owner's money, set aside to replace furniture and equipment.",
       "The reserve is normally a share of total revenue, because restaurants, bars and meeting rooms need replacing too.",
       "The fees are worked out on revenue and GOP. The reserve comes after them and doesn't change them."],
-    why: "The owner's income starts from GOP and takes off the operator's fees, the fixed charges and the FF&E reserve. The reserve is usually a share of total revenue (here 4% × US$40m = US$1.6m), not of GOP. So: US$14m − 1.2 − 1.28 − 2 − 1.6 = US$7.92m, which is the figure a valuer would capitalise." },
+    why: "The FF&E reserve is usually a share of total revenue (4% × US$40m = US$1.6m), not of GOP. Owner's income = GOP − fees − fixed charges − reserve = US$14m − 1.2 − 1.28 − 2 − 1.6 = US$7.92m." },
 
   { id: "hom-grid-02", lv: 1, type: "grid",
     q: "For a hotel owner, is each item usually money it pays out or money it receives?",

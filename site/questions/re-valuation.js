@@ -90,7 +90,7 @@ Bank.add("rev", [
     x: ["FFO is after interest too: it's earnings for shareholders, not a measure before financing.", "It's the reverse: FFO removes gains on sales.", "REITs do publish net income; it's just a poor measure of their recurring earnings."] },
   { id: "rev-23", lv: 2, trap: ["sign", "missed-step", "wrong-measure"], q: "How does adjusted FFO (AFFO) differ from FFO?",
     o: ["It also deducts recurring capex and leasing costs, and removes straight-line rent", "It adds recurring capex back to FFO, because capex builds up the properties", "It adds back gains on property sales, which FFO took out as non-recurring", "It's FFO before interest expense, so REITs with different levels of debt can be compared"],
-    why: "FFO still ignores what a landlord must keep spending to hold its income: maintenance capex, tenant improvements and leasing commissions. AFFO deducts them and removes straight-line rent (rent spread evenly over a lease in the accounts, which differs from the cash received), so it's closer to the cash available for dividends. There's no single official definition.",
+    why: "FFO ignores what a landlord must keep spending to hold its income: maintenance capex, tenant improvements and leasing commissions. AFFO deducts them and removes straight-line rent (an accounting smoothing that differs from the cash received), so it's closer to the cash available for dividends.",
     x: ["Recurring capex is a real cost, so it's deducted, not added.", "FFO has already taken sale gains out; AFFO doesn't put them back.", "Interest is a real cost to shareholders, so it stays deducted."] },
   { id: "rev-24", lv: 2, trap: ["concept", "wrong-measure", "inverted"], q: "A REIT's shares trade at US$45 and its FFO per share is US$3.00. What is its P/FFO, and how is it used?",
     o: ["15.0x, compared with peers the way P/E is used for other companies", "15.0x, which is the REIT's cap rate on its property portfolio", "6.7%, which is its dividend yield, compared with bond yields", "0.067x, its earnings multiple, compared with peers' P/E ratios"],
@@ -142,7 +142,7 @@ Bank.add("rev", [
     x: ["Price per key ignores earnings, so it's a cross-check, not the valuation.", "That divides the wrong way round: rooms per US$ million rather than US$ per room.", "That's a factor of 10 too small: 100,000,000 ÷ 250 = 400,000."] },
   { id: "rev-36", lv: 2, trap: ["concept", "concept", "concept"], q: "Compared with a managed hotel, how is a hotel let on a long fixed lease to a strong operator usually valued?",
     o: ["On its rent, at a lower cap rate, because the owner's income is bond-like", "On its EBITDA, at a higher cap rate, because the owner takes the trading risk", "On its RevPAR, which is the income the owner receives from the operator", "On price per key, because a leased hotel has no earnings of its own"],
-    why: "Under a lease, the operator pays the owner a fixed rent and keeps the trading profit and risk. The owner's income looks like an office's, so it's valued on rent at a lower cap rate. Under a management contract the owner keeps the trading profit and the risk, so it's valued on earnings at a higher cap rate.",
+    why: "Under a lease, the operator pays a fixed rent and keeps the trading profit and risk, so the owner's income looks like an office's: valued on rent at a lower cap rate. Under a management contract, the owner takes the trading risk, so it's valued on earnings at a higher cap rate.",
     x: ["That describes a managed hotel, where the owner keeps the trading profit and risk.", "RevPAR is a trading measure for the operator; under a lease the owner receives rent.", "A leased hotel's rent is its income; price per key is still only a cross-check."] },
   { id: "rev-37", lv: 3, trap: ["sign", "missed-step", "concept"], q: "An investor buys a property at a 5% yield. NOI grows 2% a year, and after 10 years it sells at a 5.5% exit yield. How does its unlevered IRR compare with 7%?",
     o: ["Below 7%, as the higher exit yield cuts the sale price", "Above 7%, as the investor earns a higher yield at exit", "About 7%, as income yield plus growth hasn't changed", "Above 7%, as a higher exit yield signals rising rents"],
@@ -150,7 +150,7 @@ Bank.add("rev", [
     x: ["The yield at exit is what the next buyer earns, not this investor. A higher one means a lower sale price.", "Yield plus growth gives 7% only when the exit yield equals the entry yield.", "Yields rise when buyers want more income for each dollar they pay, which lowers prices. Rising rents would show up in NOI growth instead."] },
   { id: "rev-38", lv: 3, trap: ["sign", "missed-step", "concept"], q: "A REIT's shares trade at a 10% premium to its NAV. It issues new shares at that price and spends the money on a building at its fair value. What happens to its NAV per share?",
     o: ["It rises, as each new share brings in more than the NAV behind it", "It falls, as the new shares dilute the existing shareholders", "It's unchanged, as the building is bought at its fair value", "It rises, provided the building's yield beats the REIT's cost of debt"],
-    why: "Say NAV is US$10 a share and the shares trade at US$11. Each new share brings in US$11, spent on property worth US$11, but the NAV per share before the deal is US$10: the extra US$1 is shared among all holders, so NAV per share rises. At a discount to NAV, the same move lowers it.",
+    why: "Say NAV is US$10 a share and the shares trade at US$11. Each new share brings in US$11 of property, US$1 more than the NAV per share, and that extra is shared among all holders, so NAV per share rises. Issuing at a discount does the reverse.",
     x: ["New shares dilute value only when they're sold below the NAV behind them. At a premium, the new holders pay more than they get.", "Buying at fair value keeps the building side neutral; the gain comes from selling shares above NAV.", "No debt is involved: the building is paid for with new shares, so NAV per share rises whatever its yield."] }
 ]);
 
@@ -207,7 +207,7 @@ Bank.addFormat("rev", [
       "That can add value when rents are rising, but a short lease to a weak tenant mainly adds the risk of an empty building.",
       "The yield reflects how secure the rent is, not just how big it is.",
       "Many long leases only have rent reviews every few years. The lower yield comes from how secure the income is."],
-    why: "A yield is the price of risk. Rent from a government tenant for 15 years is close to a bond, so investors accept a low yield, which means a high price. A 2-year lease to a start-up could leave the building empty soon, with letting costs and a rent-free period for the next tenant, so investors want a higher yield. Same rent, different value." },
+    why: "A yield is the price of risk. Fifteen years of government rent is close to a bond, so investors accept a low yield: a high price. A 2-year lease to a start-up could leave the building empty soon, with letting costs and a rent-free period, so investors want a higher yield." },
 
   { id: "rev-why-02", lv: 2, type: "reason",
     q: "In a 10-year property DCF, a valuer raises the exit yield from 5.0% to 5.5% and changes nothing else. What happens to today's value?",
@@ -224,7 +224,7 @@ Bank.addFormat("rev", [
       "For a buyer at a given price, a higher yield is a better return. But here the yield sets the price: the same income at a higher yield is worth less.",
       "Discounting shrinks the exit value, but it's still a large part of the total.",
       "The NOI in the DCF doesn't change. Only the yield used to price the property at exit does."],
-    why: "Exit value = year-11 NOI ÷ exit yield. Going from 5.0% to 5.5% cuts the exit value by about 9% (5.0 ÷ 5.5 = 0.91). Because the exit value is often around half of today's value even after discounting, today's value falls by a few per cent. That's why valuers usually have to justify their exit yield." },
+    why: "Exit value = year-11 NOI ÷ exit yield, so moving from 5.0% to 5.5% cuts it by about 9% (5.0 ÷ 5.5 = 0.91). The exit value is often around half of today's value even after discounting, so today's value falls by a few per cent." },
 
   { id: "rev-spot-01", lv: 1, type: "spot",
     q: "An office of 100,000 sq ft earns rent of US$4.0m a year, and the landlord pays US$0.5m of costs it can't recover from the tenant. Similar offices sell at a 6% net initial yield. A candidate values it. Which line contains the mistake?",

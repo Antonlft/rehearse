@@ -57,7 +57,7 @@ Bank.add("cf", [
     x: ["That's one year's saving. It recurs every year, so it has to be valued as a perpetuity.", "That's the debt after tax, not the tax saved on its interest.", "The saving is as safe as the interest itself, so it's discounted at the cost of debt, not the WACC."] },
   { id: "cf-15", lv: 1, trap: ["concept", "concept", "concept"], q: "Most of a company's costs are fixed. If its revenue rises 10%, what usually happens to its operating profit (EBIT)?",
     o: ["It rises by more than 10%, as fixed costs are spread over more sales", "It rises by exactly 10%, as costs and revenue move in proportion", "It rises by less than 10%, as fixed costs have to rise along with it", "It stays the same, as the extra revenue is used up by the fixed costs"],
-    why: "This is operating leverage: when most costs are fixed, most of each extra dollar of revenue becomes profit. Say revenue is US$100m, fixed costs US$60m and variable costs US$20m: EBIT is US$20m. With 10% more revenue, EBIT = 110 − 60 − 22 = US$28m, up 40%. It works in reverse too, which is why high fixed costs add risk.",
+    why: "This is operating leverage: when most costs are fixed, most of each extra dollar of revenue becomes profit. Say revenue is US$100m, fixed costs US$60m and variable costs US$20m: EBIT is US$20m. With 10% more revenue, EBIT = 110 − 60 − 22 = US$28m, up 40%.",
     x: ["That only holds if all costs are variable.", "Fixed costs don't rise with revenue in the short run; that's what fixed means.", "The fixed costs are already paid, so only the variable costs come out of the extra revenue."] },
   { id: "cf-16", lv: 2, trap: ["concept", "wrong-measure", "inverted"], q: "In the capital asset pricing model (CAPM), why does a share's cost of equity depend on its beta rather than on how volatile it is overall?",
     o: ["Company-specific risk can be diversified away, so investors aren't paid for it", "Overall volatility can't be measured for listed shares, so beta stands in for it", "Beta is overall volatility, adjusted for the size of the company that issued it", "Investors are paid for company-specific risk, which beta captures in full"],
@@ -112,7 +112,7 @@ Bank.addFormat("cf", [
       "EPS goes up, but the company is US$100m smaller, so the value of your stake doesn't change.",
       "Holders who don't sell gain too: each of their shares is now a slightly bigger slice of the company.",
       "Taxes often differ between the two in practice; the question ignores them. They're equal because the same cash leaves and each holder's value is unchanged."],
-    why: "Say a company is worth US$1,000m with 100m shares at US$10, and you own 1m shares. A US$100m dividend pays you US$1m and drops the price to US$9: US$10m in total. A US$100m buyback at US$10 cancels 10m shares; the company is worth US$900m over 90m shares, still US$10 each, so your 1m shares are worth US$10m. Same total. Taxes, signalling and flexibility are what really separate the two." },
+    why: "Say the company is worth US$1,000m, with 100m shares at US$10, and you own 1m. A dividend pays you US$1m and the price drops to US$9: US$10m in total. A buyback cancels 10m shares; US$900m over 90m shares is still US$10 each, so you hold US$10m. Same total." },
 
   { id: "cf-why-02", lv: 2, type: "reason",
     q: "Two companies run identical businesses. One has no debt; the other has debt worth as much as its equity. How do their equity betas compare?",
@@ -129,7 +129,7 @@ Bank.addFormat("cf", [
       "Growth isn't the issue here: the businesses are identical.",
       "That's true of the asset beta. The equity beta also reflects how much debt sits ahead of the shareholders.",
       "Size isn't the reason, and here the businesses are identical. Debt raises the equity beta because shareholders absorb all the swings in profit after a fixed interest bill."],
-    why: "Debt adds financial risk on top of business risk: interest is fixed, so any swing in profit lands entirely on shareholders. Ignoring taxes, equity beta = asset beta × (1 + debt ÷ equity). With debt equal to equity, the indebted company's equity beta is twice the debt-free one's. That's why you unlever peers' betas before comparing them." },
+    why: "Interest is fixed, so swings in profit land entirely on shareholders: debt adds financial risk to business risk. Ignoring taxes, equity beta = asset beta × (1 + debt ÷ equity). With debt equal to equity, the indebted company's equity beta is twice the other's. That's why you unlever peers' betas before comparing them." },
 
   { id: "cf-spot-01", lv: 2, type: "spot",
     q: "A company has equity worth US$600m and debt of US$400m. Its cost of equity is 10%, its pre-tax cost of debt 5% and its tax rate 25%. A candidate works out its WACC. Which line contains the mistake?",
@@ -155,7 +155,7 @@ Bank.addFormat("cf", [
       "Interest is tax-deductible, so the company's real cost of debt is lower than 5%.",
       "Tax makes debt cheaper, not dearer, because interest reduces the tax bill.",
       "Dividends aren't tax-deductible, so the cost of equity gets no tax adjustment."],
-    why: "Interest is tax-deductible, so the after-tax cost of debt is the pre-tax rate × (1 − tax rate): 5% × 0.75 = 3.75%. WACC = 60% × 10% + 40% × 3.75% = 6.0% + 1.5% = 7.5%. Multiplying by the tax rate instead of by one minus it keeps only the tax saving and throws away the cost." }
+    why: "Interest is tax-deductible, so the after-tax cost of debt = 5% × (1 − 25%) = 3.75%. WACC = 60% × 10% + 40% × 3.75% = 6.0% + 1.5% = 7.5%. Multiplying by the tax rate instead of by one minus it keeps only the tax saving." }
 ]);
 
 Bank.addFormat("cf", [
