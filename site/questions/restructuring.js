@@ -12,7 +12,7 @@ Bank.add("rx", [
     why: "DIP lenders get priority (and often priming liens) so the company can fund operations during the case.",
     x: ["Shareholder loans rank low and don't carry super-priority.", "Pre-filing debt is frozen by the automatic stay; DIP financing is new money.", "DIP loans are made after the filing, with the court's approval. A loan made before filing gets no special ranking, and may even be challenged."] },
   { id: "rx-04", lv: 1, q: "What is the main effect of a debt-for-equity swap?",
-    o: ["Creditors exchange their claims for shares, cutting the company's debt", "Shareholders lend new money so the company can repay its senior lenders", "The company issues new debt and uses it to buy back its own shares", "Debt maturities are extended for a fee, without any change in ownership"],
+    o: ["Creditors exchange their claims for shares, cutting the company's debt", "Shareholders lend new money so the company can repay its senior lenders", "The company issues new debt and uses it to buy back its own shares", "Debt maturities are extended for a fee, with no change in who owns it"],
     why: "Swapping debt for equity deleverages the balance sheet, usually diluting or wiping out existing shareholders.",
     x: ["Shareholder loans replace one debt with another; they don't remove debt.", "That's a leveraged recapitalisation, the opposite.", "That's an amend-and-extend."] },
   { id: "rx-05", lv: 2, q: "In an amend-and-extend (A&E) transaction, lenders typically:",
