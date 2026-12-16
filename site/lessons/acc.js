@@ -40,7 +40,29 @@ Lessons.add("acc", {
     {"kind": "read", "text": "ROCE above the interest rate: debt lifts ROE, because each borrowed dollar earns more than it costs.\nPositive EVA: the business earns more than its capital costs, so it creates value.\nNegative working capital: in a subscription business, customers pay upfront and fund growth."},
     {"kind": "example", "text": "ROCE is 10%, debt costs 6% before tax and the tax rate is 25%.\nLower debt: net debt is 0.5x equity, so ROE = 75% × (10% + 4% × 0.5) = 9.0%.\nHigher debt: net debt is 1.5x equity, so ROE = 75% × (10% + 4% × 1.5) = 12.0%."},
     {"kind": "watch", "text": "A higher ROE isn't proof of value creation. In the example, ROE rises from 9% to 12% only because there's more debt. Shareholders now carry more risk and require a higher return, so the shares aren't necessarily worth more."},
-    {"check": "acc-30"}
+    {"check": "acc-30"},
+
+    {"section": "Leases under IFRS 16", "added": "2026-12-16"},
+    {"kind": "idea", "text": "Under IFRS 16, a company that rents its shops or offices shows the leases on its balance sheet: a right-of-use asset and a lease liability."},
+    {"kind": "how", "text": "Rent no longer appears as an operating cost. It's replaced by depreciation of the asset and interest on the liability, both below EBITDA. So EBITDA rises, and net debt rises by the lease liability."},
+    {"kind": "read", "text": "Compare like with like. Under US GAAP, operating lease costs stay in operating costs, so EBITDA stays lower. Either put leases in both companies' net debt and use EBITDA before rent, or leave them out of both."},
+    {"kind": "example", "text": "A retailer pays US$10m of rent a year on leases worth US$80m. Under IFRS 16, EBITDA rises by US$10m and net debt by US$80m. The cash it pays doesn't change."},
+    {"check": "acc-11"},
+
+    {"section": "Goodwill", "added": "2026-12-16"},
+    {"kind": "idea", "text": "When a buyer pays more than the fair value of a target's net assets, the excess is recorded as goodwill: what it paid for the brand, the staff, the customers and the expected synergies."},
+    {"kind": "formula", "title": "Goodwill", "text": "Goodwill = price paid − fair value of the net assets acquired"},
+    {"kind": "how", "text": "Under IFRS, goodwill isn't amortised. It's tested for impairment at least once a year, and written down if the business is worth less than its book value."},
+    {"kind": "example", "text": "A buyer pays US$600m for a company whose net assets are worth US$450m at fair value: goodwill is US$150m.\nIf the business later disappoints and goodwill is written down by US$50m, net income falls by US$50m, but no cash leaves the company."},
+    {"kind": "watch", "text": "An impairment says the price paid was too high. It doesn't change future cash flows, so it says little about today's value."},
+    {"check": "acc-10"},
+
+    {"section": "Deferred revenue", "added": "2026-12-16"},
+    {"kind": "idea", "text": "When customers pay before the service is delivered, the cash arrives now but the revenue is earned later."},
+    {"kind": "how", "text": "The payment is recorded as deferred revenue, a liability: the company owes the service. Each month, part of it moves into revenue as the service is delivered."},
+    {"kind": "read", "text": "A growing subscription business collects cash ahead of revenue. Its working capital can be negative, which here is a strength, not a warning."},
+    {"kind": "example", "text": "A customer pays US$12,000 on 1 October for a year's subscription. At 31 December the company has earned US$3,000 of revenue, and US$9,000 sits as deferred revenue."},
+    {"check": "acc-35"}
   ],
   "example": {
     "question": "Depreciation rises by US$20 and the tax rate is 25%. What happens to net income, cash, PP&E and equity?",

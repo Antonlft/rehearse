@@ -59,7 +59,15 @@ Lessons.add("val", {
     {"kind": "how", "text": "Read the measures together: growth is worth more when part of it comes from existing customers (NRR above 100%) and when new customers pay back their CAC quickly.\nValuation: while EBITDA is small or negative, value is set with multiples of EV to ARR or to revenue, taken from peers with similar growth and retention, cross-checked with a long-horizon DCF."},
     {"kind": "example", "text": "A company starts the year with US$100m of ARR. Its customers add US$15m through upsells and cut US$3m, customers paying US$7m leave, and new customers add US$25m.\nNRR = (100 + 15 − 3 − 7) ÷ 100 = 105%. ARR ends at US$130m: 30% growth, of which 5 points came from existing customers.\nIt spent US$20m winning 400 customers, so CAC = US$50,000. Each pays US$5,000 a month at an 80% gross margin, so payback = 50,000 ÷ 4,000 = 12.5 months."},
     {"kind": "watch", "text": "Check what's inside ARR: one-off set-up fees, consulting and hardware don't recur and shouldn't be there.\nUnder IFRS 15, revenue is earned as the service is delivered, so a year paid upfront first sits as a contract liability (deferred revenue). In a growing company, bookings and billings run ahead of revenue.\nLifetime value rests on the churn assumption: losing 20% of revenue a year means customers last about five years, not ten."},
-    {"check": "val-52"}
+    {"check": "val-52"},
+
+    {"section": "Growth needs reinvestment", "added": "2026-12-16"},
+    {"kind": "idea", "text": "A company can't grow for free: to grow its profit, it has to reinvest part of it."},
+    {"kind": "formula", "title": "Reinvestment rate", "text": "Reinvestment rate = {{growth rate // return on new capital}}\nFree cash flow = after-tax operating profit × (1 − reinvestment rate)"},
+    {"kind": "read", "text": "The higher the return on new capital, the less needs reinvesting for the same growth, so more is left as cash. Growth adds value only when the return on new capital beats the cost of capital."},
+    {"kind": "example", "text": "Growth of 3% at a 12% return on new capital needs 3% ÷ 12% = 25% of after-tax operating profit reinvested. With US$100m of profit, free cash flow is US$75m."},
+    {"kind": "watch", "text": "A terminal value that assumes growth while capex only matches depreciation assumes growth for free, and overstates value."},
+    {"check": "val-67"}
   ],
   "example": {
     "question": "A business is worth US$1,500m (EV). It has debt of US$450m, cash of US$120m, non-controlling interests of US$70m, a stake in an associate worth US$30m and 100m diluted shares. What is it worth per share?",
