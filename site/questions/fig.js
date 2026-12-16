@@ -1,10 +1,10 @@
 Bank.add("fig", [
-  { id: "fig-01", lv: 2, q: "Why are banks usually valued on equity multiples such as P/E and P/TBV rather than EV/EBITDA?",
-    o: ["Deposits and borrowings are a bank's raw material, so interest is an operating cost", "Banks carry almost no debt, so enterprise value equals equity value anyway", "Accounting rules prohibit banks from reporting EBITDA in their published results", "Bank EBITDA is almost always negative, so the multiple can't be calculated"],
+  { id: "fig-01", lv: 2, q: "Why are banks usually valued on equity multiples such as P/E and price to tangible book value (P/TBV) rather than EV/EBITDA?",
+    o: ["Deposits and borrowings are a bank's raw material, so interest is an operating cost", "Banks carry almost no debt, so enterprise value equals equity value anyway", "Accounting rules prohibit banks from reporting EBITDA in their published results", "Bank EBITDA is usually negative, so the multiple can't be calculated"],
     why: "For a bank, funding is part of operations, not just financing. Splitting operating and financing cash flows breaks down, so you value the equity directly.",
     x: ["Banks are among the most leveraged businesses there are; that leverage is the business model.", "Nothing prohibits it; it simply isn't informative for a bank.", "Bank EBITDA isn't systematically negative. The problem is that interest is an operating cost."] },
   { id: "fig-02", lv: 2, trap: ["sign", null, null], q: "A bank trades at 1.5x tangible book value. What does this most likely imply?",
-    o: ["The market expects its return on tangible equity to stay above its cost of equity", "Its return on tangible equity is below its cost of equity, so it should shrink", "Its CET1 ratio is below the regulatory minimum, so it must raise new equity soon", "It booked unusually high loan-loss provisions this year, which flatter its book value"],
+    o: ["The market expects its return on tangible equity to stay above its cost of equity", "Its return on tangible equity is below its cost of equity, so it should shrink", "Its CET1 ratio is below the regulatory minimum, so it will need new equity soon", "It booked unusually high loan-loss provisions this year, which flatter its book value"],
     why: "Justified P/TBV ≈ (ROTE − g) ÷ (COE − g). A premium to tangible book signals returns above the cost of equity.",
     x: ["Returns below the cost of equity justify trading below tangible book, not above it.", "A capital shortfall means possible dilution, which pushes the valuation down.", "Higher provisions cut earnings and usually weigh on the multiple."] },
   { id: "fig-03", lv: 1, trap: ["wrong-measure", null, "wrong-measure"], q: "How is a bank's CET1 ratio calculated?",
@@ -27,7 +27,7 @@ Bank.add("fig", [
     o: ["Assets under management multiplied by the average fee rate", "Net interest income earned on the loans on its balance sheet", "Insurance premiums written on the products it sells to clients", "Trading gains on its own book, made by investing the firm's capital"],
     why: "Management fees are charged in basis points of AUM, so revenue moves with markets, net flows and fee rates.",
     x: ["Net interest income drives banks.", "Premiums are insurers' revenue.", "Proprietary trading isn't a core revenue source for traditional asset managers."] },
-  { id: "fig-08", lv: 2, q: "Which intrinsic valuation method is most commonly used for banks?",
+  { id: "fig-08", lv: 3, q: "Which intrinsic valuation method is most commonly used for banks?",
     o: ["A dividend discount model based on capital above a target CET1 ratio", "An unlevered DCF of free cash flow to the firm, discounted at the WACC", "EV/EBITDA against a peer group of banks of similar size and business mix", "EV/Sales against peers, because bank profits are too volatile to use"],
     why: "Banks are valued on the cash shareholders can receive: earnings and surplus capital above the target CET1 ratio, discounted at the cost of equity.",
     x: ["FCFF needs a clean split between operating and financing cash flows, which banks don't have.", "EV/EBITDA is meaningless when interest is an operating cost.", "Same problem: enterprise value isn't well defined for a bank."] },
@@ -52,7 +52,7 @@ Bank.add("fig", [
     why: "Embedded value = net asset value + present value of future profits on policies already written. It suits long-duration life business.",
     x: ["Banks are valued on P/TBV, P/E and dividend models.", "Asset managers are valued on P/E or EV/EBITDA, often relative to AUM.", "Brokers earn commissions without long-dated liabilities, so P/E and EV/EBITDA fit."] },
   { id: "fig-14", lv: 2, q: "Under IFRS 9, how do banks provision for credit losses?",
-    o: ["On expected losses from day one: 12 months' worth, then lifetime if risk rises", "Only after a loss event has occurred, based on the losses already incurred", "Only once a loan has defaulted, writing it down to what can be recovered", "At a flat 1% of the loan book, topped up when the regulator asks for more"],
+    o: ["On expected losses from day one: 12 months' worth, then lifetime if risk rises", "After a loss event has occurred, based on the losses already incurred", "Once a loan has defaulted, writing it down to what can be recovered", "At a flat 1% of the loan book, topped up when the regulator asks for more"],
     why: "IFRS 9 replaced the incurred-loss model with expected credit losses across three stages, so provisions are forward-looking.",
     x: ["That was the old IAS 39 incurred-loss approach.", "Provisions start well before default under the staging model.", "Provisions are modelled on expected losses, not set at a flat rate."] },
   { id: "fig-15", lv: 3, q: "What is an Additional Tier 1 (AT1) bond designed to do?",
@@ -125,9 +125,9 @@ Bank.addFormat("fig", [
       "At book, returns would equal the cost of equity. 8% is well below 12%."],
     reasons: [
       "It earns less on its equity than investors require, so each dollar is worth less",
-      "Banks always trade above book value, because their customer franchises are valuable",
+      "Banks trade above book value, because their customer franchises are valuable",
       "Tangible book is an audited figure, so the share price settles right at book",
-      "Banks trade below book value whenever interest rates are falling sharply"],
+      "Banks trade below book value when interest rates are falling sharply"],
     reasonNotes: [
       "Only banks earning more than their cost of equity trade above book. A franchise's value shows up in those returns.",
       "The market prices what the equity will earn, not the accounting figure. Weak returns mean a discount.",
@@ -136,14 +136,14 @@ Bank.addFormat("fig", [
 
   { id: "fig-why-02", lv: 2, type: "reason",
     q: "A non-life insurer has a combined ratio of 102%. Can it still report a profit?",
-    answers: ["Yes, often", "No, never", "Only for life insurers"],
+    answers: ["Yes, often", "No, it makes a loss", "For life insurers, not non-life ones"],
     answerNotes: [
       "Underwriting loses 2% of premiums, but income on the money held until claims are paid can more than cover that.",
       "Non-life insurers also hold premiums for months or years before paying claims, and earn income on them."],
     reasons: [
       "It invests the premiums until claims are paid, and the income covers the small loss",
       "A combined ratio above 100% means claims and costs exceed premiums, so there's a loss",
-      "Only life insurers earn investment income; non-life insurers pay claims too quickly",
+      "Life insurers earn investment income; non-life insurers pay claims too quickly",
       "The combined ratio leaves out claims, so a figure over 100% can still be profitable"],
     reasonNotes: [
       "That's only the underwriting result. Profit also includes investment income.",
