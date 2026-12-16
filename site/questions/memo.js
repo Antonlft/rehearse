@@ -2,7 +2,7 @@
 // Status: draft (written by Claude, to be reviewed). All companies and numbers are invented.
 Bank.add("memo", [
   { id: "memo-01", lv: 1, q: "In a sell-side sale, when does a buyer usually receive the information memorandum?",
-    o: ["After signing a non-disclosure agreement, before indicative offers", "With the teaser, before it has agreed to keep anything confidential", "After its binding offer, once it's chosen as the preferred bidder", "In the data room only, after the management presentations are held"],
+    o: ["After signing a non-disclosure agreement, before indicative offers", "With the teaser, before it has agreed to keep anything confidential", "After its binding offer, once it's chosen as the preferred bidder", "In the data room, after the management presentations are held"],
     why: "The information memorandum is confidential, so buyers sign a non-disclosure agreement (NDA) first. It's then the main basis for their first-round offers, which are indicative and non-binding.",
     x: ["The teaser is short and anonymous; the detail only comes once a buyer has signed the NDA.", "By then the buyer has done its full due diligence. The information memorandum comes at the start of the process.", "The data room comes later, for the shortlisted buyers. The information memorandum is what gets them onto the shortlist."] },
   { id: "memo-02", lv: 1, q: "Who usually writes the information memorandum?",
@@ -10,7 +10,7 @@ Bank.add("memo", [
     why: "The sell-side bank drafts it, and management supplies and checks the figures. That's why buyers read it as the seller's case for the company, not as independent fact.",
     x: ["Buyers do their own work separately; they don't share it with rivals.", "Auditors sign off the accounts, but they don't write marketing documents.", "The vendor due diligence (VDD) report is a separate document. The information memorandum may draw on it, but the bank writes it."] },
   { id: "memo-03", lv: 1, q: "How does a teaser differ from an information memorandum?",
-    o: ["The teaser is short and anonymous; the memorandum names the company in detail", "The teaser includes the asking price; the memorandum leaves the price to buyers", "The teaser goes only to the shortlist; the memorandum goes to every buyer", "The teaser is a binding offer to sell; the memorandum is only for marketing"],
+    o: ["The teaser is short and anonymous; the memorandum names the company in detail", "The teaser includes the asking price; the memorandum leaves the price to buyers", "The teaser goes to the shortlist; the memorandum to the whole buyer list", "The teaser is a binding offer to sell; the memorandum is only for marketing"],
     why: "The teaser tests interest without naming the company. Buyers who want more sign an NDA and receive the information memorandum, which names the company and gives the detail.",
     x: ["Neither states a price: the seller wants buyers to say what the company is worth.", "It's the reverse: the teaser goes out widely, and fewer buyers receive the memorandum once they've signed an NDA.", "Neither is a binding offer: both are marketing documents, and the terms of the sale come later, in the agreement."] },
   { id: "memo-04", lv: 1, q: "Why does an information memorandum usually leave out a price or a valuation?",
@@ -29,8 +29,8 @@ Bank.add("memo", [
     o: ["How revenue moved between two years: customers kept, gained and lost", "How revenue turns into EBITDA as each cost line is taken off in turn", "How reported revenue is adjusted for one-off items to a normal level", "How revenue splits across products, countries and sales channels"],
     why: "It starts from last year's revenue, adds new customers, adds or takes off changes in what existing customers spend, and takes off customers lost. It shows whether growth comes from winning customers or from keeping them.",
     x: ["That's a walk down the income statement from revenue to EBITDA.", "Adjusting for one-offs is what the EBITDA bridge and the quality of earnings review do.", "That's a breakdown at one point in time; a bridge explains the change between two periods."] },
-  { id: "memo-08", lv: 2, trap: ["concept", "concept", "wrong-measure"], q: "An information memorandum shows adjusted EBITDA of US$42m against reported EBITDA of US$35m. What should a buyer do first?",
-    o: ["Check each adjustment in the bridge and test it in the quality of earnings work", "Use the US$42m, since adjusted figures are the ones buyers and lenders price on", "Use the US$35m, since buyers never accept adjustments made in a sale document", "Average the two and value the company on about US$38.5m of EBITDA"],
+  { id: "memo-08", lv: 3, trap: ["concept", "concept", "wrong-measure"], q: "An information memorandum shows adjusted EBITDA of US$42m against reported EBITDA of US$35m. What should a buyer do first?",
+    o: ["Check each adjustment in the bridge and test it in the quality of earnings work", "Use the US$42m, since adjusted figures are the ones buyers and lenders price on", "Use the US$35m, since buyers don't accept adjustments made in a sale document", "Average the two and value the company on about US$38.5m of EBITDA"],
     why: "Adjustments, such as a one-off cost or the full-year effect of a new contract, can be fair or can flatter. Here US$7m, a sixth of the adjusted figure, rests on them, so a buyer goes through each one, and the quality of earnings (QoE) review tests them.",
     x: ["Buyers do price on adjusted EBITDA, but only on the adjustments they accept.", "Some adjustments are fair, such as a genuine one-off cost. Rejecting all of them would undervalue the company.", "Averaging doesn't test anything: each adjustment is either justified or it isn't."] },
   { id: "memo-09", lv: 3, q: "After the deal, a buyer finds that a figure in the information memorandum was wrong. What usually protects it?",
@@ -42,22 +42,22 @@ Bank.add("memo", [
     why: "The deal team writes it to win its own investment committee's approval. Everything in it leads to one request: approve the deal on these terms, or pass.",
     x: ["The bank receives an offer letter, not the fund's internal memo.", "Reports to the fund's investors (its limited partners) are a separate document.", "A fund may pitch itself to the board, but in a different document. The memo stays internal."] },
   { id: "memo-11", lv: 2, q: "When is a fund's investment memo usually written?",
-    o: ["A first version before the indicative offer, updated before the binding offer", "Only once, just before the binding offer, after due diligence is done", "Once, before the indicative offer, and then left unchanged until signing", "After completion, as the first report to the fund's investors on the deal"],
+    o: ["A first version before the indicative offer, updated before the binding offer", "Once, just before the binding offer, after due diligence is done", "Once, before the indicative offer, and then left unchanged until signing", "After completion, as the first report to the fund's investors on the deal"],
     why: "The committee usually approves twice. A first, lighter memo lets the team make an indicative offer and spend money on due diligence; the full memo, with the due diligence findings, backs the binding offer.",
     x: ["The committee usually approves twice: a first memo is needed before the fund makes an indicative offer and spends money on due diligence.", "The binding offer needs the full memo, with what due diligence found; the first version is too light for it.", "Reports to investors come later and are separate from the memo."] },
   { id: "memo-12", lv: 1, q: "What should someone who reads only the first page of an investment memo know?",
     o: ["The deal, the price, the reasons to invest, the returns and the advice", "The company's history, from its founding to how it's organised today", "The list of advisers on the deal and the timetable of the sale process", "The detailed financial statements for the last three years and the plan"],
     why: "Committee members skim. The executive summary puts the answer first: what we're buying, for how much, why, what it returns and what we recommend.",
     x: ["History belongs in the company section, if it's needed at all.", "Advisers and the timetable are detail for later pages.", "The detailed figures go in the financials section and the appendices; the summary gives only the key ones."] },
-  { id: "memo-13", lv: 2, q: "A fund builds its own case alongside management's business plan. What does it usually change?",
-    o: ["It cuts what isn't proven: slower growth, smaller margin gains, fewer add-ons", "It raises growth to reflect the fund's own value creation plan for the business", "It keeps every forecast but uses a lower exit multiple than management assumed", "It replaces the plan with the average growth rate for the whole sector"],
+  { id: "memo-13", lv: 3, q: "A fund builds its own case alongside management's business plan. What does it usually change?",
+    o: ["It cuts what isn't proven: slower growth, smaller margin gains, fewer add-ons", "It raises growth to reflect the fund's own value creation plan for the business", "It keeps management's forecasts but uses a lower exit multiple", "It replaces the plan with the average growth rate for the whole sector"],
     why: "Management's plan is written to sell. The fund keeps what it can support with evidence, such as signed contracts and past trends, and trims the rest, so the deal has to work on its own, more cautious numbers.",
     x: ["The fund's own levers usually go in an upside case, not in its base case.", "A cautious exit multiple is common too, but the fund's case mainly changes the operating forecast.", "The company's own history and contracts matter more than a sector average."] },
   { id: "memo-14", lv: 2, q: "In an investment memo, what does the sources and uses table show?",
     o: ["Where the money for the deal comes from, and what it pays for", "Where the company's revenue comes from, and how it spends it", "Which sources the memo's figures come from, and where each is used", "How the fund's cash is split across the deals it has made so far"],
     why: "Sources: new debt, the fund's equity and any money management reinvests. Uses: the price for the shares, repaying existing debt, and fees. The two sides add up to the same total.",
     x: ["That's the income statement and the cash flow statement.", "Sources of data are cited in footnotes; 'sources and uses' is about the deal's money.", "That's the fund's portfolio allocation, a separate page."] },
-  { id: "memo-15", lv: 2, q: "An investment memo flags that one customer brings in 35% of revenue. Which of these is a mitigant?",
+  { id: "memo-15", lv: 3, q: "An investment memo flags that one customer brings in 35% of revenue. Which of these is a mitigant?",
     o: ["Its contract runs six more years, and the customer can't cancel it early", "The customer has been with the company for many years and is happy", "A plan to win new customers, so that the share falls as the plan is met", "A higher exit multiple, since a large client shows the market's trust"],
     why: "A mitigant reduces the risk now, or protects the fund if it happens: a long contract, a lower price, or part of the price paid only if the customer stays (an earn-out).",
     x: ["History and goodwill help, but nothing stops the customer leaving.", "That's a hope, not protection: until the plan is met, the risk is the same.", "Concentration is a risk. It lowers the multiple buyers will pay; it doesn't raise it."] },
@@ -92,7 +92,15 @@ Bank.add("memo", [
   { id: "memo-23", lv: 2, q: "Every sentence below has a number. Which one makes a claim the reader can actually check?",
     o: ["Margin rose from 18% to 21% over 2022–2025; listed peers average 19%", "EBITDA margin is now 21%, among the very best in its whole industry", "Margins improved by 3 points, thanks to strong discipline on costs", "Margin will reach 25% by 2028 as the business plan is delivered"],
     why: "A checkable claim has a number, a period and a comparison someone else can verify. A number alone isn't enough: it needs a benchmark, and a reason or a forecast needs its own evidence.",
-    x: ["'Among the very best' has no benchmark: best against whom, measured how?", "The 3 points have no period, and 'strong discipline' is a claim about the cause with no evidence.", "A forecast can't be checked yet; the memo can only show what it rests on."] }
+    x: ["'Among the very best' has no benchmark: best against whom, measured how?", "The 3 points have no period, and 'strong discipline' is a claim about the cause with no evidence.", "A forecast can't be checked yet; the memo can only show what it rests on."] },
+  { id: "memo-24", lv: 3, trap: ["wrong-measure", "inverted", "missed-step"], q: "The investment memo prices a deal at 10x adjusted EBITDA of US$42m. The quality of earnings review accepts only US$38m of it. What multiple is the fund really paying?",
+    o: ["About 11.1x", "10.0x, the multiple agreed", "About 9.0x", "About 10.5x"],
+    why: "The price is 10 × 42 = US$420m. On the EBITDA the review accepts, that's 420 ÷ 38 = 11.1x. Each rejected adjustment raises the real multiple, which is why the memo should show the price on the accepted figure.",
+    x: ["The price was set on adjustments the review didn't accept; on real earnings it's higher.", "That divides the wrong way round: 38 × 10 ÷ 42. The price is fixed, so a lower EBITDA means a higher multiple.", "That's 420 ÷ 40, half-way between the two EBITDA figures; the review accepts US$38m."] },
+  { id: "memo-25", lv: 3, trap: ["concept", "concept", "missed-step"], q: "The fund's case reaches its 2.0x target only by adding four bolt-on acquisitions, none yet agreed. How should the investment memo show this?",
+    o: ["Returns with and without the bolt-ons, as they're the least proven part", "In the base case, as buying small companies cheaply is a reliable lever", "Leave them out entirely, as deals not yet signed can't be shown", "Count their EBITDA from day one, as they'll be bought soon after"],
+    why: "The committee wants the deal to work on what's proven. Bolt-ons are uncertain: the targets may not sell, or cost more. Showing returns with and without them makes clear how much depends on them, and the memo should then say why the plan is credible, such as a list of targets already in talks.",
+    x: ["Bolt-on arbitrage can work, but unsigned deals belong in an upside case, not the base case.", "They can be shown, clearly labelled; leaving them out hides part of the plan.", "Counting EBITDA before the deals are done overstates returns."] }
 ]);
 
 // New-format questions (shown only when "new formats" is on).
@@ -119,7 +127,7 @@ Bank.addFormat("memo", [
 ]);
 
 Bank.addFormat("memo", [
-  { id: "memo-why-01", lv: 2, type: "reason",
+  { id: "memo-why-01", lv: 3, type: "reason",
     q: "In an investment memo, management's plan returns 2.8x the fund's money and the fund's own case 1.9x. The fund's target is 2.0x. What should the memo recommend?",
     answers: ["Bid at a lower price, or show a proven way to close the gap", "Approve at this price, as management's plan clears the target", "Approve at this price, as the two cases average about 2.35x", "Walk away, as a fund case below target means a weak business"],
     answerNotes: [
@@ -148,7 +156,7 @@ Bank.addFormat("memo", [
       "'Leader' is a claim about rank, so it needs a share measured independently",
       "Management is liable for the memorandum, so its word is enough to rely on",
       "Fast growth is the clearest sign that a company is ahead of its rivals",
-      "The bank's name is on the document, so it has checked every statement"],
+      "The bank's name is on the document, so it has checked the statements in it"],
     reasonNotes: [
       "The memorandum's disclaimer means no one is liable for it; protection comes from the purchase agreement.",
       "Growth and rank are different things: a market share is what measures rank.",
