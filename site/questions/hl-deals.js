@@ -37,7 +37,7 @@ Bank.add("hds", [
     why: "The operating partner usually contributes a small slice of equity, but earns a disproportionate share of profits if returns beat agreed hurdles.",
     x: ["Fees may pay for services, but the promote drives alignment.", "The capital partner usually gets the preferred return.", "The capital partner provides most of the equity."] },
   { id: "hds-10", lv: 2, q: "In a forward funding of a PBSA development, the investor:",
-    o: ["Buys the site and funds construction as it goes, while the developer earns a fixed profit", "Commits now but pays the full price only when the building is complete and let", "Lends mezzanine debt to the developer, ranking behind the bank's senior construction loan", "Buys a completed, fully let and stabilised building with a track record of income"],
+    o: ["Buys the site and funds construction as it goes, while the developer earns a fixed profit", "Commits now but pays the full price when the building is complete and let", "Lends mezzanine debt to the developer, ranking behind the bank's senior construction loan", "Buys a completed, fully let and stabilised building with a track record of income"],
     why: "Forward funding gives the investor a new asset at a price below the stabilised value, in exchange for taking development risk.",
     x: ["Paying on completion is a forward purchase.", "Forward funding is an equity purchase, not a loan.", "That's a standing investment."] },
   { id: "hds-11", lv: 2, trap: ["inverted", null, null], q: "How does a forward purchase differ from forward funding?",
@@ -61,7 +61,7 @@ Bank.add("hds", [
     why: "Economic risk passes to the buyer from the locked box date. The buyer is protected by a covenant against leakage.",
     x: ["That's completion accounts.", "Escrows can sit alongside either mechanism but aren't the locked box.", "The locked box uses a past balance sheet that's already been drawn up, not a forecast."] },
   { id: "hds-16", lv: 3, q: "Why might the buyer of an SPV that owns a hotel ask for a price reduction?",
-    o: ["The SPV has a latent capital gain, as its tax base is below market value, which the buyer inherits", "Stamp duty on the shares is charged at the full SDLT rate, so there's no saving", "The buyer pays SDLT twice: once on the shares and again on the property inside", "The SPV's loans can't move with a sale, so the buyer must refinance them"],
+    o: ["The SPV carries a latent gain, as its tax base is below market value, and the buyer inherits it", "Stamp duty on the shares is charged at the full SDLT rate, so there's no saving", "The buyer pays SDLT twice: once on the shares and again on the property inside", "The SPV's loans can't move with a sale, so the buyer has to refinance them"],
     why: "Buying the company means buying its tax position. Buyer and seller negotiate how much of the latent tax to deduct from the price.",
     x: ["Stamp duty on shares is 0.5%, far below SDLT; that saving is why share deals happen.", "SDLT isn't charged on share transfers.", "The loans stay in the SPV; the lender may need to consent to the change of owner, but that's not a price issue."] },
   { id: "hds-17", lv: 3, trap: ["missed-step", "wrong-measure", "missed-step"], q: "A JV is 90% capital partner and 10% operating partner. The profit is US$40m: the first US$20m is shared pro rata to reach the hurdle, and the rest is split 70/30. What does the operating partner receive?",
@@ -69,7 +69,7 @@ Bank.add("hds", [
     why: "Pro rata: 10% × 20 = US$2m. Promote tier: 30% × 20 = US$6m. Total US$8m, double its pro rata share.",
     x: ["That ignores the promote, giving the pro rata share of the whole profit.", "That applies 30% to the whole profit.", "That's the promote tier alone."] },
   { id: "hds-18", lv: 3, q: "In a UK asset sale of an operating hotel, what happens to the hotel's staff?",
-    o: ["Under TUPE, they move to the buyer automatically, on their existing terms", "Their contracts end automatically, and the buyer can rehire whoever it wants", "They stay employed by the seller, which must redeploy them to other hotels", "They have to reapply to the buyer, which can offer new terms and conditions"],
+    o: ["Under TUPE, they move to the buyer automatically, on their existing terms", "Their contracts end automatically, and the buyer can rehire whoever it wants", "They stay employed by the seller, which redeploys them to other hotels", "They have to reapply to the buyer, which can offer new terms and conditions"],
     why: "TUPE protects employees when a business transfers. The buyer inherits contracts and many liabilities, so employment due diligence matters.",
     x: ["TUPE prevents automatic dismissal because of the transfer.", "Employment moves with the business.", "Transfer happens by law, not by reapplication."] }
 ]);
@@ -110,7 +110,7 @@ Bank.addFormat("hds", [
       "There's no blending: below the hurdle, profits are simply split in line with the equity."],
     reasons: [
       "Below the hurdle, profits are split in line with the equity each partner put in",
-      "The promote applies to all of the profits once the project makes any profit at all",
+      "The promote applies to the whole profit once the project makes a profit",
       "The capital partner keeps the profit until the project's IRR reaches the hurdle",
       "The promote is paid when the hotel is sold, not out of yearly income"],
     reasonNotes: [

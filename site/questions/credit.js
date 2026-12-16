@@ -152,7 +152,7 @@ Bank.add("credit", [
     why: "The covenant allows net debt of 5.0 × 90 = US$450m. Net debt is US$480m, so US$30m of new equity, used to repay debt, brings leverage back to 5.0x.",
     x: ["That's EBITDA itself, not the excess debt.", "That's the debt the covenant allows, not the amount to repay.", "That's what an equity cure counted as extra EBITDA would need (480 ÷ 5.0 − 90 = 6); here the cure repays debt."] },
   { id: "cr-39", lv: 2, q: "A company misses a payment on a small bilateral loan. Why might its main term loan also go into default?",
-    o: ["A cross-default clause makes a default on other debt a default here too", "Its loans share one security package, so they default together by law", "Rating agencies are told of the missed payment, which cancels the term loan", "The term loan's margin resets after any missed payment, which is a default"],
+    o: ["A cross-default clause makes a default on other debt a default here too", "Its loans share one security package, so they default together by law", "Rating agencies are told of the missed payment, which cancels the term loan", "The term loan's margin resets after a missed payment, which is a default"],
     why: "Lenders don't want to wait while other creditors act first, so a default on other debt above a set size counts as a default under their loan too. That's why one small default can spread through a whole capital structure.",
     x: ["Shared security doesn't make loans default together; the cross-default clause does.", "Ratings can fall, but that doesn't cancel a loan.", "Some loans charge default interest, but that's a result of a default, not the cause."] },
   { id: "cr-40", lv: 2, q: "After an event of default, who usually decides whether to accelerate a syndicated loan?",

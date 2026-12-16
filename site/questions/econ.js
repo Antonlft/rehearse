@@ -40,7 +40,7 @@ Bank.add("econ", [
     why: "Translation effects matter: the same euro or yen profit is worth fewer dollars when the dollar is strong.",
     x: ["A strong dollar shrinks foreign earnings in dollar terms.", "Underlying trading may be unchanged, but reported numbers move with FX.", "Dollar debt isn't what drives the translation effect."] },
   { id: "ec-17", lv: 1, q: "How does real GDP differ from nominal GDP?",
-    o: ["Real GDP removes the effect of inflation, so it tracks actual output", "Real GDP counts goods, leaving services out of the measure", "Real GDP is converted into US dollars so countries can be compared", "Real GDP leaves out government spending, counting only the private sector"],
+    o: ["Real GDP removes the effect of inflation, so it tracks actual output", "Real GDP counts goods, leaving services out of the measure", "Real GDP is converted into US dollars so countries can be compared", "Real GDP leaves out government spending, counting the private sector"],
     why: "Nominal GDP can rise just because prices rise. Real GDP uses constant prices to show whether the economy actually produced more.",
     x: ["Both measures include services.", "Currency conversion isn't the difference; real versus nominal is about inflation.", "Both include government spending."] },
   { id: "ec-18", lv: 2, q: "The yield curve 'steepens'. What does that mean?",
