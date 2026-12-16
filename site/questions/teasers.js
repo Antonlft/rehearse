@@ -11,7 +11,7 @@ Bank.add("bt", [
     o: ["10", "50", "0", "25"],
     why: "A locker is toggled once for each of its divisors. Only perfect squares have an odd number of divisors, and there are 10 squares up to 100.",
     x: ["Half would be open only if the toggling were random.", "The perfect squares end up open, so it isn't zero.", "25 is the number of primes below 100, which isn't what decides it."] },
-  { id: "bt-04", lv: 2, q: "You have 8 identical-looking balls; one is slightly heavier. With a balance scale, what is the minimum number of weighings that guarantees finding it?",
+  { id: "bt-04", lv: 3, q: "You have 8 identical-looking balls; one is slightly heavier. With a balance scale, what is the minimum number of weighings that guarantees finding it?",
     o: ["2", "3", "1", "4"],
     why: "Weigh 3 against 3. If they balance, weigh the other 2 against each other. If not, take the heavier 3 and weigh 1 against 1.",
     x: ["Halving each time (4 v 4, 2 v 2, 1 v 1) works but isn't the minimum.", "One weighing has only 3 outcomes, which can't separate 8 balls.", "That's more weighings than needed."] },
@@ -24,7 +24,7 @@ Bank.add("bt", [
     why: "Pair 1 + 100, 2 + 99 and so on: 50 pairs, each summing to 101, gives 5,050.",
     x: ["Close, but each pair sums to 101, not 100.", "That's double the answer: n(n + 1) without dividing by 2.", "That's the sum from 1 to 99."] },
   { id: "bt-07", lv: 1, q: "Three switches outside a closed room control one bulb inside. You can enter the room only once. How do you find the right switch?",
-    o: ["Turn switch 1 on for a while, then off; turn on switch 2; go in and feel the bulb", "It can't be done in one visit; you need at least two trips into the room", "Turn all three switches on, then go in and see whether the bulb is lit", "Flip the switches one at a time and listen carefully at the door for the bulb's click"],
+    o: ["Turn switch 1 on for a while, then off; turn on switch 2; go in and feel the bulb", "It can't be done in one visit; you need at least two trips into the room", "Turn the three switches on, then go in and see whether the bulb is lit", "Flip the switches one at a time and listen carefully at the door for the bulb's click"],
     why: "The bulb gives you three signals: on means switch 2, off but warm means switch 1, off and cold means switch 3.",
     x: ["Heat gives you a third piece of information, so one visit is enough.", "There's only one bulb, so turning everything on tells you nothing.", "You can't hear the bulb from outside, and clicks don't identify the circuit."] },
   { id: "bt-08", lv: 2, trap: ["double-count", "missed-step", "inverted"], q: "You roll a fair die four times. What is the probability of getting at least one six?",
@@ -39,7 +39,7 @@ Bank.add("bt", [
     o: ["23", "183", "50", "366"],
     why: "With 23 people there are 253 possible pairs, enough to push the chance of a shared birthday just past 50%.",
     x: ["Half of 365 ignores that any pair can match, and pairs grow quickly.", "At 50 people the chance is already about 97%.", "366 people guarantees a match; far fewer are needed for 50%."] },
-  { id: "bt-11", lv: 2, trap: ["missed-step", "missed-step", null], q: "How many trailing zeros does 25! (25 factorial) have?",
+  { id: "bt-11", lv: 3, trap: ["missed-step", "missed-step", null], q: "How many trailing zeros does 25! (25 factorial) have?",
     o: ["6", "5", "2", "25"],
     why: "Each zero needs a 10 = 2 × 5, and fives are scarcer. The multiples of 5 give 5 fives, and 25 = 5 × 5 adds one more: 6.",
     x: ["That misses the extra five inside 25.", "That counts only the multiples of 10.", "Most factors add no zero."] },
@@ -82,7 +82,19 @@ Bank.add("bt", [
   { id: "bt-21", lv: 2, trap: ["missed-step", "concept", "double-count"], q: "What's the cleanest way to estimate a city's yearly hotel room revenue?",
     o: ["Hotel rooms × occupancy × average daily rate (ADR) × 365", "Hotel rooms × average daily rate (ADR) × 365", "Visitors per year × average daily rate (ADR)", "Hotel rooms × revenue per available room (RevPAR) × occupancy × 365"],
     why: "Room revenue = room nights sold × the average rate per night. Room nights sold = rooms × occupancy × 365. Equivalently, rooms × RevPAR (revenue per available room) × 365, since RevPAR = occupancy × ADR.",
-    x: ["That assumes every room is sold every night. Occupancy is usually 60–85%.", "Visitors aren't room nights: many stay several nights, some share rooms, and some don't stay in hotels at all.", "RevPAR already includes occupancy (RevPAR = occupancy × ADR), so this counts it twice."] }
+    x: ["That assumes every room is sold every night. Occupancy is usually 60–85%.", "Visitors aren't room nights: many stay several nights, some share rooms, and some don't stay in hotels at all.", "RevPAR already includes occupancy (RevPAR = occupancy × ADR), so this counts it twice."] },
+  { id: "bt-22", lv: 3, trap: ["missed-step", "missed-step", "missed-step"], q: "On average, how many flips of a fair coin does it take to get two heads in a row?",
+    o: ["6", "4", "3", "2"],
+    why: "Let E be the expected number. A tail (half the time) wastes a flip and starts over; a head then a tail wastes two; two heads finish. E = ½(E + 1) + ¼(E + 2) + ¼ × 2, so E = 6.",
+    x: ["That's 1 ÷ ¼, as if each flip had a 1-in-4 chance of finishing the run.", "That adds 1 flip of waiting to the 2 heads needed; a failed run costs more than that.", "That's the fewest flips possible, not the average."] },
+  { id: "bt-23", lv: 3, trap: ["missed-step", "missed-step", "missed-step"], q: "You roll a fair die and are paid its number in dollars, but you may re-roll once and take the second result instead. What's the game worth, played well?",
+    o: ["US$4.25", "US$3.50", "US$4.17", "US$5.00"],
+    why: "A re-roll is worth US$3.50 on average, so keep a 4, 5 or 6 and re-roll a 1, 2 or 3. Value = (4 + 5 + 6) ÷ 6 + (3 ÷ 6) × 3.50 = 2.50 + 1.75 = US$4.25.",
+    x: ["That's one roll with no re-roll: the option to roll again adds value.", "That re-rolls a 4 too, but a 4 beats the US$3.50 a re-roll is worth, so keep it.", "That assumes you always end on a 4, 5 or 6, but a re-roll can still come up low."] },
+  { id: "bt-24", lv: 3, trap: ["missed-step", "missed-step", "missed-step"], q: "You roll two fair dice and are paid the higher of the two numbers. What's the expected payment?",
+    o: ["About 4.47", "3.50", "About 5.00", "About 4.00"],
+    why: "The chance the higher number is k is (2k − 1) ÷ 36: 1, 3, 5, 7, 9 and 11 out of 36 for k = 1 to 6. Expected value = (1 + 6 + 15 + 28 + 45 + 66) ÷ 36 = 161 ÷ 36 ≈ 4.47.",
+    x: ["That's the average of one die; the higher of two is above it.", "That's too high: the higher number is a 6 only 11 times in 36.", "That's too low: the higher of two dice averages almost a point more than one die's 3.5."] }
 ]);
 
 // New-format questions (shown only when "new formats" is on).
@@ -153,7 +165,7 @@ Bank.addFormat("bt", [
       "Backpacks are bought per child, so children drive how many are needed",
       "Households make the buying decisions, so households are the natural unit",
       "Starting from total spending and taking a share keeps the answer realistic",
-      "Every child buys a new backpack each term, so children set the number"],
+      "Children buy a new backpack each term, so children set the number"],
     reasonNotes: [
       "Households decide, but how many backpacks they need depends on how many children they have.",
       "A share of a huge total is hard to estimate well. A per-child build is easier to check.",
