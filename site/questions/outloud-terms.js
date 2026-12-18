@@ -5,6 +5,8 @@
    check the answer, not proof it was left out. */
 Bank.addTerms({
   // Out-loud prompts
+  "ol-hk-01": ["RevPAR|rev par|revenue per available room", "competitive set|comp set|RevPAR index|RGI", "occupancy", "average daily rate|ADR|rate", "GOP|gross operating profit|GOPPAR|margin", "flow-through", "forward bookings|trend"],
+  "ol-hds-01": ["thesis", "yield|cap rate|multiple", "debt|leverage|loan", "return|IRR|internal rate of return|multiple of money", "risk", "exit"],
   "ol-val-01": ["growth", "free cash flow|FCF|cash conversion|capital spending|capex", "risk|predictable|steady|steadier", "margins|margin|returns on capital|return on capital", "size|liquidity|larger"],
   "ol-val-02": ["enterprise value|EV", "equity value", "EBITDA|EBIT|revenue|E bit da|EBIT DA", "net income|earnings per share|EPS|price to earnings|P E", "net debt|bridge"],
   "ol-val-03": ["peers|comparable|comparables|comps", "enterprise value|EV", "equity value", "one-off|nonrecurring|non-recurring|clean", "last twelve months|LTM|next year|forward", "median|range"],

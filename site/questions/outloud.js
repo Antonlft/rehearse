@@ -85,6 +85,36 @@ Bank.addOutLoud([
       "Keeps it short and ends on the lesson."
     ],
     tip: "Mistake, fix, lesson. Interviewers want to see that you own errors and catch them early, which matters in a team checking numbers." },
+  { id: "ol-fit-09", group: "fit", lv: 1, secs: 90, status: "draft",
+    q: "Why real estate and hospitality?",
+    points: [
+      "Gives a reason rooted in the asset: physical, local businesses where you can see what drives value.",
+      "Shows you know hotels are operating businesses, not just buildings: trading, brands and operators matter.",
+      "Backs it with something you've done: an internship, a thesis, a deal or a hotel you studied closely.",
+      "Mentions a current theme, such as rates and refinancing, or the growth of student housing and build-to-rent.",
+      "Links the interest to this team's deals or funds."
+    ],
+    tip: "One reason about the asset class, one piece of proof from your own experience, one current theme, then why this team. Avoid 'I like travelling'." },
+  { id: "ol-fit-10", group: "fit", lv: 1, secs: 60, status: "draft",
+    q: "Where do you see yourself in five years?",
+    points: [
+      "Shows you plan to grow within this kind of role, not leave it quickly.",
+      "Names the skills you want to have built: running parts of a deal, judging investments, managing a team.",
+      "Stays realistic about the career path and its titles.",
+      "Ties back to what this firm offers that helps you get there.",
+      "Doesn't name another employer or a plan to switch industry."
+    ],
+    tip: "Ambitious but credible: the role you'll have grown into and the skills behind it, linked to why this firm is the right place to build them." },
+  { id: "ol-fit-11", group: "fit", lv: 1, secs: 60, status: "draft",
+    q: "Do you have any questions for us?",
+    points: [
+      "Asks two or three questions you've prepared, never 'no, I'm fine'.",
+      "Asks about the work, such as how the team is staffed on deals or what a junior does in the first year.",
+      "Asks the interviewer about their own experience, such as a deal they enjoyed or why they joined.",
+      "Asks about the firm's strategy or a recent deal, showing you've done your research.",
+      "Leaves pay, holidays and hours for later in the process."
+    ],
+    tip: "Prepare three questions, ask the two that weren't already answered. Questions about the interviewer's own experience usually go best." },
 
   // Technical
   { id: "ol-val-01", group: "val", lv: 2, secs: 90, status: "draft",
@@ -193,7 +223,7 @@ Bank.addOutLoud([
     points: [
       "Debt is usually cheaper, and interest is tax-deductible.",
       "Debt adds risk: interest must be paid, and too much can hurt the credit rating.",
-      "New shares dilute existing shareholders and send a signal that management thinks its shares are fully valued.",
+      "New shares dilute existing shareholders and can signal that management thinks its shares are fully valued.",
       "Shares make sense when the company's own shares are highly valued, or when it can't take on more debt.",
       "Look at the effect on earnings per share, leverage and rating, and at what the target's owners want to receive."
     ],
@@ -201,11 +231,31 @@ Bank.addOutLoud([
   { id: "ol-credit-01", group: "credit", lv: 2, secs: 90, status: "draft",
     q: "What covenants would a lender want in a leveraged loan, and why?",
     points: [
-      "Maintenance covenants are tested regularly, such as maximum debt to EBITDA or minimum interest cover.",
+      "Maintenance covenants are tested every quarter, such as a maximum debt to EBITDA or a minimum interest cover.",
       "Incurrence covenants only bite when the company does something, such as borrowing more or paying a dividend.",
       "Limits on extra debt, dividends, asset sales and acquisitions, to keep value in the company.",
       "Reporting requirements, so the lender sees problems early.",
       "Covenants give the lender a seat at the table before things go badly wrong; looser loans with few of them are called covenant-lite."
     ],
-    tip: "Two kinds (maintenance and incurrence), the main restrictions, then why they matter: early warning and keeping value in the business." }
+    tip: "Two kinds (maintenance and incurrence), the main restrictions, then why they matter: early warning and keeping value in the business." },
+  { id: "ol-hk-01", group: "hk", lv: 2, secs: 90, status: "draft",
+    q: "How would you judge whether a hotel is performing well?",
+    points: [
+      "Compares RevPAR (revenue per available room) with the competitive set, through the RevPAR index: above 100 means more than its fair share.",
+      "Splits RevPAR into occupancy and average daily rate, since growth from rate is worth more than growth from occupancy.",
+      "Looks beyond rooms at total revenue and at profit: the gross operating profit (GOP) margin and GOP per available room.",
+      "Checks flow-through: how much of each extra dollar of revenue reached profit.",
+      "Looks at the trend over several years and at forward bookings, not one year alone."
+    ],
+    tip: "Market share first (against the competitive set), then the rate and occupancy split, then profit, then the trend. Numbers mean little without a comparison." },
+  { id: "ol-hds-01", group: "hds", lv: 3, secs: 120, status: "draft",
+    q: "Pitch me a hotel or property investment you would make.",
+    points: [
+      "Names the asset or type of asset, the location and roughly what it would cost.",
+      "Gives the thesis: why the income should grow, such as limited new supply, a repositioning or a change of operator.",
+      "Puts numbers on it: the yield or EBITDA multiple paid, the debt and the return expected.",
+      "Names the main risk, such as rates, new supply or the operator, and how the deal protects against it.",
+      "Says how and when you'd exit, and who would buy it."
+    ],
+    tip: "Asset, thesis, numbers, risk, exit. Prepare one real example in a market you know; a specific asset beats a broad sector view." }
 ]);
