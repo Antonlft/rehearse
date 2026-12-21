@@ -1993,7 +1993,6 @@ function renderQuiz() {
       <p class="shortcuts">Keyboard: ${isTwoPart(it) ? `<kbd>1</kbd>–<kbd>${partLists(it)[0].length}</kbd> ${it.type === "spot" ? "line" : "answer"} · <kbd>A</kbd>–<kbd>${"ABCD"[partLists(it)[1].length - 1]}</kbd> ${it.type === "spot" ? "fix" : "reason"}` :`<kbd>1</kbd>–<kbd>4</kbd> answer`}${confNeeded(at, at.cur) ? ` · <kbd>S</kbd> <kbd>T</kbd> <kbd>G</kbd> how sure` : ""} · <kbd>←</kbd> <kbd>→</kbd> previous / next · <kbd>F</kbd> flag</p>
     </section>
     <section class="tray" aria-label="Question navigator">
-      <p>Go to a question · filled = answered · amber ring = flagged · outline = current</p>
       <div class="qgrid">
         ${at.items.map((_, i) => {
           const cls = ["q", !isBlank(at.answers[i]) && "answered", at.marked[i] && "flag", i === at.cur && "current"].filter(Boolean).join(" ");
