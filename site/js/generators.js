@@ -1239,7 +1239,7 @@ Bank.case("hk", {
     const GPPAR = GOP * 1e6 / (N * 365), NOI = +(GOP - 0.07 * TR).toFixed(2), V = Math.round(NOI * 1e6 / c / N / 1000) * 1000; // value per key, to the nearest US$1,000
     return { N, o, A, rs, gm, c, RP, RR, TR, GOP, GPPAR, NOI, V };
   },
-  intro: ({ N, o, A, rs, gm, c }) => `A ${N}-room hotel runs at ${R.pct(o, 0)} occupancy with an average daily rate (ADR) of US$${A}. Rooms make up ${R.pct(rs, 0)} of its total revenue (the rest is food, drinks and other services), and its gross operating profit (GOP) margin is ${R.pct(gm, 0)} of total revenue. The owner pays a base management fee of 3% and sets aside a 4% reserve for furniture, fixtures and equipment (FF&E), both on total revenue. Similar hotels sell at a ${R.pct(c, 1)} cap rate on net operating income (NOI).`,
+  intro: ({ N, o, A, rs, gm, c }) => `A ${N}-room hotel runs at ${R.pct(o, 0)} occupancy with an average daily rate (ADR) of US$${A}. Rooms make up ${R.pct(rs, 0)} of its total revenue (the rest is food, drinks and other services), and its gross operating profit (GOP) margin is ${R.pct(gm, 0)} of total revenue. The owner pays a base management fee of 3% and sets aside a 4% reserve for furniture, fixtures and equipment (FF&E), both on total revenue. Ignore fixed charges such as insurance and property tax. Similar hotels sell at a ${R.pct(c, 1)} cap rate on net operating income (NOI).`,
   why: () => "RevPAR drives room revenue; the revenue mix and the GOP margin turn it into profit; fees and the FF&E reserve leave NOI, which the cap rate turns into value.",
   steps: [
     { unit: "US$", dp: 2, tolerance: 0.01, prompt: "in US$, to 2 decimal places",

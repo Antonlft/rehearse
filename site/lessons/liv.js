@@ -20,11 +20,12 @@ Lessons.add("liv", {
 
     {"section": "Build-to-rent and co-living", "added": "2026-12-18"},
     {"kind": "idea", "text": "Build-to-rent (BTR) and co-living are blocks of rented homes owned and run by one landlord, with on-site management."},
-    {"kind": "how", "title": "Build-to-rent (BTR)", "text": "Self-contained flats let on tenancies of a year or more. Tenants usually pay their own utilities and council tax."},
+    {"kind": "how", "title": "Build-to-rent (BTR)", "text": "Self-contained flats let to households, who often stay for a year or more. Tenants usually pay their own utilities and council tax."},
     {"kind": "how", "title": "Co-living", "text": "Small private rooms with shared kitchens and lounges, let on shorter stays, with utilities, wifi, cleaning and community staff included in the rent."},
     {"kind": "read", "text": "Costs take a bigger share of rent in co-living, because the landlord pays for the services the rent includes and re-lets more often. The share of gross rent lost to costs is called the 'gross-to-net': about 20–30% for BTR, often 35–45% for co-living."},
     {"kind": "example", "text": "Two blocks each collect US$5m of gross rent. BTR, with costs at 25%, makes net operating income (NOI) of US$3.75m. Co-living, with costs at 40%, makes US$3.0m."},
-    {"kind": "practice", "text": "Institutional investors like BTR for steady demand from renters, many small tenancies that spread the risk, and rents that can rise with inflation."},
+    {"kind": "practice", "title": "Why investors buy BTR", "text": "Institutional investors like BTR for steady demand from renters, many small tenancies that spread the risk, and rents that can rise with inflation."},
+    {"kind": "practice", "title": "England since May 2026", "text": "Under the Renters' Rights Act, most tenancies roll from month to month: tenants can leave on two months' notice, and the rent can rise once a year. Student housing run under an approved code can still let new tenancies for a fixed academic year."},
     {"check": "liv-why-02"},
 
     {"section": "From income to value", "added": "2026-12-18"},

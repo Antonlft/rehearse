@@ -35,7 +35,7 @@ Lessons.add("hk", {
     {"check": "hk-08"},
 
     {"section": "Flow-through and operating leverage", "added": "2026-12-16"},
-    {"kind": "idea", "text": "Many hotel costs are fixed, such as salaried staff, maintenance and insurance, so profit moves faster than revenue, in both directions."},
+    {"kind": "idea", "text": "Many hotel costs are fixed, such as salaried staff and maintenance, so profit moves faster than revenue, in both directions."},
     {"kind": "formula", "title": "Flow-through", "text": "Flow-through = {{change in GOP // change in revenue}}"},
     {"kind": "how", "text": "When revenue rises, only the variable costs rise with it, so most of each extra dollar reaches GOP. When revenue falls, the fixed costs stay, so most of the lost revenue comes straight off GOP."},
     {"kind": "example", "text": "Revenue is US$30m and GOP US$9m, so costs are US$21m: US$12m fixed and US$9m variable (30% of revenue).\nIf revenue rises 10% to US$33m, variable costs rise to US$9.9m, and GOP = 33 − 12 − 9.9 = US$11.1m: up 23%, a flow-through of 2.1 ÷ 3 = 70%."},

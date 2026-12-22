@@ -16,7 +16,7 @@ Lessons.add("hom", {
     {"kind": "how", "title": "Management contract", "text": "The owner keeps the profit and the risk, and pays an operator fees to run the hotel, usually under the operator's brand."},
     {"kind": "how", "title": "Franchise", "text": "The owner, or a manager it hires, runs the hotel and pays a brand for its name, standards and bookings."},
     {"kind": "read", "text": "Moving from a lease to a management contract to owner-operated, the owner takes more of the upside and more of the downside."},
-    {"kind": "example", "text": "A hotel has revenue of US$40m and gross operating profit (GOP) of US$12m.\nLeased at US$7m a year, the owner gets US$7m whatever happens.\nManaged, the owner keeps GOP less the operator's fees and the reserve for furniture, fixtures and equipment (FF&E): about US$8.9m this year (see section 3), but less in a bad year and more in a good one."},
+    {"kind": "example", "text": "A hotel has revenue of US$40m and gross operating profit (GOP) of US$12m.\nLeased at US$7m a year, the owner gets US$7m whatever happens.\nManaged, the owner keeps GOP less the operator's fees and the reserve for furniture, fixtures and equipment (FF&E): about US$8.9m this year before fixed charges (see section 3), but less in a bad year and more in a good one."},
     {"check": "hom-why-01"},
 
     {"section": "Leases: rent, rent cover and turnover rent", "added": "2026-12-18"},
@@ -51,7 +51,7 @@ Lessons.add("hom", {
     {"check": "hom-04"}
   ],
   "example": {
-    "question": "A managed hotel has revenue of US$30m and gross operating profit (GOP) of US$9m. The contract sets a 3% base fee on revenue and an incentive fee of 10% of GOP. What does the owner keep, before other fixed charges?",
+    "question": "A managed hotel has revenue of US$30m and gross operating profit (GOP) of US$9m. The contract sets a 3% base fee on revenue and an incentive fee of 10% of GOP. What does the owner keep, before the FF&E reserve and fixed charges?",
     "working": [
       "Base fee: 3% × 30 = US$0.9m",
       "Incentive fee: 10% × 9 = US$0.9m",

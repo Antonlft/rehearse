@@ -58,7 +58,7 @@ Bank.add("hk", [
     x: ["That assumes all costs are variable, so the margin stays the same.", "That understates it: fixed costs make profit fall faster than revenue.", "That overstates it: half the costs do fall with revenue."] },
   { id: "hk-15", lv: 3, trap: ["inverted", "sign", "wrong-measure"], q: "A hotel's RevPAR is US$95 and its competitive set averages US$100. What is its RevPAR index (RGI) and what does it say?",
     o: ["95: it captures less than its fair share of revenue", "105: it captures more than its fair share of revenue", "95: it beats its competitors by 5% on revenue per room", "−5: its occupancy is 5 points below the comp set"],
-    why: "RGI = hotel RevPAR ÷ comp set RevPAR × 100 = 95. Below 100 means losing share to competitors; above 100 means gaining it.",
+    why: "RGI = hotel RevPAR ÷ comp set RevPAR × 100 = 95. Below 100 means earning less than its fair share; above 100 means more. If the index rises over time, the hotel is gaining share.",
     x: ["That's the ratio upside down.", "An index below 100 means underperformance.", "The index is a ratio of RevPAR, not a gap in occupancy points."] },
   { id: "hk-16", lv: 3, q: "Under USALI, which of these sits below GOP rather than within undistributed operating expenses?",
     o: ["Base and incentive management fees", "Sales and marketing", "Property operation and maintenance", "Administrative and general"],

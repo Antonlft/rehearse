@@ -14,7 +14,7 @@ Lessons.add("rev", {
     {"kind": "formula", "title": "Value, exit value and yield shifts", "text": "Value = {{NOI // yield}}\nExit value = {{next year's NOI // exit yield}}\nChange in value = {{old yield // new yield}} − 1", "note": "A 5% yield is a 20x multiple."},
     {"kind": "how", "text": "A discounted cash flow (DCF) valuation projects about 10 years of NOI and adds an exit value: the next year's NOI ÷ an exit yield."},
     {"kind": "read", "text": "Small yield moves cause big value changes, especially at low yields: value changes by old yield ÷ new yield − 1."},
-    {"kind": "example", "text": "NOI of US$5m at a 5% yield is worth US$100m.\nIf the yield rises to 5.5%, value falls to US$5m ÷ 5.5% ≈ US$90.9m: about 9% less for a half-point move."},
+    {"kind": "example", "text": "NOI of US$6m at a 4% yield is worth US$150m.\nIf the yield rises to 4.25%, value falls to US$6m ÷ 4.25% ≈ US$141.2m: about 6% less for a quarter-point move."},
     {"kind": "watch", "text": "Price per key, per bed or per square foot (price ÷ area: US$40m for 50,000 sq ft is US$800 per sq ft) is a cross-check against similar sales, not a valuation."},
     {"kind": "practice", "text": "Hotels are valued on EBITDA (earnings before interest, tax, depreciation and amortisation) after a reserve for furniture, fixtures and equipment (FF&E), at a higher yield because the income is operational."},
     {"check": "rev-06"},

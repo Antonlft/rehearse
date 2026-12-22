@@ -56,8 +56,8 @@ Bank.add("rev", [
     o: ["About 7%", "5%", "3%", "About 10%"],
     why: "With a constant yield, value grows in line with NOI. Total return ≈ income yield + growth = 5% + 2% = 7%, as in the Gordon growth model.",
     x: ["That ignores the 2% growth in income and value.", "That subtracts growth instead of adding it.", "That double-counts the yield."] },
-  { id: "rev-15", lv: 3, trap: ["wrong-measure", "wrong-measure", null], q: "A hotel makes EBITDA of US$6m. It could be let to an operator at US$4.2m rent, valued at a 5.25% yield, or sold with vacant possession and valued on EBITDA at an 8% yield. Which is worth more?",
-    o: ["The leased option: US$80m against US$75m", "The managed option: US$114m against US$80m", "The managed option: US$75m against US$52.5m", "They're equal at US$75m"],
+  { id: "rev-15", lv: 3, trap: ["wrong-measure", "wrong-measure", null], q: "A hotel makes EBITDA of US$6m after the FF&E reserve. It could be let to an operator at US$4.2m rent, valued at a 5.25% yield, or sold with vacant possession and valued on that EBITDA at an 8% yield. Which is worth more?",
+    o: ["The leased option: US$80m against US$75m", "The vacant option: US$114m against US$80m", "The vacant option: US$75m against US$52.5m", "They're equal at US$75m"],
     why: "Leased: 4.2 ÷ 0.0525 = US$80m. Vacant possession: 6 ÷ 0.08 = US$75m. The lower yield on secure rent more than offsets giving away 30% of EBITDA.",
     x: ["That capitalises EBITDA at the lease yield; trading income warrants a higher yield.", "That capitalises the rent at the EBITDA yield.", "The two values differ: US$80m and US$75m."] },
   { id: "rev-16", lv: 3, trap: ["concept", "concept", "concept"], q: "A hotel is offered at US$80,000 per key; similar hotels recently sold for about US$150,000. Which fact would most suggest it isn't actually cheap?",
@@ -227,7 +227,7 @@ Bank.addFormat("rev", [
     why: "Exit value = year-11 NOI ÷ exit yield, so moving from 5.0% to 5.5% cuts it by about 9% (5.0 ÷ 5.5 = 0.91). The exit value is often around half of today's value even after discounting, so today's value falls by a few per cent." },
 
   { id: "rev-spot-01", lv: 1, type: "spot",
-    q: "An office of 100,000 sq ft earns rent of US$4.0m a year, and the landlord pays US$0.5m of costs it can't recover from the tenant. Similar offices sell at a 6% net initial yield. A candidate values it. Which line contains the mistake?",
+    q: "An office of 100,000 sq ft earns rent of US$4.0m a year, and the landlord pays US$0.5m of costs it can't recover from the tenant. Similar offices sell at a 6% yield. A candidate values it. Which line contains the mistake?",
     lines: [
       "Net operating income: US$4.0m − US$0.5m = US$3.5m",
       "Value: US$4.0m ÷ 6% = US$66.7m",
@@ -248,5 +248,5 @@ Bank.addFormat("rev", [
       "Value = income ÷ yield. Multiplying gives a tiny, meaningless number.",
       "The landlord's costs reduce its income. They're never added to it.",
       "A yield values the income for ever. Dividing by 1.06 values only one year of it."],
-    why: "A net initial yield compares net income with value, so value = NOI ÷ yield: US$3.5m ÷ 6% = US$58.3m. Using the gross rent overstates the value by US$8.3m, which is the landlord's US$0.5m of yearly costs capitalised at 6%." }
+    why: "A yield compares net income with value, so value = NOI ÷ yield: US$3.5m ÷ 6% = US$58.3m. Using the gross rent overstates the value by US$8.3m, which is the landlord's US$0.5m of yearly costs capitalised at 6%." }
 ]);

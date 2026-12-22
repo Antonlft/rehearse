@@ -25,7 +25,7 @@ Lessons.add("pf", {
     {"check": "pf-why-01"},
 
     {"section": "Floating rates, swaps and caps", "added": "2026-12-18"},
-    {"kind": "idea", "text": "Most property loans float: their rate moves with a benchmark. Borrowers fix or limit that cost with a swap or a cap."},
+    {"kind": "idea", "text": "Many property loans float, especially in Europe: their rate moves with a benchmark. Borrowers fix or limit that cost with a swap or a cap."},
     {"kind": "formula", "title": "All-in rate", "text": "Floating: all-in rate = benchmark + margin\nSwapped: all-in rate = fixed swap rate + margin"},
     {"kind": "how", "text": "In a swap, the borrower pays a fixed rate and receives the floating benchmark, which cancels the benchmark on the loan. A cap pays out when the benchmark rises above a set strike, so the cost can't go above a ceiling. Lenders often require a cap to protect interest cover."},
     {"kind": "read", "text": "A swap has a value of its own. If rates have risen since it was signed, paying the old fixed rate is a bargain, and breaking it produces a gain; if rates have fallen, breaking it costs money."},

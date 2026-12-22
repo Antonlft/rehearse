@@ -51,7 +51,7 @@ Bank.add("liv", [
   { id: "liv-13", lv: 2, q: "Why do institutional investors like BTR as an asset class?",
     o: ["Income is spread across many tenancies, and rental homes are undersupplied", "Leases run for ten years or more, so income is locked in like an office's", "Most rent is paid by housing benefit, which removes the tenant credit risk", "Tenants pay the operating costs, so NOI is close to the gross rent"],
     why: "Granular, needs-based income and long-term demand make BTR a defensive income play.",
-    x: ["BTR tenancies are short, often a year or two; the security comes from having many of them.", "Most BTR tenants pay market rent themselves; housing benefit plays a small part.", "Tenants pay their own bills, but around 20–30% of gross rent still goes on the landlord's costs."] },
+    x: ["BTR tenancies are short: in England most now roll from month to month. The security comes from having many of them.", "Most BTR tenants pay market rent themselves; housing benefit plays a small part.", "Tenants pay their own bills, but around 20–30% of gross rent still goes on the landlord's costs."] },
   { id: "liv-14", lv: 3, q: "Why does a forward-funded PBSA development usually trade at a higher yield than a stabilised operating asset?",
     o: ["The investor takes construction, timing and lease-up risk until income is proven", "New development buildings are usually of lower quality than older, proven ones", "Development deals are taxed more heavily, and investors price that into the yield", "The investor pays the full price upfront, so it loses interest during the build"],
     why: "The yield premium compensates for the risk that the building is late, over budget or slow to let.",
@@ -116,7 +116,7 @@ Bank.addFormat("liv", [
     answers: ["The BTR block", "The co-living scheme", "They're about the same"],
     answerNotes: [
       "Co-living usually keeps less of its gross rent, because much of it pays for services included in the rent.",
-      "The gap is large: BTR typically loses around 20–25% of gross rent to costs, co-living often 35–45%."],
+      "The gap is large: BTR typically loses around 20–30% of gross rent to costs, co-living often 35–45%."],
     reasons: [
       "Co-living rent covers bills, cleaning and more staff, so more of it goes on costs",
       "Co-living residents stay for shorter periods, so there are fewer empty rooms between them",
@@ -126,7 +126,7 @@ Bank.addFormat("liv", [
       "Shorter stays mean more turnover, so more empty periods and re-letting costs, not fewer.",
       "The services included in co-living rent make its costs a much bigger share of the rent.",
       "BTR landlords still pay for management, repairs, insurance and empty flats. They just don't pay their tenants' bills."],
-    why: "NOI is gross rent less the landlord's costs. In BTR, tenants usually pay their own utilities and council tax, so costs take about 20–25% of rent. Co-living rent includes utilities, wifi, cleaning and staff, and short stays mean more re-letting, so costs often take 35–45%. Same rent, so BTR keeps more." },
+    why: "NOI is gross rent less the landlord's costs. In BTR, tenants usually pay their own utilities and council tax, so costs take about 20–30% of rent. Co-living rent includes utilities, wifi, cleaning and staff, and short stays mean more re-letting, so costs often take 35–45%. Same rent, so BTR keeps more." },
 
   { id: "liv-spot-01", lv: 1, type: "spot",
     q: "A 500-bed PBSA scheme charges US$200 per bed per week on 51-week tenancies and expects 98% occupancy. Operating costs are 30% of rent. A candidate values it at a 5% yield. Which line contains the mistake?",
@@ -159,7 +159,7 @@ Bank.addFormat("liv", [
     columns: ["PBSA", "BTR", "Co-living"],
     rows: [
       { text: "Let per bed on academic-year tenancies", answer: 0, note: "Student housing is let by the bed, for the academic year." },
-      { text: "Self-contained flats let to households, often for a year or more", answer: 1, note: "BTR is ordinary rented homes, held and managed by one owner." },
+      { text: "Self-contained flats let to households, who often stay a year or more", answer: 1, note: "BTR is ordinary rented homes, held and managed by one owner." },
       { text: "Small private rooms, large shared spaces and an all-inclusive rent", answer: 2, note: "Co-living trades private space for shared space and services." },
       { text: "Income can be backed by a university nomination agreement", answer: 0, note: "Universities reserve, and often pay for, a block of beds." },
       { text: "Extra income from summer lets and summer schools", answer: 0, note: "Rooms empty between academic years can be let short-term." },

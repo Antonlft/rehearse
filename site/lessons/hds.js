@@ -21,7 +21,7 @@ Lessons.add("hds", {
     {"kind": "how", "text": "In the UK, an asset deal pays Stamp Duty Land Tax (SDLT) of about 5%, while a share deal pays 0.5% stamp duty on the shares. But a share deal brings the company's history with it: its liabilities, its contracts, and any gain built up because the property's tax base is below its value, which is taxed if the SPV later sells the property."},
     {"kind": "read", "text": "So the seller asks more for a share deal, and the buyer asks for a discount for the untaxed gain it inherits and covers the rest with warranties and indemnities."},
     {"kind": "example", "text": "On a US$100m hotel, about US$5m of SDLT against US$0.5m of stamp duty saves the buyer about US$4.5m. If the SPV also carries a US$20m untaxed gain, taxed at 25% on a future sale, the buyer will want part of that US$5m off the price."},
-    {"kind": "watch", "text": "Share deals usually use a locked box: the price is fixed from a past balance sheet, with no adjustment after, and the seller promises no value leaks out (no dividends or unusual payments) until completion. The alternative, completion accounts, adjusts the price to the balance sheet on the day."},
+    {"kind": "watch", "text": "For a company that holds one property, the price usually starts from the agreed property value and is adjusted for the company's cash, debt and other balances on completion day (completion accounts). The alternative is a locked box: the price is fixed from a past balance sheet, with no adjustment after, and the seller promises no value leaks out (no dividends or unusual payments) until completion."},
     {"check": "hds-why-01"},
 
     {"section": "The operator, the brand and the staff", "added": "2026-12-16"},
@@ -29,7 +29,7 @@ Lessons.add("hds", {
     {"kind": "how", "text": "A long management contract that can't be ended ties any buyer to the current operator and its fees. Hotel groups that would put in their own brand are shut out, so fewer buyers compete and the price is usually lower. A hotel sold with vacant possession (no operator or brand in place) is open to every buyer."},
     {"kind": "read", "text": "In a UK asset deal of an operating hotel, the staff move to the buyer automatically, on their existing terms, under the Transfer of Undertakings (Protection of Employment) rules (TUPE). The buyer takes on their contracts and many of the liabilities attached, so employment due diligence matters."},
     {"kind": "example", "text": "Two identical hotels are for sale. One is free of any contract; the other has 15 years left on a management contract that can't be ended. Five hotel groups bid for the first; for the second, only the investors happy to keep that operator bid, and the price is lower."},
-    {"check": "hds-01"},
+    {"check": "hds-08"},
 
     {"section": "Sale-and-leaseback", "added": "2026-12-16"},
     {"kind": "idea", "text": "An owner-operator sells its hotel to an investor and leases it back, raising cash while keeping the business."},
@@ -41,7 +41,7 @@ Lessons.add("hds", {
     {"section": "Joint ventures and the promote", "added": "2026-12-16"},
     {"kind": "idea", "text": "In a joint venture (JV), a capital partner puts in most of the equity, and an operating partner runs the project for a share of the profit above a hurdle: the promote."},
     {"kind": "how", "text": "Profits are shared in line with the equity each partner put in until the project reaches a hurdle return, set as an internal rate of return (IRR). Above it, the operating partner's share jumps."},
-    {"kind": "example", "text": "Equity is 90% from the capital partner and 10% from the operating partner, with a 12% IRR hurdle and a 30% promote.\nIf the project returns 9%, the profit is split 90/10. Above 12%, the operating partner takes 30% of the profit above the hurdle."},
+    {"kind": "example", "text": "Equity is 80% from the capital partner and 20% from the operating partner, with a 10% IRR hurdle and a 40% promote.\nThe project makes US$50m of profit, US$30m of it up to the hurdle. The operating partner gets 20% × 30 + 40% × 20 = US$14m, against US$10m without the promote."},
     {"kind": "watch", "text": "The promote applies only to the profit above the hurdle, not to the whole profit."},
     {"check": "hds-why-02"},
 
