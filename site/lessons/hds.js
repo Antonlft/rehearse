@@ -14,6 +14,7 @@ Lessons.add("hds", {
     {"kind": "how", "text": "An anonymous teaser, a non-disclosure agreement (NDA), an information memorandum, first-round indicative bids, then a shortlist that gets access to the virtual data room (the contracts, accounts, surveys and leases online) for due diligence, binding bids, and finally the purchase agreement."},
     {"kind": "read", "text": "Buyers look past the last audited accounts to the last 12 months' trading and the forward bookings: a hotel's earnings can change within a year, and the bookings show where they're heading."},
     {"kind": "example", "text": "Selling a hotel: a teaser goes to 80 investors, 30 sign a confidentiality agreement and get the information memorandum, 10 make first bids, 4 enter the data room, and 2 make final bids."},
+    {"kind": "practice", "text": "Several hotels sold together can fetch more than the sum of their separate values, a portfolio premium: large investors pay for instant scale. When few buyers can write so big a cheque, it can turn into a discount."},
     {"check": "hds-02"},
 
     {"section": "Asset deal or share deal", "added": "2026-12-16"},
