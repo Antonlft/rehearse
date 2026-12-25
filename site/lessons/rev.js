@@ -2,6 +2,7 @@
 // Fields: method (sections { section } and labelled blocks { kind, title?, text, note? }, in the order of Lessons.ORDER), example (question, working steps, answer), source (text, optional url), widget (interactive "Try it"), widgets (optional extra ones).
 Lessons.add("rev", {
   "status": "draft",
+  "newQuestions": "2026-12-25",
   "summary": [
     "Property is valued on its net operating income: value = NOI ÷ yield, so values fall when yields rise.",
     "Price per key or per bed is a cross-check, not a valuation.",

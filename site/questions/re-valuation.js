@@ -187,7 +187,16 @@ Bank.addFormat("rev", [
       "Adjust for lease quality: the tenants' credit, the remaining lease term (WALT) and how the rent compares with market rent.",
       "Cross-check against price per square foot from comparable sales; replacement cost acts as a ceiling."
     ],
-    why: "Income drives the value of let property, so lead with NOI and the cap rate, then show you understand the lease detail behind them." }
+    why: "Income drives the value of let property, so lead with NOI and the cap rate, then show you understand the lease detail behind them." },
+  { id: "rev-walk-02", lv: 2, type: "walk", q: "How would you value a hotel?",
+    points: [
+      "Start with the contract: a leased hotel is valued on its rent; a managed, franchised or owner-run one on its trading profit.",
+      "Get to stable earnings: room nights available × occupancy × average daily rate (ADR) gives rooms revenue; add food, drink and other income, then take off operating costs to reach gross operating profit (GOP). Use a normal year, not one hit by works or an opening.",
+      "Get to what the owner keeps: GOP less management fees, fixed charges (insurance, property tax) and a reserve of about 4% of revenue for furniture, fixtures and equipment (FF&E).",
+      "Turn it into value: divide by a cap rate from similar sales, or run a 10-year DCF with an exit value. Take off any renovation the brand requires.",
+      "Cross-check with the price per key of recent sales, then say what moves the value most: the room rate, the margin and the cap rate."
+    ],
+    why: "Contract, earnings, cap rate, cross-check. Have one worked figure ready: 180 rooms, revenue of US$36m and GOP of US$13m. After fees of US$2.38m (3% of revenue and 10% of GOP), fixed charges of US$1.6m and a 4% reserve of US$1.44m, US$7.58m is left. At 8% that's US$94.8m; less a US$6m renovation, US$88.8m, or about US$493,000 a key." }
 ]);
 
 // More new formats: answer + reason and spot the error.
